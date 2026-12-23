@@ -1,0 +1,22 @@
+# JAGO SIMANTA — Render Blueprint (FREE web service, no card)
+# Honest free-tier limits: sleeps after ~15 min idle (~1 min wake),
+# ephemeral disk — SQLite DB and uploads RESET on restart/redeploy/sleep-wake
+# cycle that replaces the instance. 750 free instance-hours/month,
+# 512 MB RAM, 0.1 CPU, 5 GB bandwidth. Not for production data yet.
+services:
+  - type: web
+    name: jago-simanta
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /app/data/jago-simanta.db
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      # Optional later (set in Render dashboard, never commit values):
+      # - key: GEMINI_API_KEY
+      #   sync: false
