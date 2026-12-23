@@ -45,12 +45,12 @@ const KNOWN_VIEWS = new Set(('access11 accounts10 admin ads ai audio auth bazaar
   + 'familyvillage favorites findfriends fish11 foodhealth11 forum friends fundraisers games groups '
   + 'healthvault helplocal home info islamic jagochat jobs language life10 live market memories menu '
   + 'messenger money more10 mosque music musicvoice11 nearby news notes notifications orders org pages '
-  + 'photos playread10 podcasts points post prodash profile property qa quiz qurbani11 reels reporter '
+  + 'photos playread10 podcasts points post prodash profile profilesettings property qa quiz qurbani11 reels reporter '
   + 'saved schoolexam search sebaghar services settings shop sos11 sports stories studio11 support '
   + 'tidetravel tips tools tools10 tournament tvradio watch watchparty work11').split(' '));
 const AUTH_VIEWS = new Set(('accounts10 admin ads ai audio biodata business business9 calendar '
   + 'callhistory creator editor favorites findfriends friends groups life10 memories messenger notes '
-  + 'notifications orders pages podcasts points prodash quiz reporter saved schoolexam settings '
+  + 'notifications orders pages podcasts points prodash profilesettings quiz reporter saved schoolexam settings '
   + 'support watchparty work11').split(' '));
 
 const cachedMe = (): User | null => {
@@ -125,7 +125,7 @@ export default function App() {
       menu: t(lang, 'menu'), settings: t(lang, 'settingsPrivacy'), language: 'ভাষা',
       bookhouse: 'বইঘর', sebaghar: 'সেবা ঘর', live: 'লাইভ', saved: 'সেভ করা',
       memories: 'স্মৃতি', admin: 'অ্যাডমিন প্যানেল', support: 'সাপোর্ট',
-      explore: 'এক্সপ্লোর', creator: 'ক্রিয়েটর', prodash: 'প্রফেশনাল ড্যাশবোর্ড',
+      explore: 'এক্সপ্লোর', creator: 'ক্রিয়েটর', prodash: 'প্রফেশনাল ড্যাশবোর্ড', profilesettings: 'প্রোফাইল সেটিংস',
     };
     const label = titles[view];
     const base = label ? label + ' | JAGO SIMANTA' : 'JAGO SIMANTA';
@@ -211,7 +211,7 @@ export default function App() {
   const needsAuthCard = AUTH_VIEWS.has(view) && !me;
   // Facebook full-screen screens carry their own back row — no white
   // top header / tab bar on Search, Language, Settings or Reels.
-  const hideChrome = ['search', 'language', 'settings', 'reels'].includes(view);
+  const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'reels'].includes(view);
   const unknownCard = !KNOWN_VIEWS.has(view)
     || ((view === 'post' || view === 'profile') && !viewId);
 
@@ -301,6 +301,7 @@ export default function App() {
           {view === 'notifications' && me && <Notifications go={go} onViewed={() => setUnread(0)} />}
           {view === 'ai' && me && <AiAssistant />}
           {view === 'support' && me && <Support me={me} />}
+          {view === 'profilesettings' && me && <ProfileSettings me={me} setMe={setMe} go={go} />}
           {view === 'settings' && me && <Settings key={viewSub || 'main'} initialSub={viewSub} me={me} setMe={setMe} go={go} lang={lang} setLang={applyLanguage} theme={theme} setTheme={setTheme} />}
           {view === 'language' && <LanguageScreen lang={lang} onPick={applyLanguage} onBack={() => window.history.back()} />}
           {view === 'admin' && me && <Admin me={me} />}
@@ -903,7 +904,7 @@ function Profile({ me, userId, go, setMe }: any) {
               onClick={() => setEdit(true)}><Icon name="pencil" size={23} /></button>}
             <button className="fb-cover-icon" aria-label="খুঁজুন" title="খুঁজুন" onClick={() => go('search')}><Icon name="search" size={23} /></button>
             <button className="fb-cover-icon fb-cover-dots" aria-label="আরও অপশন" title="আরও অপশন"
-              onClick={() => setMoreOpen(!moreOpen)}><Icon name="dots" size={23} /></button>
+              onClick={() => own ? go('profilesettings') : setMoreOpen(!moreOpen)}><Icon name="dots" size={23} /></button>
           </span>
         </div>
         {own && <label className="fb-cover-cam" title="কভার ছবি বদলান">📷
@@ -950,7 +951,7 @@ function Profile({ me, userId, go, setMe }: any) {
           {own && <>
             <button className="fb-pillbtn primary" onClick={() => go('stories')}>➕ স্টোরিতে যোগ করুন</button>
             <button className="fb-pillbtn" onClick={() => setEdit(!edit)}>✏️ প্রোফাইল এডিট করুন</button>
-            <button className="fb-pillbtn icon" aria-label="আরও অপশন" onClick={() => setMoreOpen(!moreOpen)}>…</button>
+            <button className="fb-pillbtn icon" aria-label="আরও অপশন" onClick={() => go('profilesettings')}>…</button>
           </>}
           {me && !own && <>
             <button className="fb-pillbtn primary" onClick={() => go('messenger', u.id)}>💬 বার্তা পাঠান</button>
@@ -2019,6 +2020,159 @@ const relTimeLabel = (iso: string) => {
   try { return new Date(String(iso).replace(' ', 'T') + 'Z').toLocaleString('bn-BD'); }
   catch { return iso; }
 };
+
+/* Profile settings = owner Facebook screenshots 2026-12-24 (own profile
+   three-dot): back + centred "Profile settings" + own avatar top-right;
+   sections Profile mode / Content / Sharing / Privacy with thin outline
+   icon rows in exact order. Every row opens a real screen or an honest
+   pending note; brand navy/gold is the only colour difference. */
+function ProfileSettings({ me, setMe, go }: any) {
+  const [sub, setSub] = useState<string | null>(null);
+  const [proOpen, setProOpen] = useState(false);
+  const [myPosts, setMyPosts] = useState<any[] | null>(null);
+  const profileUrl = window.location.origin + '/users/' + me.id;
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(profileUrl); toast('প্রোফাইলের লিংক কপি হয়েছে ✅'); }
+    catch { toast(profileUrl); }
+  };
+  const shareProfile = async () => {
+    const data = { title: me.name + ' — JAGO SIMANTA', text: me.name + ' — JAGO SIMANTA', url: profileUrl };
+    try {
+      if ((navigator as any).share) await (navigator as any).share(data);
+      else await copyLink();
+    } catch {}
+  };
+  const head = (title: string, onBack: () => void) => (
+    <div className="fb-settings-topbar">
+      <button className="fb-settings-back" aria-label="ফিরে যান" onClick={onBack}>
+        <Icon name="back" size={24} /></button>
+      <h2>{title}</h2>
+      <span className="fb-profilesettings-avatar" title={me.name}><Avatar user={me} size={34} /></span>
+    </div>
+  );
+  const subHead = (title: string) => head(title, () => setSub(null));
+  const pending = (title: string, body: string) => (<>
+    {subHead(title)}
+    <div className="card"><p style={{ marginTop: 0 }}>{body}</p>
+      <p className="muted">এই সুবিধাটি এখনো চালু হয়নি — পরে আসবে। ভুয়া কিছু দেখানো হচ্ছে না।</p>
+    </div></>);
+  if (sub) return <div className="fb-settings">
+    {sub === 'promode' && <>{subHead('প্রফেশনাল মোড চালু করুন')}
+      {me.pro_mode
+        ? <div className="card"><p style={{ marginTop: 0 }}>✅ প্রফেশনাল মোড চালু আছে।</p>
+            <div className="row" style={{ flexWrap: 'wrap' }}>
+              <button className="btn" onClick={() => go('prodash')}>প্রফেশনাল ড্যাশবোর্ডে যান</button>
+              <button className="btn grey" onClick={async () => {
+                try { const r = await api('/pro-mode', 'POST', { on: false });
+                  toast(r.note || 'প্রফেশনাল মোড বন্ধ হয়েছে'); setMe({ ...me, pro_mode: false }); }
+                catch (e) { errMsg(e); } }}>প্রফেশনাল মোড বন্ধ করুন</button>
+            </div></div>
+        : <div className="card"><p style={{ marginTop: 0 }}>
+            প্রোফাইলটাই ক্রিয়েটর প্রোফাইল হবে — ফলো, ইনসাইট ও আর্নিংয়ের সুযোগ আসবে।</p>
+            <button className="btn" onClick={() => setProOpen(true)}>চালু করুন</button></div>}
+      {proOpen && <ProModeBenefits me={me} go={go} onClose={() => setProOpen(false)}
+        onChanged={() => setMe({ ...me, pro_mode: true })} />}</>}
+    {sub === 'verified' && (me.verified
+      ? <>{subHead('আপনার প্রোফাইল যাচাই করা দেখান')}
+          <div className="card"><p style={{ marginTop: 0 }}>
+            ✅ আপনার প্রোফাইল যাচাই করা — নামের পাশে ✔️ ব্যাজ দেখায়।</p>
+            <p><b>{me.name}</b> <span title="যাচাই করা">✔️</span></p></div></>
+      : pending('আপনার প্রোফাইল যাচাই করা দেখান',
+          'যাচাইকরণ ব্যাজের জন্য পরিচয় যাচাই ও পেমেন্ট ব্যবস্থা লাগবে — এখনো যুক্ত হয়নি। ব্যাজ পেলে নামের পাশে ✔️ দেখাবে।'))}
+    {sub === 'status' && <>{subHead('প্রোফাইলের অবস্থা')}
+      <div className="card">
+        <p style={{ marginTop: 0 }}>✅ আপনার অ্যাকাউন্ট সক্রিয় আছে — কোনো সীমাবদ্ধতা নেই।</p>
+        <div className="fb-detail-row"><span className="fb-detail-ic">👤</span>
+          <span>{me.name}{me.username ? ' · @' + me.username : ''}</span></div>
+        <div className="fb-detail-row"><span className="fb-detail-ic">⭐</span>
+          <span>{me.pro_mode ? 'প্রফেশনাল মোড চালু' : 'প্রফেশনাল মোড বন্ধ'}</span></div>
+        <div className="fb-detail-row"><span className="fb-detail-ic">✔️</span>
+          <span>{me.verified ? 'প্রোফাইল যাচাই করা' : 'প্রোফাইল এখনো যাচাই করা নয়'}</span></div>
+        <div className="fb-detail-row"><span className="fb-detail-ic">🌍</span>
+          <span>{me.visibility === 'public' ? 'প্রোফাইল সবাই দেখতে পায়'
+            : me.visibility === 'friends' ? 'প্রোফাইল শুধু বন্ধুরা দেখে' : 'প্রোফাইল শুধু আপনি দেখেন'}</span></div>
+      </div></>}
+    {sub === 'review' && <>{subHead('পোস্ট ও ট্যাগ পর্যালোচনা করুন')}
+      <div className="card">
+        <p style={{ marginTop: 0 }}>আপনার নিজের পোস্টগুলো দেখুন, চাইলে খুলে বদলান বা মুছুন।
+          ট্যাগ করা পোস্ট কারা দেখতে পারবে তা ট্যাগিং সেটিংসে ঠিক করা যায়।</p>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <button className="btn small" onClick={async () => {
+            try { const r = await api('/users/' + me.id); setMyPosts(r.posts || []); }
+            catch (e) { errMsg(e); } }}>আমার পোস্ট দেখুন</button>
+          <button className="btn small grey" onClick={() => go('settings', undefined, 'tagging')}>
+            প্রোফাইল ও ট্যাগিং সেটিংস</button>
+        </div>
+        {myPosts && (myPosts.length === 0
+          ? <p className="muted">এখনো কোনো পোস্ট নেই।</p>
+          : myPosts.map((p: any) => (
+            <button key={p.id} className="fb-setrow" onClick={() => go('post', p.id)}>
+              <Icon name="postcard" size={24} />
+              <span className="fb-setrow-main">{p.headline || p.title || (p.body || 'পোস্ট').slice(0, 60)}</span>
+            </button>)))}
+      </div></>}
+    {sub === 'shareprofile' && <>{subHead('প্রোফাইল শেয়ার করুন')}
+      <div className="card">
+        <p style={{ marginTop: 0, wordBreak: 'break-all' }}>{profileUrl}</p>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <button className="btn" onClick={shareProfile}>শেয়ার করুন</button>
+          <button className="btn grey" onClick={copyLink}>প্রোফাইলের লিংক কপি করুন</button>
+        </div>
+      </div>
+      <ShareCard userId={me.id} /></>}
+    {sub === 'viewas' && <>{subHead('অন্যের চোখে দেখুন')}
+      <div className="card">
+        <p className="muted" style={{ marginTop: 0 }}>
+          অন্য মানুষ আপনার প্রোফাইলে যা দেখতে পান তার নমুনা — আপনার দৃশ্যমানতা অনুযায়ী।</p>
+        <div className="row"><Avatar user={me} size={56} />
+          <span><b style={{ display: 'block', fontSize: 18 }}>{me.name} {me.verified && '✔️'}</b>
+            <span className="muted">{me.followers} ফলোয়ার · {me.friends} বন্ধু</span></span></div>
+        {me.bio && <p>{me.bio}</p>}
+        <p>{me.visibility === 'public' ? '🌍 সবাই আপনার প্রোফাইল ও পাবলিক পোস্ট দেখতে পান।'
+          : me.visibility === 'friends' ? '👥 শুধু বন্ধুরাই আপনার প্রোফাইল ও পোস্ট দেখতে পান।'
+          : '🔒 আপনার প্রোফাইল শুধু আপনি দেখেন — অন্যরা কিছুই দেখতে পান না।'}</p>
+        <button className="btn" onClick={() => go('profile', me.id)}>প্রোফাইলে যান</button>
+      </div></>}
+  </div>;
+  /* Exact section/row order from the owner's Facebook screenshots. */
+  const sections: [string, [string, string, () => void][]][] = [
+    ['প্রোফাইল মোড', [
+      ['promode', 'প্রফেশনাল মোড চালু করুন', () => setSub('promode')],
+      ['one', 'আপনার প্রোফাইল যাচাই করা দেখান', () => setSub('verified')],
+      ['shield', 'প্রোফাইলের অবস্থা', () => setSub('status')],
+    ]],
+    ['কনটেন্ট', [
+      ['highlight', 'হাইলাইট যোগ করুন', () => go('stories')],
+      ['activity', 'কার্যকলাপের লগ', () => go('settings', undefined, 'activitylog')],
+      ['archive', 'আর্কাইভ', () => go('stories')],
+      ['review', 'পোস্ট ও ট্যাগ পর্যালোচনা করুন', () => setSub('review')],
+      ['search', 'খুঁজুন', () => go('search')],
+    ]],
+    ['শেয়ারিং', [
+      ['link', 'প্রোফাইলের লিংক কপি করুন', copyLink],
+      ['share', 'প্রোফাইল শেয়ার করুন', () => setSub('shareprofile')],
+    ]],
+    ['প্রাইভেসি', [
+      ['userGear', 'প্রোফাইল ও ট্যাগিং সেটিংস', () => go('settings', undefined, 'tagging')],
+      ['shield', 'প্রোফাইল লক করুন', () => go('settings', undefined, 'profilelocking')],
+      ['followers', 'ফলো সেটিংস', () => go('settings', undefined, 'followers')],
+      ['lock', 'প্রাইভেসি সেন্টার', () => go('settings', undefined, 'privacycentre')],
+      ['eye', 'অন্যের চোখে দেখুন', () => setSub('viewas')],
+    ]],
+  ];
+  return <div className="fb-settings">
+    {head('প্রোফাইল সেটিংস', () => window.history.back())}
+    {sections.map(([g, rows]) => (
+      <section key={g} className="fb-setsection">
+        <h3 className="fb-setgroup">{g}</h3>
+        {rows.map(([icon, label, onClick]) => (
+          <button key={label} className="fb-setrow" onClick={onClick}>
+            <Icon name={icon} size={24} />
+            <span className="fb-setrow-main">{label}</span>
+          </button>))}
+      </section>))}
+  </div>;
+}
 
 function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }: any) {
   const [q, setQ] = useState('');

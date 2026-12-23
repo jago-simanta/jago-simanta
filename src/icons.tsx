@@ -82,6 +82,12 @@ const P: Record<string, React.ReactNode> = {
   link: <><path d="M10.5 13.5l3-3M13.8 9.2l2.4-2.4a3.9 3.9 0 0 1 5.5 5.5l-2.4 2.4M10.2 14.8l-2.4 2.4a3.9 3.9 0 0 1-5.5-5.5l2.4-2.4" /></>,
   pencil: <><path d="M14.5 4.5l5 5L8 21H3v-5z" /><path d="M12.5 6.5l5 5" /></>,
   appicon: <><circle cx="12" cy="12" r="9" /><path d="M14.8 7.2v6.1a2.6 2.6 0 0 1-5.2 0M8.2 16.8c1.2.9 3 1.2 4.6.7" /></>,
+  /* Profile settings (owner Facebook screenshots 2026-12-24, profile
+     three-dot): thin outline icons, black, ~28px rows. */
+  highlight: <><circle cx="12" cy="12" r="8.8" strokeDasharray="4.6 3.2" /><path d="M12 16.8S8.2 14.2 8.2 11.4a2.2 2.2 0 0 1 3.8-1.5 2.2 2.2 0 0 1 3.8 1.5c0 2.8-3.8 5.4-3.8 5.4z" /></>,
+  archive: <><rect x="3.5" y="4.5" width="17" height="4.6" rx="1.6" /><path d="M5.5 9.1v9.4a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V9.1M10 13.4h4" /></>,
+  review: <><path d="M5 4.5h13.5v15H7.2A2.2 2.2 0 0 1 5 17.3z" /><path d="M5 17.3V4.5M9 9h6M9 12.5h6" /></>,
+  eye: <><path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z" /><circle cx="12" cy="12" r="3.2" /></>,
 };
 /* Filled variants for the active tab (Facebook tab icons are solid when
    selected, bold outline otherwise) — original shapes, same 24px box. */

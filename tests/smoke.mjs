@@ -3230,7 +3230,7 @@ try {
     'কার্যকলাপের লগ', 'ডিভাইসের অনুমতি', 'অ্যাপ ও ওয়েবসাইট', 'ব্যবসায়িক সংযোগ',
     'আপনার তথ্য কীভাবে সামলাবেন', 'কমিউনিটি মানদণ্ড ও আইনি নীতি', 'শর্তাবলী',
     'গোপনীয়তা নীতি', 'কুকিজ নীতি', "'standards', 'কমিউনিটি মানদণ্ড'", "'appicon', 'সম্পর্কে'"];
-  const setIdx = setOrder.map((x) => appSrc.indexOf(x, appSrc.indexOf('const sections')));
+  const setIdx = setOrder.map((x) => appSrc.indexOf(x, appSrc.indexOf('const sections', appSrc.indexOf('function Settings'))));
   check('settings sections/rows exact Facebook screenshot order',
     setIdx.every((v, i) => v >= 0 && (i === 0 || v > setIdx[i - 1])));
   check('settings back+centred title+search icon, section subtitles',
@@ -3279,6 +3279,38 @@ try {
     && cssSrc.includes('.fb-thought{position:absolute'));
   check('thought labels translated in dicts',
     enDict['ভাবনা লিখুন'] === 'Write a thought');
+
+  // Profile settings = owner Facebook screenshots 2026-12-24 (own profile
+  // three-dot): back+centred title+avatar, exact sections/rows order.
+  const psOrder = ['প্রোফাইল মোড', 'প্রফেশনাল মোড চালু করুন',
+    'আপনার প্রোফাইল যাচাই করা দেখান', 'প্রোফাইলের অবস্থা', 'কনটেন্ট',
+    'হাইলাইট যোগ করুন', 'কার্যকলাপের লগ', 'আর্কাইভ',
+    'পোস্ট ও ট্যাগ পর্যালোচনা করুন', 'শেয়ারিং', 'প্রোফাইলের লিংক কপি করুন',
+    'প্রোফাইল শেয়ার করুন', 'প্রাইভেসি', 'প্রোফাইল ও ট্যাগিং সেটিংস',
+    'প্রোফাইল লক করুন', 'ফলো সেটিংস', 'প্রাইভেসি সেন্টার', 'অন্যের চোখে দেখুন'];
+  const psStart = appSrc.indexOf('function ProfileSettings');
+  const psIdx = psOrder.map((x) => appSrc.indexOf(x, appSrc.indexOf('const sections', psStart)));
+  check('profile settings sections/rows exact Facebook screenshot order',
+    psStart >= 0 && psIdx.every((v, i) => v >= 0 && (i === 0 || v > psIdx[i - 1])));
+  check('profile three-dot opens Profile settings page',
+    appSrc.includes("own ? go('profilesettings') : setMoreOpen(!moreOpen)")
+    && appSrc.includes("view === 'profilesettings' && me && <ProfileSettings")
+    && appSrc.includes('fb-profilesettings-avatar')
+    && appSrc.includes("head('প্রোফাইল সেটিংস'"));
+  check('profile settings rows real or honest pending',
+    appSrc.includes("go('stories')") && appSrc.includes("go('search')")
+    && appSrc.includes("go('settings', undefined, 'tagging')")
+    && appSrc.includes("go('settings', undefined, 'profilelocking')")
+    && appSrc.includes('navigator.clipboard.writeText(profileUrl)')
+    && appSrc.includes('এই সুবিধাটি এখনো চালু হয়নি — পরে আসবে'));
+  check('profile settings new outline icons present',
+    ['highlight:', 'archive:', 'review:', 'eye:'].every((x) => iconsSrc.includes(x)));
+  check('profile settings labels translated in dicts',
+    enDict['প্রোফাইল সেটিংস'] === 'Profile settings'
+    && enDict['প্রোফাইল মোড'] === 'Profile mode'
+    && enDict['হাইলাইট যোগ করুন'] === 'Add highlights'
+    && enDict['পোস্ট ও ট্যাগ পর্যালোচনা করুন'] === 'Review posts and tags'
+    && enDict['অন্যের চোখে দেখুন'] === 'View as');
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

@@ -36,6 +36,7 @@ export const VIEW_ALIASES: Record<string, string> = {
   'service-house': 'sebaghar', 'book-house': 'bookhouse',
   profile: 'profile', me: 'profile', account: 'settings',
   'settings-privacy': 'settings', language: 'language',
+  'profile-settings': 'profilesettings', profilesettings: 'profilesettings',
 };
 export const normalizeView = (view: string): string => VIEW_ALIASES[view] || view;
 
