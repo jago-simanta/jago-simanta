@@ -148,6 +148,10 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
         {opt('🟢', 'WhatsApp', () => ext('https://wa.me/?text=' + encodeURIComponent(text)), '#dcf8e3')}
         {opt('⭕', 'WhatsApp Status', whatsStatus, '#dcf8e3')}
         {opt('👨‍👩‍👧', 'গ্রুপ', openGroups, 'var(--btn)')}
+        {opt('🔗', 'লিংক কপি করুন', async () => {
+          try { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে ✅'); }
+          catch { toast('কপি করা যায়নি'); }
+        }, 'var(--btn)')}
         {opt('📘', 'Facebook', () => ext('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)), '#e7f3ff')}
       </div>
       {groups !== null && <div className="fbshare-groups">
@@ -339,13 +343,8 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
         <audio src={p.music_url} controls preload="none" /></div>}
       {p.captions && <div className="muted">💬 ক্যাপশন: {p.captions}</div>}
       </div>
-      {(p.reaction_total > 0 || p.comment_count > 0 || p.share_count > 0) && <div className="fb-counts">
-        <span>{REACTIONS.filter(([t]) => p.reaction_counts[t]).map(([t, ic]) => ic).join('')}
-          {p.reaction_total > 0 ? ' ' + p.reaction_total : ''}</span>
-        <span className="fb-counts-right">
-          {p.comment_count > 0 && <button className="linkbtn" onClick={() => setShowComments(true)}>{p.comment_count} মন্তব্য</button>}
-          {p.share_count > 0 && <span>{p.share_count} শেয়ার</span>}
-        </span>
+      {p.reaction_total > 0 && <div className="fb-counts">
+        <span>{REACTIONS.filter(([t]) => p.reaction_counts[t]).map(([t, ic]) => ic).join('')} {p.reaction_total}</span>
       </div>}
       {((p as any).fb_source === 'page_import' || p.type === 'video' || p.type === 'reel') &&
         <a className="btn" style={{ display: 'block', textAlign: 'center', margin: '8px 0' }}
@@ -366,12 +365,12 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
             onPointerCancel={pressEnd} onContextMenu={(e) => e.preventDefault()}>
             {p.my_reaction
               ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
-                  {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}</>
-              : <><Icon name="like" size={21} /> লাইক</>}
+                  {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>
+              : <><Icon name="like" size={21} /> লাইক{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>}
           </button>
         </span>
-        <button onClick={() => setShowComments(true)}><Icon name="comment" size={21} /> মন্তব্য</button>
-        <button onClick={() => setShowShare(true)}><Icon name="share" size={21} /> শেয়ার</button>
+        <button onClick={() => setShowComments(true)}><Icon name="comment" size={21} /> মন্তব্য{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
+        <button onClick={() => setShowShare(true)}><Icon name="share" size={21} /> শেয়ার{p.share_count > 0 ? ' · ' + p.share_count : ''}</button>
       </div>
       {showComments && (
         <FbSheet tall title={'মন্তব্য' + (p.comment_count ? ' (' + p.comment_count + ')' : '')}

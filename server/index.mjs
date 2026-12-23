@@ -521,7 +521,13 @@ async function api(req, res, url) {
     run("UPDATE posts SET publish_state='published' WHERE publish_state='scheduled' AND scheduled_at<>'' AND scheduled_at<=?", now());
     const posts = q("SELECT * FROM posts WHERE author_id=? AND status='active' AND publish_state='published' ORDER BY pinned DESC, id DESC LIMIT 50", u.id)
       .filter((p) => canSeePost(p, me)).map((p) => decoratePost(p, me?.id));
-    return send(res, 200, { user: pub, relation: rel, posts });
+    const canSeeFriends = !me || me.id === u.id || rel.is_friend || (u.visibility || 'public') === 'public';
+    const friends_list = canSeeFriends
+      ? q(`SELECT u2.* FROM friends f JOIN users u2 ON u2.id = CASE WHEN f.requester_id=? THEN f.addressee_id ELSE f.requester_id END
+           WHERE f.status='accepted' AND (f.requester_id=? OR f.addressee_id=?) ORDER BY u2.name LIMIT 60`, u.id, u.id, u.id)
+          .map((x) => { const px = publicUser(x); return { id: px.id, name: px.name, avatar_url: px.avatar_url, username: px.username }; })
+      : [];
+    return send(res, 200, { user: pub, relation: rel, posts, friends_list });
   }
 
   // --- upload (base64 JSON; type/size checked) ---
@@ -1079,12 +1085,13 @@ async function api(req, res, url) {
   // --- notifications ---
   if (seg[0] === 'notifications' && method === 'GET' && !seg[1]) {
     if (needAuth()) return;
-    const rows = q('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100', me.id);
+    const rows = q('SELECT n.*, u.name actor_name, pr.avatar_url actor_avatar FROM notifications n LEFT JOIN users u ON u.id=n.actor_id LEFT JOIN profiles pr ON pr.user_id=n.actor_id WHERE n.user_id=? ORDER BY n.id DESC LIMIT 100', me.id);
     return send(res, 200, { notifications: rows, unread: rows.filter((n) => !n.is_read).length });
   }
   if (seg[0] === 'notifications' && seg[1] === 'read' && method === 'POST') {
     if (needAuth()) return;
-    run('UPDATE notifications SET is_read=1 WHERE user_id=?', me.id);
+    if (body.id) run('UPDATE notifications SET is_read=1 WHERE user_id=? AND id=?', me.id, Number(body.id));
+    else run('UPDATE notifications SET is_read=1 WHERE user_id=?', me.id);
     return send(res, 200, { ok: true });
   }
 

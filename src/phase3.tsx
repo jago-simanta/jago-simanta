@@ -224,9 +224,12 @@ export function CommentsBlock({ post, me, sheet, onChanged }: any) {
                     setParentId(null); if (!r.held) { load(); onChanged?.(); } }
                 }}>{st}</button>))}
           </div>}
-          <div className="row">
-            <input autoFocus={!!sheet} placeholder="মন্তব্য লিখুন… (@username দিয়ে মেনশন)" value={body} onChange={(e) => setBody(e.target.value)} style={{ flex: 1 }}
+          <div className="row fb-comment-bar">
+            <Avatar user={me} size={36} />
+            <input autoFocus={!!sheet} placeholder="মন্তব্য লিখুন…" value={body} onChange={(e) => setBody(e.target.value)} style={{ flex: 1 }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget.nextElementSibling?.nextElementSibling?.nextElementSibling as HTMLElement)?.click(); }} />
+            <button type="button" className="fb-comment-ic" title="মেনশন (@)" aria-label="মেনশন"
+              onClick={() => setBody(body + '@')}>@</button>
             <EmojiPicker onPick={(e) => setBody(body + e)} />
             <label className="btn small grey" title="ছবি/GIF মন্তব্য">🖼<input type="file" accept="image/*" style={{ display: 'none' }}
               onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return;
