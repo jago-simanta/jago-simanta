@@ -23,6 +23,38 @@ services:
         sync: false
       - key: FB_PAGE_ACCESS_TOKEN
         sync: false
+      # Multi-platform spread (set values in Render dashboard only, never
+      # commit them; see SOCIAL-SETUP-BN.md). Unset = stays pending honestly:
+      - key: YT_CLIENT_ID
+        sync: false
+      - key: YT_CLIENT_SECRET
+        sync: false
+      - key: YT_REFRESH_TOKEN
+        sync: false
+      - key: TIKTOK_ACCESS_TOKEN
+        sync: false
+      - key: TIKTOK_PRIVACY_LEVEL
+        sync: false
+      - key: IG_USER_ID
+        sync: false
+      - key: IG_ACCESS_TOKEN
+        sync: false
+      - key: THREADS_USER_ID
+        sync: false
+      - key: THREADS_ACCESS_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: PINTEREST_ACCESS_TOKEN
+        sync: false
+      - key: PINTEREST_BOARD_ID
+        sync: false
+      - key: LINKEDIN_ACCESS_TOKEN
+        sync: false
+      - key: LINKEDIN_ORG_ID
+        sync: false
       # Optional later (set in Render dashboard, never commit values):
       # - key: GEMINI_API_KEY
       #   sync: false

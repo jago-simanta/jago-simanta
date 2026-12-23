@@ -8,7 +8,12 @@ const PORT = 3199;
 const BASE = `http://localhost:${PORT}/api`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jago-test-'));
 const server = spawn(process.execPath, ['server/index.mjs'], {
-  env: { ...process.env, PORT: String(PORT), DB_PATH: path.join(tmp, 'test.db'), FB_PAGE_ID: '', FB_PAGE_ACCESS_TOKEN: '', SEARCH_EXTERNAL: 'off' },
+  env: { ...process.env, PORT: String(PORT), DB_PATH: path.join(tmp, 'test.db'), FB_PAGE_ID: '', FB_PAGE_ACCESS_TOKEN: '', SEARCH_EXTERNAL: 'off',
+    YT_CLIENT_ID: '', YT_CLIENT_SECRET: '', YT_REFRESH_TOKEN: '', TIKTOK_ACCESS_TOKEN: '',
+    IG_USER_ID: '', IG_ACCESS_TOKEN: '', X_API_KEY: '', X_API_SECRET: '', X_ACCESS_TOKEN: '',
+    X_ACCESS_TOKEN_SECRET: '', THREADS_USER_ID: '', THREADS_ACCESS_TOKEN: '',
+    TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '', PINTEREST_ACCESS_TOKEN: '',
+    PINTEREST_BOARD_ID: '', LINKEDIN_ACCESS_TOKEN: '', LINKEDIN_ORG_ID: '' },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let passed = 0, failed = 0;
@@ -1077,7 +1082,7 @@ try {
     && exportUsersText.includes('a@test.local')
     && exportContentText.includes('কক্সবাজারে পরীক্ষা সংবাদ'));
   const rateRes = await fetch(BASE + '/platform');
-  check('p5 rate-limit headers present', rateRes.headers.get('x-ratelimit-limit') === '600'
+  check('p5 rate-limit headers present', rateRes.headers.get('x-ratelimit-limit') === '1200'
     && rateRes.headers.get('x-ratelimit-remaining') !== null
     && rateRes.headers.get('x-ratelimit-reset') !== null);
 
@@ -2606,7 +2611,8 @@ try {
   const fbOff = await call('POST', '/posts', A, { type: 'text', body: 'শুধু এখানে', fb_crosspost: false });
   check('fb switch OFF captured (not requested)', fbOff.data.post.fb_crosspost === 0 && fbOff.data.post.fb_status === 'not_requested');
   const fbUser = await call('POST', '/posts', B, { type: 'text', body: 'সাধারণ ব্যবহারকারী', fb_crosspost: true });
-  check('fb crosspost staff-only (user forced off)', fbUser.data.post.fb_crosspost === 0);
+  check('audience fb spread waits for owner approval', fbUser.data.post.fb_crosspost === 1
+    && fbUser.data.post.fb_status === 'pending_approval' && fbUser.data.note.includes('অনুমতির অপেক্ষায়'));
   const fbAdmin = await call('GET', '/admin/facebook', A);
   check('fb admin: not configured, pending counted, honest note',
     fbAdmin.data.configured === false && fbAdmin.data.counts.pending >= 1
@@ -2668,6 +2674,130 @@ try {
   check('external news RSS parse (title/source/image only if present)',
     rss.length === 2 && rss[0].title === 'উখিয়ায় খবর' && rss[0].source === 'প্রথম আলো'
     && rss[0].image === 'https://example.com/i.jpg' && rss[1].image === '' && rss[0].label.includes('বাইরের খবর'));
+  // --- Unified multi-platform spread system ---
+  const spreadStaff = await call('POST', '/posts', A, { type: 'video', title: 'স্টাফ ভিডিও',
+    description: 'বিবরণ', hashtags: '#jagosimanto', media_url: '/uploads/staff.mp4', media_kind: 'video',
+    spread: { facebook: true, youtube: true, tiktok: true, instagram: true,
+      threads: true, telegram: true, pinterest: true, linkedin: true } });
+  check('staff video spread captured, pinterest filtered out (photo only)',
+    spreadStaff.status === 201 && spreadStaff.data.spread_platforms.length === 7
+    && !spreadStaff.data.spread_platforms.includes('pinterest')
+    && spreadStaff.data.post.fb_status === 'pending');
+  const spreadAud = await call('POST', '/posts', B, { type: 'photo', body: 'দর্শকের ছবি',
+    media_url: '/uploads/aud.jpg', media_kind: 'image',
+    spread: { facebook: true, instagram: true, youtube: true, telegram: true } });
+  check('audience photo spread: youtube filtered, approval pending',
+    spreadAud.status === 201 && spreadAud.data.spread_platforms.length === 3
+    && !spreadAud.data.spread_platforms.includes('youtube')
+    && spreadAud.data.post.fb_status === 'pending_approval');
+  const socialAdmin = await call('GET', '/admin/social', A);
+  const audQueue = socialAdmin.data.approval_queue.find((x) => x.post_id === spreadAud.data.post.id);
+  check('approval queue has audience item with platforms + author',
+    !!audQueue && audQueue.platforms.length === 3 && audQueue.author_name === 'পরীক্ষা দুই'
+    && !socialAdmin.data.approval_queue.some((x) => x.post_id === spreadStaff.data.post.id));
+  check('admin social: 8 free platforms unconfigured honest + no-api listed',
+    socialAdmin.data.platforms.length === 8
+    && socialAdmin.data.platforms.every((pl) => pl.configured === false && pl.note.includes('চাবি বসানো বাকি'))
+    && socialAdmin.data.no_api.length === 3
+    && socialAdmin.data.no_api.filter((pl) => pl.id !== 'x')
+      .every((pl) => pl.reason.includes('সরাসরি পাঠানোর ব্যবস্থা নেই'))
+    && socialAdmin.data.no_api.find((pl) => pl.id === 'x')?.reason.includes('পেইড'));
+  const ytRow = socialAdmin.data.items.find((x) => x.post_id === spreadStaff.data.post.id && x.platform === 'youtube');
+  check('per-platform outbox row pending (staff, no approval)',
+    !!ytRow && ytRow.status === 'pending' && ytRow.author_name === 'পরীক্ষা এক');
+  const socialProc = await call('POST', '/admin/social/process', A, {});
+  check('process unconfigured: nothing posted, stays pending',
+    socialProc.data.results.every((r) => r.configured === false && r.posted === 0)
+    && socialProc.data.platforms.find((pl) => pl.id === 'youtube').counts.pending >= 1);
+  const approve = await call('POST', '/admin/social/approve/' + spreadAud.data.post.id, A, {});
+  const approvedRow = approve.data.items.find((x) => x.post_id === spreadAud.data.post.id && x.platform === 'instagram');
+  check('approve moves audience rows to pending outbox',
+    approve.status === 200 && approvedRow?.status === 'pending'
+    && !approve.data.approval_queue.some((x) => x.post_id === spreadAud.data.post.id));
+  const spreadReject = await call('POST', '/posts', B, { type: 'text', body: 'বাতিল হবে',
+    spread: { telegram: true } });
+  const reject = await call('POST', '/admin/social/reject/' + spreadReject.data.post.id, A, {});
+  check('reject keeps post local, outbox rejected',
+    reject.status === 200 && reject.data.items.find(
+      (x) => x.post_id === spreadReject.data.post.id)?.status === 'rejected');
+  const privSpread = await call('POST', '/posts', A, { type: 'text', body: 'ব্যক্তিগত',
+    audience: 'private', spread: { facebook: true, telegram: true } });
+  check('private audience never spreads', privSpread.data.spread_platforms.length === 0
+    && privSpread.data.post.fb_crosspost === 0);
+
+  // Unit: caption credit, mocked workers, dedupe, backoff record.
+  const { createSocialWorker, buildCaption, platformFits } = await import('../server/social.mjs');
+  const socCap = buildCaption({ type: 'video', title: 'শিরোনাম', description: 'বিবরণ',
+    hashtags: '#খবর', author_name: 'রহিম উদ্দিন' });
+  check('caption credits uploader + site + follow line',
+    socCap.includes('আপলোড করেছেন: রহিম উদ্দিন') && socCap.includes('jago-simanta.onrender.com')
+    && socCap.includes('facebook.com/JagoSimanto'));
+  check('platform type fit rules', platformFits('youtube', 'reel') && !platformFits('youtube', 'photo')
+    && platformFits('pinterest', 'news') && !platformFits('tiktok', 'text')
+    && platformFits('instagram', 'photo') && !platformFits('instagram', 'news'));
+  const sdb = openDb(path.join(tmp, 'social-unit.db'));
+  const sq = (sql, ...a2) => sdb.prepare(sql).all(...a2);
+  const sone = (sql, ...a2) => sdb.prepare(sql).get(...a2);
+  const srun = (sql, ...a2) => sdb.prepare(sql).run(...a2);
+  srun("INSERT INTO users(name,email,password_hash,role) VALUES('দর্শক','soc@test.local','x','user')");
+  const suid = sone("SELECT id FROM users WHERE email='soc@test.local'").id;
+  srun("INSERT INTO posts(author_id,type,title,description,hashtags,media_url,media_kind,audience,publish_state) VALUES(?,'video','ভিডিও শিরোনাম','বিবরণ','#jagosimanto','https://cdn.example.com/v.mp4','video','public','published')", suid);
+  const spost = sone('SELECT * FROM posts ORDER BY id DESC LIMIT 1');
+  const calls = [];
+  const mockFetch = async (url, opts = {}) => {
+    const u = String(url); calls.push(u);
+    const json = (obj, status = 200, headers = {}) => ({ ok: status < 300, status,
+      headers: { get: (h) => headers[h.toLowerCase()] || null },
+      json: async () => obj, text: async () => JSON.stringify(obj),
+      arrayBuffer: async () => new TextEncoder().encode('fake-video-bytes').buffer });
+    if (u.includes('oauth2.googleapis.com')) return json({ access_token: 'yt-tok' });
+    if (u.includes('upload/youtube')) return json({}, 200, { location: 'https://upload.example.com/yt-session' });
+    if (u.includes('upload.example.com')) return json({ id: 'yt123' });
+    if (u.includes('tiktokapis.com')) return json({ data: { publish_id: 'tt123' } });
+    if (u.includes('graph.facebook.com') && u.includes('/media_publish')) return json({ id: 'ig123' });
+    if (u.includes('graph.facebook.com') && u.includes('permalink')) return json({ permalink: 'https://instagram.com/p/ig123' });
+    if (u.includes('graph.facebook.com')) return json({ id: 'container1', status_code: 'FINISHED' });
+    if (u.includes('api.telegram.org')) return json({ ok: true, result: { message_id: 42 } });
+    if (u.includes('cdn.example.com')) return json({});
+    return json({ error: { message: 'unexpected ' + u } }, 400);
+  };
+  const sworker = createSocialWorker({ q: sq, one: sone, run: srun, fetchImpl: mockFetch,
+    sleep: async () => {},
+    env: { YT_CLIENT_ID: 'a', YT_CLIENT_SECRET: 'b', YT_REFRESH_TOKEN: 'c',
+      TIKTOK_ACCESS_TOKEN: 'tt', IG_USER_ID: '99', IG_ACCESS_TOKEN: 'ig',
+      TELEGRAM_BOT_TOKEN: 'bot', TELEGRAM_CHAT_ID: '@JagoSimanto' } });
+  sworker.enqueue(spost, ['youtube', 'tiktok', 'instagram', 'telegram'], { staff: false });
+  const qRows = sq('SELECT * FROM social_outbox WHERE post_id=?', spost.id);
+  check('enqueue audience = pending_approval rows', qRows.length === 4
+    && qRows.every((r) => r.status === 'pending_approval'));
+  const blockedProc = await sworker.processPlatform('youtube', { force: true });
+  check('pending_approval never sent before approval', blockedProc.posted === 0 && blockedProc.considered === 0);
+  await sworker.decide(spost.id, true, suid);
+  const doneRows = sq('SELECT * FROM social_outbox WHERE post_id=? ORDER BY platform', spost.id);
+  check('mocked workers post all 4 with external ids',
+    doneRows.every((r) => r.status === 'posted' && r.external_id)
+    && doneRows.find((r) => r.platform === 'youtube').external_url.includes('watch?v=yt123')
+    && doneRows.find((r) => r.platform === 'telegram').external_url === 'https://t.me/JagoSimanto/42');
+  check('tiktok private-until-audit note recorded honestly',
+    doneRows.find((r) => r.platform === 'tiktok').error.includes('private'));
+  const callCount = calls.length;
+  const again = await sworker.processAll({ force: true });
+  check('dedupe: posted rows never resent', again.every((r) => r.posted === 0) && calls.length === callCount);
+  const retryPosted = sworker.retry(spost.id, 'youtube');
+  check('retry of posted item is no-op dedupe', retryPosted.ok && retryPosted.external_id === 'yt123');
+  // failure records real error
+  srun("INSERT INTO posts(author_id,type,body,audience,publish_state) VALUES(?,'text','টেলিগ্রাম ব্যর্থ','public','published')", suid);
+  const fpost = sone('SELECT * FROM posts ORDER BY id DESC LIMIT 1');
+  const socFailWorker = createSocialWorker({ q: sq, one: sone, run: srun, sleep: async () => {},
+    fetchImpl: async () => ({ ok: false, status: 401,
+      headers: { get: () => null }, json: async () => ({ ok: false, description: 'Unauthorized' }) }),
+    env: { TELEGRAM_BOT_TOKEN: 'bad', TELEGRAM_CHAT_ID: '@JagoSimanto' } });
+  socFailWorker.enqueue(fpost, ['telegram'], { staff: true });
+  const socFr = await socFailWorker.processPlatform('telegram', { force: true });
+  const socFrow = sone('SELECT * FROM social_outbox WHERE post_id=?', fpost.id);
+  check('worker failure records real error + attempts',
+    socFr.failed === 1 && socFrow.status === 'failed' && socFrow.error.includes('Unauthorized') && socFrow.attempts === 1);
+
   // --- Enhanced search: services/tools/books + external parsers ---
   const svcSearch = await call('GET', '/search?q=' + encodeURIComponent('জন্ম নিবন্ধন') + '&type=services', A);
   check('search services: জন্ম নিবন্ধন with direct official link',

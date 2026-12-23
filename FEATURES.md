@@ -286,3 +286,37 @@ needed). Checklist unchanged: ✅19 / 🟡11 / ⚙️2.
   10 min, time-boxed, fail honest-empty; SEARCH_EXTERNAL=off disables.
   Tests 435 passed, 0 failed. Not deployed yet (folded into the same
   bundle as the Facebook cross-post build — one deploy).
+
+- **Unified multi-platform spread (2026-12-23, owner: "বাকি সোশ্যালের
+  সিস্টেম বানানো শুরু করো" + all platforms together, one system):**
+  one switch list per upload (only platforms fitting content type —
+  Facebook/Threads/Telegram/LinkedIn all types, YouTube/TikTok
+  video+reel, Instagram photo/video/reel, Pinterest photo/news),
+  remembered per device, captured on the record at upload
+  (`spread_platforms`). Audience (non-staff) uploads CAN request spread
+  but wait in one owner approval queue (admin "🌍 বাইরে ছড়ানো — অনুমতি
+  ও অবস্থা", approve/reject per item); staff skip approval; only
+  approved+public items enter the outbox. One ledger `social_outbox`
+  (row per post+platform: pending_approval/pending/posted/failed/
+  rejected, external id/url, error, attempts, timestamps; dedupe by
+  UNIQUE(post,platform)+external_id, backoff retry cap 8, admin counts
+  + item list + retry + "এখন পাঠান" per platform/all). Facebook worker
+  unchanged and mirrored into the unified view (fb_post_id dedupe
+  intact). Caption credits uploader ("আপলোড করেছেন: <name>") + site
+  link + follow line on every platform. Workers env-config only:
+  YouTube Data API v3 resumable upload (YT_CLIENT_ID/SECRET/
+  REFRESH_TOKEN), TikTok Content Posting PULL_FROM_URL
+  (TIKTOK_ACCESS_TOKEN; unaudited = SELF_ONLY private, recorded
+  honestly, TIKTOK_PRIVACY_LEVEL after audit), Instagram Graph
+  container+publish (IG_USER_ID/IG_ACCESS_TOKEN), Threads container+publish, Telegram bot
+  sendMessage/Photo/Video, Pinterest v5 pins, LinkedIn rest/posts
+  (image upload; video as article link). **⚙️ config-required: no keys
+  set for any platform yet — rows stay honestly pending "চাবি বসানো
+  বাকি", nothing marked posted without a real external id.**
+  Owner decision 2026-12-23: only free direct-posting doors — final list 8 free platforms (Facebook, YouTube, TikTok, Instagram, Threads, Telegram, Pinterest, LinkedIn; all free for own-brand posting, some need app review/audit + daily quotas, none need payment). X dropped (free tier ~500 posts/month write cap, usable posting needs paid tier). WhatsApp Channel + Snapchat have no public posting API — listed in
+  admin/docs as "সরাসরি পাঠানোর ব্যবস্থা নেই" with reason, never faked.
+  Setup: SOCIAL-SETUP-BN.md (brand accounts, per-platform key steps,
+  limits: TikTok audit/private, YouTube quota ~6 uploads/day, Instagram professional account). render.yaml
+  env placeholders sync:false for all new vars. API rate limit raised
+  600→1200/min (test suite + real use headroom). Tests 453 passed,
+  0 failed; frontend build OK. Not deployed yet.

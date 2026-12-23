@@ -35,6 +35,7 @@ export function buildFbMessage(post, siteUrl = SITE_URL) {
     if (post.body) lines.push(post.body.slice(0, 2000));
     if (post.hashtags) lines.push(post.hashtags);
   }
+  if (post.author_name) lines.push('আপলোড করেছেন: ' + post.author_name);
   lines.push('👉 জাগো সীমান্তে দেখুন: ' + siteUrl);
   lines.push('👍 জাগো সীমান্ত ফেসবুক ফলো করুন: ' + FB_PAGE_URL);
   return lines.filter(Boolean).join('\n\n');
@@ -89,9 +90,9 @@ export function createFbWorker({ q, one, run, fetchImpl = fetch, env = process.e
   // repost. Failed items retry with backoff (attempts cap 8, min gap grows).
   async function processOutbox({ limit = 10, force = false } = {}) {
     const c = cfg();
-    const rows = q(`SELECT * FROM posts WHERE fb_crosspost=1 AND fb_status IN ('pending','failed')
-      AND (fb_post_id='' OR fb_post_id IS NULL) AND status='active' AND publish_state='published'
-      ORDER BY id LIMIT ?`, limit);
+    const rows = q(`SELECT posts.*, users.name author_name FROM posts JOIN users ON users.id=posts.author_id WHERE fb_crosspost=1 AND fb_status IN ('pending','failed')
+      AND (fb_post_id='' OR fb_post_id IS NULL) AND posts.status='active' AND publish_state='published' AND audience='public'
+      ORDER BY posts.id LIMIT ?`, limit);
     const result = { configured: c.configured, considered: rows.length, posted: 0, failed: 0, skipped: 0 };
     if (!c.configured) return result; // stay pending, honestly
     for (const post of rows) {
@@ -160,7 +161,7 @@ export function createFbWorker({ q, one, run, fetchImpl = fetch, env = process.e
 
   function status() {
     const c = cfg();
-    const counts = { pending: 0, posted: 0, failed: 0, not_requested: 0 };
+    const counts = { pending: 0, posted: 0, failed: 0, not_requested: 0, pending_approval: 0, rejected: 0 };
     for (const r of q('SELECT fb_status, COUNT(*) c FROM posts GROUP BY fb_status'))
       if (r.fb_status in counts) counts[r.fb_status] = r.c;
     const items = q(`SELECT id,type,headline,title,body,fb_crosspost,fb_status,fb_post_id,fb_error,

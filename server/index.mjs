@@ -18,6 +18,7 @@ import { handlePhase9 } from './phase9.mjs';
 import { handlePhase10, buildRssXml, buildSitemapXml, buildRobotsTxt } from './phase10.mjs';
 import { handlePhase11 } from './phase11.mjs';
 import { createFbWorker, fbConfig, fbEmbed, externalNews, FB_PAGE_URL } from './facebook.mjs';
+import { createSocialWorker, PLATFORMS, platformConfig } from './social.mjs';
 import { searchServices, searchBooks, externalWeb, youtubeVideos } from './search.mjs';
 
 const startedAt = Date.now();
@@ -53,6 +54,13 @@ const fbWorker = createFbWorker({ q, one, run, env: process.env,
   siteUrl: process.env.SITE_URL || 'https://jago-simanta.onrender.com' });
 const fbTimer = setInterval(() => { fbWorker.processOutbox().catch(() => {}); }, 60_000);
 fbTimer.unref?.();
+// Unified spread worker: YouTube/TikTok/Instagram/X/Threads/Telegram/
+// Pinterest/LinkedIn (+ Facebook via fbWorker). Env-config only; see
+// server/social.mjs and SOCIAL-SETUP-BN.md.
+const socialWorker = createSocialWorker({ q, one, run, env: process.env, fbWorker,
+  siteUrl: process.env.SITE_URL || 'https://jago-simanta.onrender.com', uploadDir: UPLOAD_DIR });
+const socialTimer = setInterval(() => { socialWorker.processAll().catch(() => {}); }, 60_000);
+socialTimer.unref?.();
 
 function publicUser(u) {
   if (!u) return null;
@@ -365,7 +373,7 @@ async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   const seg = parts.slice(1);
   const ip = req.socket.remoteAddress || 'local';
-  if (rateLimited(ip, 'api', 600, 60_000)) return err(res, 429, 'অনেক বেশি অনুরোধ — একটু পরে চেষ্টা করুন (rate limit)');
+  if (rateLimited(ip, 'api', 1200, 60_000)) return err(res, 429, 'অনেক বেশি অনুরোধ — একটু পরে চেষ্টা করুন (rate limit)');
   const me = authUser(req);
   const needAuth = () => { if (!me) { err(res, 401, 'আগে লগইন করুন'); return true; } return false; };
   let body = {};
@@ -397,6 +405,9 @@ async function api(req, res, url) {
     ai: { gemini: !!process.env.GEMINI_API_KEY, status: process.env.GEMINI_API_KEY ? 'configured' : 'config_required' },
     facebook: { configured: fbConfig().configured, page_url: FB_PAGE_URL,
       status: fbConfig().configured ? 'configured' : 'config_required' },
+    social: Object.fromEntries(PLATFORMS.map((p) => [p.id,
+      { configured: platformConfig(p.id).configured,
+        status: platformConfig(p.id).configured ? 'configured' : 'config_required' }])),
   });
 
   // --- auth ---
@@ -573,8 +584,17 @@ async function api(req, res, url) {
     const isSpam = (spamText.match(/https?:\/\//g) || []).length >= 3 || /(.)\1{14,}/.test(spamText) || /ফ্রি টাকা|free money|ক্যাসিনো|casino/i.test(spamText);
     const remixOf = body.remix_of_id && one('SELECT id FROM posts WHERE id=?', Number(body.remix_of_id))
       ? Number(body.remix_of_id) : null;
-    const fbCross = (body.fb_crosspost === true || body.fb_crosspost === 1 || body.fb_crosspost === '1')
-      && isStaff(me) && p.audience === 'public' && !p.group_id ? 1 : 0;
+    // Unified spread switches captured at upload: body.spread = {platform:bool}
+    // (legacy fb_crosspost still honoured). Staff skip approval; audience
+    // items wait in the owner approval queue. Public audience only.
+    const spreadReq = (body.spread && typeof body.spread === 'object') ? body.spread : {};
+    const wantSpread = PLATFORMS.map((pl) => pl.id).filter((id) =>
+      spreadReq[id] === true || spreadReq[id] === 1 || spreadReq[id] === '1'
+      || (id === 'facebook' && (body.fb_crosspost === true || body.fb_crosspost === 1 || body.fb_crosspost === '1')));
+    const spreadPlatforms = (p.audience === 'public' && !p.group_id)
+      ? wantSpread.filter((id) => PLATFORMS.find((pl) => pl.id === id).types.includes(type)) : [];
+    const fbCross = spreadPlatforms.includes('facebook') ? 1 : 0;
+    const spreadStatus = isStaff(me) ? 'pending' : 'pending_approval';
     const r = run(`INSERT INTO posts(author_id,type,body,title,description,hashtags,headline,category,place,media_url,media_kind,audience,group_id,page_id,feeling,checkin,bg_color,captions,publish_state,scheduled_at,spam_flag,quality_urls,caption_vtt_url,trim_start,trim_end,cover_url,remix_of_id,media_urls,link_url,link_title,link_description,link_image,age_gate,comment_approval,fb_crosspost,fb_status)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       me.id, type, p.body, p.title, p.description, p.hashtags, p.headline, p.category, p.place,
@@ -587,8 +607,13 @@ async function api(req, res, url) {
       S(body.cover_url, 500), remixOf, JSON.stringify(mediaUrls),
       linkUrl, S(body.link_title, 300), S(body.link_description, 1000), S(body.link_image, 1000),
       Number(body.age_gate) === 18 || body.age_gate === true ? 18 : 0,
-      body.comment_approval ? 1 : 0, fbCross, fbCross ? 'pending' : 'not_requested');
-    const post = one('SELECT * FROM posts WHERE id=?', Number(r.lastInsertRowid));
+      body.comment_approval ? 1 : 0, fbCross, fbCross ? spreadStatus : 'not_requested');
+    let post = one('SELECT * FROM posts WHERE id=?', Number(r.lastInsertRowid));
+    if (spreadPlatforms.length) {
+      run('UPDATE posts SET spread_platforms=? WHERE id=?', JSON.stringify(spreadPlatforms), post.id);
+      socialWorker.enqueue(post, spreadPlatforms, { staff: isStaff(me) });
+      post = one('SELECT * FROM posts WHERE id=?', post.id);
+    }
     if (body.poll && S(body.poll.question, 300) && Array.isArray(body.poll.options)) {
       const opts = body.poll.options.map((o) => S(o, 120)).filter(Boolean).slice(0, 6);
       if (opts.length >= 2) {
@@ -602,14 +627,16 @@ async function api(req, res, url) {
       const prof = one('SELECT user_id FROM profiles WHERE username=?', m[1]);
       if (prof) notify(prof.user_id, me.id, 'mention', `${me.name} আপনাকে পোস্টে মেনশন করেছেন`, post.id);
     }
-    if (fbCross && publishState === 'published')
-      fbWorker.processOutbox().catch(() => {}); // async; ledger records real result
-    return send(res, 201, { post: decoratePost(post, me.id),
+    if (spreadPlatforms.length && publishState === 'published' && isStaff(me))
+      socialWorker.processAll().catch(() => {}); // async; ledger records real result
+    const spreadLabels = spreadPlatforms.map((id) => PLATFORMS.find((pl) => pl.id === id).label).join(', ');
+    return send(res, 201, { post: decoratePost(post, me.id), spread_platforms: spreadPlatforms,
       note: publishState === 'draft' ? 'খসড়া (draft) সেভ হয়েছে' : publishState === 'scheduled' ? 'নির্ধারিত সময়ে প্রকাশ হবে'
         : publishState === 'pending' ? 'গ্রুপ অ্যাডমিনের অনুমোদনের অপেক্ষায়'
-        : fbCross ? (fbConfig().configured
-            ? 'প্রকাশ হয়েছে — ফেসবুক পেজে পাঠানো হচ্ছে, অ্যাডমিন প্যানেলে অবস্থা দেখুন'
-            : 'প্রকাশ হয়েছে — পেজের চাবি বসানো বাকি, ফেসবুকে যাওয়া বাকি (অপেক্ষায় আছে)')
+        : spreadPlatforms.length && !isStaff(me)
+          ? 'প্রকাশ হয়েছে — বাইরে ছড়ানো (' + spreadLabels + ') মালিকের অনুমতির অপেক্ষায় আছে'
+        : spreadPlatforms.length
+          ? 'প্রকাশ হয়েছে — বাইরে ছড়ানো হচ্ছে (' + spreadLabels + '); চাবি বসানো না থাকলে অপেক্ষায় থাকবে, অ্যাডমিন প্যানেলে অবস্থা দেখুন'
         : 'প্রকাশ হয়েছে' });
   }
   if (seg[0] === 'feed' && method === 'GET') {
@@ -2879,6 +2906,35 @@ async function api(req, res, url) {
   if (seg[0] === 'admin') {
     if (needAuth()) return;
     if (!isStaff(me)) return err(res, 403, 'শুধু অ্যাডমিন/মডারেটর');
+    if (seg[1] === 'social' && !seg[2] && method === 'GET')
+      return send(res, 200, socialWorker.status());
+    if (seg[1] === 'social' && seg[2] === 'process' && method === 'POST') {
+      const platform = S(body.platform, 30);
+      const r = platform ? [await socialWorker.processPlatform(platform, { force: true })]
+        : await socialWorker.processAll({ force: true });
+      audit(me.id, 'social_process', JSON.stringify(r.map((x) => [x.platform, x.posted, x.failed])));
+      return send(res, 200, { results: r, ...socialWorker.status() });
+    }
+    if (seg[1] === 'social' && seg[2] === 'retry' && seg[3] && method === 'POST') {
+      const platform = S(body.platform, 30);
+      const r = socialWorker.retry(Number(seg[3]), platform);
+      if (!r.ok) return err(res, 400, r.note);
+      if (!r.external_id) await socialWorker.processPlatform(platform, { force: true });
+      audit(me.id, 'social_retry', seg[3] + ':' + platform);
+      return send(res, 200, { ...r, ...socialWorker.status() });
+    }
+    if (seg[1] === 'social' && seg[2] === 'approve' && seg[3] && method === 'POST') {
+      const r = await socialWorker.decide(Number(seg[3]), true, me.id);
+      if (!r.ok) return err(res, 400, r.note);
+      audit(me.id, 'social_approve', seg[3]);
+      return send(res, 200, { ...r, note: 'অনুমতি দেওয়া হয়েছে — বাইরে পাঠানো হচ্ছে', ...socialWorker.status() });
+    }
+    if (seg[1] === 'social' && seg[2] === 'reject' && seg[3] && method === 'POST') {
+      const r = await socialWorker.decide(Number(seg[3]), false, me.id);
+      if (!r.ok) return err(res, 400, r.note);
+      audit(me.id, 'social_reject', seg[3]);
+      return send(res, 200, { ...r, note: 'বাইরে ছড়ানো বাতিল করা হয়েছে (পোস্ট এখানে থাকবে)', ...socialWorker.status() });
+    }
     if (seg[1] === 'facebook' && !seg[2] && method === 'GET')
       return send(res, 200, fbWorker.status());
     if (seg[1] === 'facebook' && seg[2] === 'process' && method === 'POST') {

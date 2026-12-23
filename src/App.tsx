@@ -1309,6 +1309,7 @@ function Admin({ me }: any) {
   const [creator, setCreator] = useState<any>(null);
   const [logs, setLogs] = useState<any[]>([]);
   const [fb, setFb] = useState<any>(null);
+  const [social, setSocial] = useState<any>(null);
   const [earn, setEarn] = useState({ user_id: '', amount: '', source: '', reference: '' });
   const load = () => {
     api('/admin/stats').then((r) => setStats(r.stats)).catch(errMsg);
@@ -1317,6 +1318,7 @@ function Admin({ me }: any) {
     api('/admin/creator').then(setCreator).catch(() => {});
     api('/admin/logs').then((r) => setLogs(r.logs)).catch(() => {});
     api('/admin/facebook').then(setFb).catch(() => {});
+    api('/admin/social').then(setSocial).catch(() => {});
   };
   useEffect(() => { load(); }, []);
   const call = async (path: string, method: string, body: any, msg?: string) => {
@@ -1410,6 +1412,63 @@ function Admin({ me }: any) {
           {it.fb_status === 'failed' && <button className="btn small"
             onClick={() => call('/admin/facebook/retry/' + it.id, 'POST', {}, 'আবার চেষ্টা হয়েছে')}>আবার পাঠান</button>}
         </div>)}
+      </>}
+    </div>
+    <div className="card"><h3>🌍 বাইরে ছড়ানো — অনুমতি ও অবস্থা</h3>
+      {!social && <p className="muted">অবস্থা লোড হচ্ছে…</p>}
+      {social && <>
+        <h4>⏳ অনুমতির অপেক্ষায় ({social.approval_queue.length})</h4>
+        {!social.approval_queue.length && <p className="muted">কেউ অনুমতির অপেক্ষায় নেই।</p>}
+        {social.approval_queue.map((it: any) => <div key={it.post_id} className="row"
+          style={{ borderBottom: '1px solid var(--border)', padding: '7px 0', flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, minWidth: 180 }}>
+            <b>{it.headline || it.title || (it.body || '').slice(0, 60) || ('#' + it.post_id)}</b>
+            <span className="muted" style={{ display: 'block' }}>আপলোড করেছেন: {it.author_name} · {it.platform_labels.join(', ')}</span>
+          </span>
+          <button className="btn small green" onClick={() => call('/admin/social/approve/' + it.post_id, 'POST', {}, 'অনুমতি দেওয়া হয়েছে')}>✅ অনুমতি দিন</button>
+          <button className="btn small grey" onClick={() => call('/admin/social/reject/' + it.post_id, 'POST', {}, 'বাতিল করা হয়েছে')}>❌ বাতিল</button>
+        </div>)}
+        <h4>📡 প্ল্যাটফর্ম অনুযায়ী অবস্থা</h4>
+        {social.platforms.map((pl: any) => <div key={pl.id}
+          style={{ borderBottom: '1px solid var(--border)', padding: '7px 0' }}>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <span style={{ flex: 1, minWidth: 180 }}><b>{pl.label}</b>{' '}
+              <span className="pill">{pl.configured ? '✅ চাবি বসানো আছে' : '⚠️ চাবি বসানো বাকি'}</span>
+              <span className="muted" style={{ display: 'block', fontSize: 13 }}>
+                ⏳ অনুমতি বাকি {pl.counts.pending_approval} · অপেক্ষায় {pl.counts.pending} ·
+                ✅ গেছে {pl.counts.posted} · ❌ ব্যর্থ {pl.counts.failed}</span>
+              {pl.note && <span className="muted" style={{ display: 'block', fontSize: 13 }}>{pl.note}</span>}
+            </span>
+            <button className="btn small" onClick={() => call('/admin/social/process', 'POST', { platform: pl.id }, 'পাঠানোর চেষ্টা হয়েছে')}>এখন পাঠান</button>
+          </div>
+        </div>)}
+        {social.no_api.map((pl: any) => <div key={pl.id}
+          style={{ borderBottom: '1px solid var(--border)', padding: '7px 0' }}>
+          <b>{pl.label}</b> <span className="pill">সরাসরি পাঠানোর ব্যবস্থা নেই</span>
+          <span className="muted" style={{ display: 'block', fontSize: 13 }}>{pl.reason}</span>
+        </div>)}
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="btn small" onClick={() => call('/admin/social/process', 'POST', {}, 'সব প্ল্যাটফর্মে পাঠানোর চেষ্টা হয়েছে')}>🌍 সবখানে এখন পাঠান</button>
+        </div>
+        <h4>🧾 সাম্প্রতিক আইটেম</h4>
+        {!social.items.length && <p className="muted">এখনো বাইরে ছড়ানোর আইটেম নেই।</p>}
+        {social.items.slice(0, 40).map((it: any) => <div key={it.id} className="row"
+          style={{ borderBottom: '1px solid var(--border)', padding: '7px 0', flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, minWidth: 180 }}>
+            <b>{it.headline || it.title || (it.body || '').slice(0, 60) || ('#' + it.post_id)}</b>{' '}
+            <span className="pill">{it.platform_label}</span>{' '}
+            <span className="pill">{it.status === 'posted' ? '✅ গেছে'
+              : it.status === 'failed' ? '❌ ব্যর্থ'
+              : it.status === 'pending_approval' ? '⏳ অনুমতি বাকি'
+              : it.status === 'rejected' ? '🚫 বাতিল' : '⏳ অপেক্ষায়'}</span>
+            <span className="muted" style={{ display: 'block', fontSize: 13 }}>আপলোড করেছেন: {it.author_name}</span>
+            {it.error && <span className="muted" style={{ display: 'block', fontSize: 13 }}>{it.error}</span>}
+          </span>
+          {it.external_url && <a className="btn small grey" href={it.external_url} target="_blank" rel="noreferrer">দেখুন ↗</a>}
+          {it.status === 'failed' && <button className="btn small"
+            onClick={() => call('/admin/social/retry/' + it.post_id, 'POST', { platform: it.platform }, 'আবার চেষ্টা হয়েছে')}>আবার পাঠান</button>}
+        </div>)}
+        <p className="muted">চাবি বসানোর নিয়ম SOCIAL-SETUP-BN.md ফাইলে আছে। চাবি কখনো চ্যাটে দেবেন না।</p>
       </>}
     </div>
     <AdminPanel5 />

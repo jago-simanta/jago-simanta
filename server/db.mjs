@@ -128,6 +128,21 @@ function migrate(db) {
   add('posts', 'fb_source_id', "TEXT DEFAULT ''");
   db.exec("CREATE INDEX IF NOT EXISTS idx_posts_fb_outbox ON posts(fb_crosspost,fb_status,id)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_posts_fb_source ON posts(fb_source_id)");
+  // Unified multi-platform spread: chosen platforms captured at upload;
+  // one outbox row per post+platform (facebook mirrored from fb_* columns).
+  add('posts', 'spread_platforms', "TEXT DEFAULT ''");
+  db.exec(`CREATE TABLE IF NOT EXISTS social_outbox(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    platform TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    external_id TEXT DEFAULT '', external_url TEXT DEFAULT '',
+    error TEXT DEFAULT '', attempts INTEGER NOT NULL DEFAULT 0,
+    last_attempt_at TEXT DEFAULT '', posted_at TEXT DEFAULT '',
+    approved_by INTEGER, approved_at TEXT DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(post_id, platform))`);
+  db.exec("CREATE INDEX IF NOT EXISTS idx_social_outbox ON social_outbox(platform,status,id)");
 }
 
 // Phase 11: creator studio scripts, design creations, letter/agreement

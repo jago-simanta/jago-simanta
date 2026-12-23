@@ -194,9 +194,23 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
 }
 
 // Upload forms differ per type (owner rule).
+// Unified spread switches: only platforms fitting the content type show.
+export const SPREAD_PLATFORMS: [string, string, string[]][] = [
+  ['facebook', '📘 ফেসবুক পেজেও যাবে', ['post', 'photo', 'video', 'reel', 'news']],
+  ['youtube', '📺 ইউটিউবেও যাবে', ['video', 'reel']],
+  ['tiktok', '🎵 টিকটকেও যাবে', ['video', 'reel']],
+  ['instagram', '📸 ইনস্টাগ্রামেও যাবে', ['photo', 'video', 'reel']],
+  ['threads', '🧵 থ্রেডসেও যাবে', ['post', 'photo', 'video', 'reel', 'news']],
+  ['telegram', '✈️ টেলিগ্রাম চ্যানেলেও যাবে', ['post', 'photo', 'video', 'reel', 'news']],
+  ['pinterest', '📌 পিন্টারেস্টেও যাবে', ['photo', 'news']],
+  ['linkedin', '💼 লিংকডইন পেজেও যাবে', ['post', 'photo', 'video', 'reel', 'news']],
+];
+const spreadDefault = () => Object.fromEntries(SPREAD_PLATFORMS.map(([id]) =>
+  [id, localStorage.getItem('js_spread_' + id) !== '0'
+    && !(id === 'facebook' && localStorage.getItem('js_fb_crosspost') === '0')]));
+
 export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'video' | 'reel' | 'news' | 'photo'; groupId?: number; pageId?: number; onDone: () => void }) {
-  const [f, setF] = useState<any>(() => ({ audience: 'public',
-    fb_crosspost: localStorage.getItem('js_fb_crosspost') !== '0' }));
+  const [f, setF] = useState<any>(() => ({ audience: 'public', spread: spreadDefault() }));
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: any) => setF({ ...f, [k]: v });
@@ -263,7 +277,7 @@ export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'vi
       if (!payload.link_url) { delete payload.link_url; delete payload.link_title; delete payload.link_description; delete payload.link_image; }
       const r = await api('/posts', 'POST', payload);
       if (r.note) toast(r.note);
-      toast('প্রকাশ হয়েছে ✅'); setF({ audience: 'public', fb_crosspost: f.fb_crosspost }); setPreview(''); onDone();
+      toast('প্রকাশ হয়েছে ✅'); setF({ audience: 'public', spread: f.spread }); setPreview(''); onDone();
     } catch (e) { errMsg(e); }
     setBusy(false);
   };
@@ -377,15 +391,20 @@ export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'vi
         <label className="row"><input type="checkbox" style={{ width: 'auto' }} checked={!!f.age_gate}
           onChange={(e) => set('age_gate', e.target.checked)} /> 🔞 শুধু প্রাপ্তবয়স্কদের জন্য (18+)</label>
       </div>}
-      <label className="row" style={{ marginTop: 10, padding: '10px 12px', border: '1px solid var(--border)',
-        borderRadius: 12, cursor: 'pointer', fontSize: 16 }}>
-        <input type="checkbox" style={{ width: 22, height: 22 }} checked={!!f.fb_crosspost}
-          onChange={(e) => { set('fb_crosspost', e.target.checked);
-            localStorage.setItem('js_fb_crosspost', e.target.checked ? '1' : '0'); }} />
-        <span><b>📘 ফেসবুক পেজেও যাবে</b>
-          <span className="muted" style={{ display: 'block', fontSize: 13 }}>
-            চালু থাকলে জাগো সীমান্ত ফেসবুক পেজেও প্রকাশ হবে; বন্ধ থাকলে শুধু এখানে।</span></span>
-      </label>
+      <div style={{ marginTop: 10, padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 12 }}>
+        <b style={{ fontSize: 16 }}>🌍 বাইরে ছড়ানো</b>
+        <span className="muted" style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>
+          চালু থাকলে জাগো সীমান্তের ওই অ্যাকাউন্টেও প্রকাশ হবে (আপনার নামসহ); বন্ধ থাকলে শুধু এখানে।
+          সাধারণ ব্যবহারকারীর পোস্ট মালিকের অনুমতির পর বাইরে যাবে।</span>
+        {SPREAD_PLATFORMS.filter(([, , kinds]) => kinds.includes(kind === 'post' && f.media_kind === 'video' ? 'video' : kind === 'post' && f.media_kind === 'image' ? 'photo' : kind)).map(([id, label]) => (
+          <label key={id} className="row" style={{ padding: '7px 0', cursor: 'pointer', fontSize: 16, minHeight: 44 }}>
+            <input type="checkbox" style={{ width: 22, height: 22, flexShrink: 0 }} checked={!!f.spread?.[id]}
+              onChange={(e) => { set('spread', { ...f.spread, [id]: e.target.checked });
+                localStorage.setItem('js_spread_' + id, e.target.checked ? '1' : '0');
+                if (id === 'facebook') localStorage.setItem('js_fb_crosspost', e.target.checked ? '1' : '0'); }} />
+            <span style={{ minWidth: 0 }}><b>{label}</b></span>
+          </label>))}
+      </div>
       <div className="row" style={{ marginTop: 8 }}>{audience}
         <button className="btn" disabled={busy} onClick={submit}>{busy ? 'অপেক্ষা করুন…' : 'প্রকাশ করুন'}</button></div>
     </div>
