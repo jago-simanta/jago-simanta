@@ -156,10 +156,9 @@ export default function App() {
     <div>
       <header className="topbar fb-topbar">
         <button className="topicon mobile-only" title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="menu" size={27} /></button>
-        <img className="logo desktop-only" src="/logo.jpg" alt="জাগো সীমান্ত" onClick={() => go('home')} style={{ cursor: 'pointer' }} />
+        <img className="logo" src="/logo.jpg" alt="JAGO SIMANTA" onClick={() => go('home')} style={{ cursor: 'pointer', width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
         <div className="brandwrap" onClick={() => go('home')} style={{ cursor: 'pointer' }}>
-          <div className="brand">{platform?.site_name && platform.site_name !== 'জাগো সীমান্ত'
-            ? platform.site_name : 'জাগো সীমান্ত'}</div>
+          <div className="brand">JAGO SIMANTA</div>
           <div className="tagline desktop-only">{platform?.tagline || 'সত্যের সন্ধানে, মানুষের পাশে।'}</div>
         </div>
         <nav className="centernav desktop-only">

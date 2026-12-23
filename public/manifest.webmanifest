@@ -1,17 +1,32 @@
 {
-  "name": "জাগো সীমান্ত — JAGO SIMANTA",
-  "short_name": "জাগো সীমান্ত",
+  "name": "JAGO SIMANTA",
+  "short_name": "JAGO SIMANTA",
   "description": "সত্যের সন্ধানে, মানুষের পাশে। খবর, ভিডিও, রিলস, গ্রুপ, পেজ, মার্কেটপ্লেস।",
   "lang": "bn",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#c8102e",
+  "background_color": "#040a28",
+  "theme_color": "#040a28",
   "icons": [
-    { "src": "/logo.jpg", "sizes": "1024x1024", "type": "image/jpeg", "purpose": "any" },
-    { "src": "/logo.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "maskable" },
-    { "src": "/logo.jpg", "sizes": "192x192", "type": "image/jpeg", "purpose": "any" }
+    {
+      "src": "/logo.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
   ]
 }
