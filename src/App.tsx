@@ -32,7 +32,7 @@ import { Studio11View, Design11View, Docs11View, Deen11View, Qurbani11View,
 import { t, LANG_DIR, I18nKey, languageOption } from './i18n';
 import { LanguageScreen } from './language';
 import { ReelCreator } from './reelcreate';
-import { Icon } from './icons';
+import { Icon, FbSwitch } from './icons';
 import { initNav, navigate, useBackClose } from './nav';
 
 type View = string;
@@ -394,17 +394,20 @@ export default function App() {
               </div></div>
             <div className="card fb-settings-list">
               <details className="fb-menu-accordion">
-                <summary><span className="fb-setic">❓</span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></summary>
-                <button className="fb-setrow" onClick={() => needLogin('support')}><span className="fb-setic">🆘</span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></button>
+                <summary><span className="fb-setic"><Icon name="help" size={20} filled /></span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></summary>
+                <button className="fb-setrow" onClick={() => needLogin('support')}><span className="fb-setic"><Icon name="help" size={20} filled /></span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></button>
                 </details>
               <details className="fb-menu-accordion">
-                <summary><span className="fb-setic">⚙️</span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></summary>
-                <button className="fb-setrow" onClick={() => needLogin('settings')}><span className="fb-setic">⚙️</span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></button>
+                <summary><span className="fb-setic"><Icon name="gear" size={20} filled /></span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></summary>
+                <button className="fb-setrow" onClick={() => needLogin('settings')}><span className="fb-setic"><Icon name="gear" size={20} filled /></span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></button>
               </details>
-              <button className="fb-setrow" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><span className="fb-setic">{theme === 'dark' ? '☀️' : '🌙'}</span> {theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} <span className="fb-chev">›</span></button>
-              <button className="fb-setrow" onClick={() => setHelpOpen(true)}><span className="fb-setic">⌨️</span> কিবোর্ড শর্টকাট (?) <span className="fb-chev">›</span></button>
+              <div className="fb-setrow"><span className="fb-setic"><Icon name="moon" size={20} filled /></span>
+                <span style={{ flex: 1, minWidth: 0 }}>{t(lang, 'darkMode')}</span>
+                <FbSwitch on={theme === 'dark'} label={t(lang, 'darkMode')}
+                  onChange={(v) => setTheme(v ? 'dark' : 'light')} /></div>
+              <button className="fb-setrow" onClick={() => setHelpOpen(true)}><span className="fb-setic"><Icon name="keyboard" size={20} filled /></span> কিবোর্ড শর্টকাট (?) <span className="fb-chev">›</span></button>
               <button className="fb-setrow" onClick={() => go('language')}>
-                <span className="fb-setic">🌐</span>
+                <span className="fb-setic"><Icon name="globe" size={20} filled /></span>
                 <span style={{ flex: 1, minWidth: 0 }}>{t(lang, 'languageRegion')}
                   <span className="muted" style={{ display: 'block', fontSize: 13.5, fontWeight: 400 }}>
                     {languageOption(lang)?.native || lang}</span></span>
@@ -1923,7 +1926,7 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
   const logout = async () => { try { await api('/auth/logout', 'POST', {}); } catch {} setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋'); };
   const row = (icon: string, label: string, subText: string, key: string) => (
     <button key={key} className="fb-setrow" onClick={() => setSub(key)}>
-      <span className="fb-setic">{icon}</span>
+      <span className="fb-setic"><Icon name={icon} size={20} filled /></span>
       <span style={{ flex: 1, minWidth: 0 }}>{label}
         {subText && <span className="muted" style={{ display: 'block', fontSize: 13.5, fontWeight: 400 }}>{subText}</span>}</span>
       <span className="fb-chev">›</span>
@@ -1950,7 +1953,7 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
         <option value="public">🌍 সবার জন্য</option><option value="friends">👥 বন্ধুদের জন্য</option><option value="private">🔒 শুধু আমি</option></select>
       <label>{t(lang, 'languageRegion')}</label>
       <button type="button" className="fb-privacyrow" onClick={() => setSub('language')}>
-        <span className="fb-setic">🌐</span>
+        <span className="fb-setic"><Icon name="globe" size={20} filled /></span>
         <span style={{ flex: 1 }}>{languageOption(lang)?.native || lang}</span>
         <span className="fb-chev">›</span>
       </button>
@@ -1982,19 +1985,19 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
     // Facebook order: Account, Preferences, Audience & visibility,
     // Permissions, Your activity, Community standards / safety.
     [t(lang, 'account'), [
-      ['👤', t(lang, 'profileAccount'), 'ব্যক্তিগত তথ্য, ইউজারনেম, যোগাযোগ', 'profile'],
-      ['🔒', t(lang, 'passwordSecurity'), 'পাসওয়ার্ড, 2FA, লগইন সেশন', 'security'],
+      ['user', t(lang, 'profileAccount'), 'ব্যক্তিগত তথ্য, ইউজারনেম, যোগাযোগ', 'profile'],
+      ['lock', t(lang, 'passwordSecurity'), 'পাসওয়ার্ড, 2FA, লগইন সেশন', 'security'],
     ]],
     ['পছন্দ', [
-      ['🌐', t(lang, 'languageRegion'), languageOption(lang)?.native || lang, 'language'],
-      ['♿', t(lang, 'accessibility'), 'লেখার আকার, ডেটা সাশ্রয়, ডার্ক মোড', 'access'],
+      ['globe', t(lang, 'languageRegion'), languageOption(lang)?.native || lang, 'language'],
+      ['access', t(lang, 'accessibility'), 'লেখার আকার, ডেটা সাশ্রয়, ডার্ক মোড', 'access'],
     ]],
     ['দর্শক ও দৃশ্যমানতা', [
-      ['🛡', t(lang, 'preferencesPrivacy'), 'প্রোফাইল ও পোস্ট কে দেখতে পারবে, থিম', 'account'],
-      ['🦺', t(lang, 'safety'), 'ব্লক, রিপোর্ট, সুরক্ষা সেটিংস', 'safety'],
+      ['shield', t(lang, 'preferencesPrivacy'), 'প্রোফাইল ও পোস্ট কে দেখতে পারবে, থিম', 'account'],
+      ['shield', t(lang, 'safety'), 'ব্লক, রিপোর্ট, সুরক্ষা সেটিংস', 'safety'],
     ]],
     ['আপনার কার্যকলাপ', [
-      ['🗑', t(lang, 'recycleBin'), 'মুছে ফেলা পোস্ট ফেরত আনুন', 'recycle'],
+      ['trash', t(lang, 'recycleBin'), 'মুছে ফেলা পোস্ট ফেরত আনুন', 'recycle'],
     ]],
   ];
   const shownGroups = groups

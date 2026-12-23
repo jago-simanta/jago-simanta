@@ -274,9 +274,17 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
       await navigator.clipboard.writeText(r.text || ''); toast('শেয়ারের লেখা কপি হয়েছে ✅'); }
     catch (e) { errMsg(e); }
   };
+  const [saving, setSaving] = useState(false);
   const save = async () => {
-    try { const r = await api('/posts/' + p.id + '/save', 'POST', {}); setP({ ...p, saved: r.saved }); toast(r.saved ? 'সেভ হয়েছে 🔖' : 'সেভ বাতিল'); }
-    catch (e) { errMsg(e); }
+    if (saving) return;
+    setSaving(true);
+    try { const r = await api('/posts/' + p.id + '/save', 'POST', {});
+      setP((prev) => ({ ...prev, saved: r.saved }));
+      toast(r.saved ? 'সেভ হয়েছে 🔖' : 'সেভ বাতিল');
+      // Unsaving from the Saved screen removes it from that list at once.
+      if (!r.saved && window.location.pathname === '/saved') onChange?.();
+    } catch (e) { errMsg(e); }
+    setSaving(false);
   };
   const report = async () => {
     const reason = prompt('রিপোর্টের কারণ লিখুন');
@@ -426,7 +434,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             {p.my_reaction
               ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
                   {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}</>
-              : <><Icon name="like" size={20} /> {t(currentLang(), 'likeAction')}</>}
+              : <><Icon name="like" size={22} filled /> {t(currentLang(), 'likeAction')}</>}
           </button>
         </span>
         <button onClick={() => {
@@ -435,8 +443,12 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             setTimeout(() => commentsRef.current
               ?.querySelector<HTMLInputElement>('.fb-comment-bar input')?.focus(), 350);
           } else setShowComments(true);
-        }}><Icon name="comment" size={20} /> {t(currentLang(), 'comment')}</button>
-        <button onClick={() => setShowShare(true)}><Icon name="share" size={20} /> {t(currentLang(), 'share')}</button>
+        }}><Icon name="comment" size={22} filled /> {t(currentLang(), 'comment')}</button>
+        <button onClick={() => setShowShare(true)}><Icon name="share" size={22} filled /> {t(currentLang(), 'share')}</button>
+        <button className={p.saved ? 'saved-on' : ''} aria-pressed={!!p.saved} disabled={saving}
+          title={p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}
+          onClick={() => me ? save() : toast('আগে লগইন করুন')}>
+          <Icon name="bookmark" size={22} filled /> {t(currentLang(), p.saved ? 'saved' : 'save')}</button>
       </div>
       {detail && (
         <div ref={commentsRef} className="fb-detail-comments">

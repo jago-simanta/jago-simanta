@@ -1410,3 +1410,29 @@ input[type=range]{accent-color:var(--navy2)}
 .fbshare-label{font-size:12.5px;font-weight:600;line-height:1.25;text-align:center;
   max-width:72px;overflow-wrap:anywhere}
 .fbshare-group{display:flex;align-items:center;gap:10px}
+
+/* ===== Post Save + settings grey-circle icons + FB switches 2026-12-24 =====
+   Owner: Facebook post row is Like/Comment/Share/Save — Save was only in
+   the ... menu. Now four equal big filled-icon actions; saved = navy.
+   Settings icons: one grey-circle SVG set (no emoji), same 40px circle.
+   Toggles: Facebook-style switch, grey off / brand navy on, white knob. */
+.fb-actions>button .svgicon,.fb-like-wrap>button .svgicon{width:26px;height:26px}
+.fb-actions>button,.fb-like-wrap>button{height:42px;gap:6px}
+.fb-actions button.saved-on{color:var(--brand,#0d2a54)}
+.fb-actions button:disabled{opacity:.55;cursor:default}
+@media(max-width:420px){.fb-actions>button,.fb-like-wrap>button{font-size:14px;gap:4px;padding:0 2px}}
+.fb-setic{width:40px;height:40px;background:var(--btn);color:var(--fb-grey,#65676b);font-size:0}
+.fb-setic .svgicon{width:24px;height:24px}
+.fb-switch{width:52px;height:32px;border-radius:999px;border:0;background:#ccd0d5;
+  cursor:pointer;flex:none;padding:3px;display:flex;justify-content:flex-start;
+  transition:background .18s ease}
+.fb-switch span{width:26px;height:26px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .18s ease}
+.fb-switch.on{background:var(--primary,#0d2a54);box-shadow:inset 0 0 0 1px rgba(201,162,39,.7)}
+.fb-switch.on span{transform:translateX(20px)}
+.fb-switch:focus-visible{outline:2px solid #c9a227;outline-offset:2px}
+[data-theme=dark] .fb-switch{background:#3a3b3c}
+[data-theme=dark] .fb-switch.on{background:var(--primary,#0d2a54)}
+.fb-switchrow{display:flex;align-items:center;gap:13px;padding:9px 0;
+  border-bottom:1px solid var(--fb-line,var(--border));font-size:15px}
+.fb-switchrow:last-of-type{border-bottom:0}

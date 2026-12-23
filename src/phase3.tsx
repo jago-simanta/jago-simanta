@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, uploadFile, User, Post } from './api';
 import { toast, errMsg, Avatar, Empty } from './components';
+import { FbSwitch } from './icons';
 import { EmojiPicker, STICKERS } from './phase4';
 
 // uploadFile/User/Post imported per contract; referenced to keep types available to parents
@@ -64,16 +65,17 @@ export function AccountPanel({ me, setMe, go }: any) {
       <div className="card">
         <h3>🔔 নোটিফিকেশন পছন্দ</h3>
         {prefs && prefLabels.map(([k, label]) => (
-          <label key={k} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
-            <span>{label}</span>
-            <input type="checkbox" checked={!!prefs[k]} onChange={(e) => setPrefs({ ...prefs, [k]: e.target.checked })} />
-          </label>
+          <div key={k} className="fb-switchrow">
+            <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+            <FbSwitch on={!!prefs[k]} label={label}
+              onChange={(v) => setPrefs({ ...prefs, [k]: v })} />
+          </div>
         ))}
         <button className="btn small green" onClick={() => act(() => api('/account/notif-prefs', 'PUT', { prefs }), '✅ সংরক্ষিত হয়েছে')}>সংরক্ষণ করুন</button>
-        <label className="row" style={{ justifyContent: 'space-between', padding: '8px 0 4px' }}>
-          <span>ব্যক্তিগতকৃত বিজ্ঞাপন</span>
-          <input type="checkbox" checked={personalized} onChange={(e) => setPersonalized(e.target.checked)} />
-        </label>
+        <div className="fb-switchrow">
+          <span style={{ flex: 1, minWidth: 0 }}>ব্যক্তিগতকৃত বিজ্ঞাপন</span>
+          <FbSwitch on={personalized} label="ব্যক্তিগতকৃত বিজ্ঞাপন" onChange={setPersonalized} />
+        </div>
         <button className="btn small" onClick={() => act(() => api('/account/ad-prefs', 'PUT', { personalized }), '✅ বিজ্ঞাপন পছন্দ সংরক্ষিত')}>বিজ্ঞাপন পছন্দ সংরক্ষণ</button>
       </div>
 

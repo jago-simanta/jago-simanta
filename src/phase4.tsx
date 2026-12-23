@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, uploadFile, setToken } from './api';
 import { AudienceSheet, AUDIENCE_LABEL } from './fbsheets';
 import { currentLang, t } from './i18n';
+import { FbSwitch } from './icons';
 
 // Phase 4: explore, live, fundraisers, favorites, contacts/birthdays, shop, orders,
 // account security, recovery, rich stories, video tools, messenger tools, marketplace/ads/
@@ -817,10 +818,10 @@ export function SecurityPanel({ me, setMe, go }: any) {
 
     <div className="card"><h3>📧 ইমেইল নোটিফিকেশন পছন্দ</h3>
       {([['news', 'খবরের ইমেইল'], ['message', 'বার্তার ইমেইল'], ['order', 'অর্ডারের ইমেইল'], ['weekly', 'সাপ্তাহিক সারাংশ']] as const).map(([k, label]) => (
-        <label key={k} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
-          <span>{label}</span>
-          <input type="checkbox" style={{ width: 'auto' }} checked={!!emailPrefs[k]}
-            onChange={(e) => setEmailPrefs({ ...emailPrefs, [k]: e.target.checked })} /></label>))}
+        <div key={k} className="fb-switchrow">
+          <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+          <FbSwitch on={!!emailPrefs[k]} label={label}
+            onChange={(v) => setEmailPrefs({ ...emailPrefs, [k]: v })} /></div>))}
       <button className="btn small green" onClick={saveEmailPrefs}>সংরক্ষণ করুন</button>
       <p className="muted">ইমেইল পাঠানোর সার্ভার যুক্ত হলে এই পছন্দ অনুযায়ী ইমেইল যাবে।</p>
     </div>

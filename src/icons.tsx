@@ -31,6 +31,12 @@ const P: Record<string, React.ReactNode> = {
   megaphone: <><path d="M4 10.5v3l11 4.5v-12z" /><path d="M15 8.5a4.5 4.5 0 0 1 0 7M7 14l1.2 5h3L10 14.8" /></>,
   shield: <path d="M12 3.5l7 2.5v5.5c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6z" />,
   camera: <><rect x="3.5" y="7" width="17" height="13" rx="3" /><circle cx="12" cy="13.5" r="3.6" /><path d="M8.5 7l1.4-2.5h4.2L15.5 7" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-3.8 3.7-5.7 7.5-5.7s6.7 1.9 7.5 5.7" /></>,
+  lock: <><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /><circle cx="12" cy="15.2" r="1.6" fill="currentColor" stroke="none" /></>,
+  trash: <><path d="M4.5 6.5h15M9.5 6V4.5h5V6M6.5 6.5l1 13h9l1-13" /><path d="M10 10.5v5M14 10.5v5" /></>,
+  help: <><circle cx="12" cy="12" r="8.8" /><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.6v1" /><circle cx="12" cy="16.8" r="1.2" fill="currentColor" stroke="none" /></>,
+  keyboard: <><rect x="3" y="6.5" width="18" height="11" rx="2" /><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17.5 13.5h.01M9 13.5h6" /></>,
+  access: <><circle cx="12" cy="5" r="2" fill="currentColor" stroke="none" /><path d="M4.5 9.5c5 1 10 1 15 0M12 10v4.5M12 14.5L9 20M12 14.5l3 5.5" /></>,
 };
 /* Filled variants for the active tab (Facebook tab icons are solid when
    selected, bold outline otherwise) — original shapes, same 24px box. */
@@ -56,6 +62,16 @@ const F: Record<string, React.ReactNode> = {
   comment: <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" />,
   share: <path d="M13.5 4.5L21 11l-7.5 6.5v-4.2c-5 0-8.3 1.7-10.5 5 .6-6.3 3.9-10.3 10.5-10.8z" />,
   photo: <><rect x="3" y="4.5" width="18" height="15" rx="3" /><circle cx="8.8" cy="9.6" r="1.9" fill="#fff" /><path d="M3 17.8l5.2-4.6 3.8 3.2 3.2-2.8L21 18.4V16.5a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3z" fill="#fff" opacity=".9" /></>,
+  user: <><circle cx="12" cy="7.8" r="4.2" /><path d="M12 13.4c-4.4 0-7.8 2.6-8.6 7.1h17.2c-.8-4.5-4.2-7.1-8.6-7.1z" /></>,
+  lock: <><path d="M12 2.8a5 5 0 0 1 5 5v2.7h.5A1.5 1.5 0 0 1 19 12v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V12a1.5 1.5 0 0 1 1.5-1.5H7V7.8a5 5 0 0 1 5-5zm0 3a2 2 0 0 0-2 2v2.7h4V7.8a2 2 0 0 0-2-2z" /></>,
+  trash: <path d="M9 3.5h6a1 1 0 0 1 1 1V6h4a1 1 0 0 1 0 2h-.7l-1 11.4a2 2 0 0 1-2 1.8H7.7a2 2 0 0 1-2-1.8L4.7 8H4a1 1 0 0 1 0-2h4V4.5a1 1 0 0 1 1-1z" />,
+  help: <><circle cx="12" cy="12" r="9.2" /><path d="M9.4 9.2A2.9 2.9 0 1 1 12 13v1.2" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /><circle cx="12" cy="17.2" r="1.4" fill="#fff" /></>,
+  gear: <><path d="M12 8.6A3.4 3.4 0 1 0 12 15.4 3.4 3.4 0 0 0 12 8.6z" fill="#fff" /><path d="M20.6 13.4a8.7 8.7 0 0 0 0-2.8l2-1.6-2-3.4-2.4 1a8.8 8.8 0 0 0-2.4-1.4L15.4 2.6h-4l-.4 2.6a8.8 8.8 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6a8.7 8.7 0 0 0 0 2.8l-2 1.6 2 3.4 2.4-1a8.8 8.8 0 0 0 2.4 1.4l.4 2.6h4l.4-2.6a8.8 8.8 0 0 0 2.4-1.4l2.4 1 2-3.4z" /></>,
+  globe: <><circle cx="12" cy="12" r="9.2" /><path d="M2.8 12h18.4M12 2.8c2.6 2.5 3.9 5.6 3.9 9.2s-1.3 6.7-3.9 9.2c-2.6-2.5-3.9-5.6-3.9-9.2S9.4 5.3 12 2.8z" fill="none" stroke="#fff" strokeWidth="2" /></>,
+  moon: <path d="M20.5 14.8A9 9 0 1 1 9.2 3.5a7.2 7.2 0 0 0 11.3 11.3z" />,
+  sun: <><circle cx="12" cy="12" r="4.4" /><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></>,
+  keyboard: <><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M6 9.8h.01M9.7 9.8h.01M13.4 9.8h.01M17.1 9.8h.01M6 13.8h.01M17.6 13.8h.01M9 13.8h6" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" /></>,
+  access: <><circle cx="12" cy="4.6" r="2.3" /><path d="M4 9.2c5.3 1.1 10.7 1.1 16 0l-.5 2.6c-2.3-.5-4.6-.8-6.9-.9v3.2l3.2 6.4h-3L12 15l-.8 5.5h-3l3.2-6.4v-3.2c-2.3.1-4.6.4-6.9.9z" /></>,
 };
 export function Icon({ name, size = 24, filled }: { name: string; size?: number; filled?: boolean }) {
   // Facebook mobile visual weight: glyphs render larger than the nominal
@@ -84,4 +100,11 @@ export function BrandIcon({ name, size = 56 }: { name: string; size?: number }) 
     status: <><circle cx="24" cy="24" r="21.5" fill="none" stroke="#25d366" strokeWidth="4.5" strokeDasharray="9 6" /><circle cx="24" cy="24" r="13" fill="#25d366" /><path d="M24 17.5a6.5 6.5 0 0 0-5.6 9.8l-1.1 3.7 3.9-1A6.5 6.5 0 1 0 24 17.5z" fill="#fff" /></>,
   };
   return <svg className="brandicon" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">{inner[name]}</svg>;
+}
+
+/* Facebook-style toggle switch (settings): grey track off, brand navy
+   track on, white knob slides. One design used everywhere. */
+export function FbSwitch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label}
+    className={'fb-switch' + (on ? ' on' : '')} onClick={() => onChange(!on)}><span /></button>;
 }

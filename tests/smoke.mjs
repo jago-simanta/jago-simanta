@@ -73,6 +73,14 @@ try {
   check('share creates post', share.status === 201 && share.data.post.author_id === bId);
   const save = await call('POST', `/posts/${postId}/save`, B, {});
   check('save post', save.data.saved === true);
+  const savedList = await call('GET', '/saved', B);
+  check('saved post appears in Saved', (savedList.data.posts || []).some((x) => x.id === postId));
+  const unsave = await call('POST', `/posts/${postId}/save`, B, {});
+  const savedAfterUnsave = await call('GET', '/saved', B);
+  check('unsave removes from Saved', unsave.data.saved === false
+    && !(savedAfterUnsave.data.posts || []).some((x) => x.id === postId));
+  const resave = await call('POST', `/posts/${postId}/save`, B, {});
+  check('re-save post', resave.data.saved === true);
 
   const notifs = await call('GET', '/notifications', A);
   check('notifications generated (reaction/comment/share)', notifs.data.notifications.length >= 3, String(notifs.data.notifications.length));
@@ -3160,6 +3168,30 @@ try {
     && compSrc.includes('https://t.me/share/url') && compSrc.includes('twitter.com/intent/tweet'));
   check('tab/menu icon sizes Facebook weight in CSS',
     cssSrc.includes('.fb-tabbar .svgicon{width:28px') && cssSrc.includes('.menucard-ic{width:56px'));
+  // Post Save row + settings icons/switches 2026-12-24 (owner: Save missing)
+  check('post action row Like/Comment/Share/Save big filled icons',
+    compSrc.includes('<Icon name="like" size={22} filled />')
+    && compSrc.includes('<Icon name="comment" size={22} filled />')
+    && compSrc.includes('<Icon name="share" size={22} filled />')
+    && compSrc.includes('<Icon name="bookmark" size={22} filled />')
+    && compSrc.includes("aria-pressed={!!p.saved}"));
+  check('settings icons one grey-circle SVG set (no emoji)',
+    appSrc.includes('<Icon name={icon} size={20} filled />')
+    && appSrc.includes("['user', t(lang, 'profileAccount')")
+    && appSrc.includes("['lock', t(lang, 'passwordSecurity')")
+    && appSrc.includes("['trash', t(lang, 'recycleBin')")
+    && cssSrc.includes('.fb-setic{width:40px;height:40px;background:var(--btn)'));
+  const phase3Src = fs.readFileSync(new URL('../src/phase3.tsx', import.meta.url), 'utf8');
+  const phase4Src = fs.readFileSync(new URL('../src/phase4.tsx', import.meta.url), 'utf8');
+  const phase5Src = fs.readFileSync(new URL('../src/phase5.tsx', import.meta.url), 'utf8');
+  check('settings toggles Facebook-style switch everywhere',
+    iconsSrc.includes('export function FbSwitch') && iconsSrc.includes('role="switch"')
+    && appSrc.includes('<FbSwitch on={theme === \'dark\'}')
+    && phase3Src.includes('<FbSwitch on={!!prefs[k]}')
+    && phase4Src.includes('<FbSwitch on={!!emailPrefs[k]}')
+    && phase5Src.includes('<FbSwitch on={!!a[key]}')
+    && cssSrc.includes('.fb-switch{width:52px;height:32px')
+    && cssSrc.includes('.fb-switch.on span{transform:translateX(20px)}'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

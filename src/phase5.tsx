@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, getToken, Post, User } from './api';
 import { PostCard, Composer, Avatar, Empty, toast, errMsg } from './components';
+import { FbSwitch } from './icons';
 
 // Phase 5: news section, services (prayer/weather/clocks/currency/emergency,
 // blood donors, jobs, business directory), WebRTC calls, accessibility,
@@ -51,11 +52,12 @@ export function AccessibilityPanel() {
     catch { toast('সার্ভারে সেভ হয়নি — এই ফোনে/ব্রাউজারে সেভ হয়েছে'); }
   };
   const check = (key: 'reduce_motion' | 'high_contrast' | 'data_saver', label: string, hint: string) => (
-    <label className="row" style={{ alignItems: 'flex-start', margin: '8px 0' }}>
-      <input type="checkbox" style={{ width: 'auto', marginTop: 4 }} checked={!!a[key]}
-        onChange={(e) => update({ [key]: e.target.checked } as Partial<A11y>)} />
-      <span>{label}<span className="muted" style={{ display: 'block' }}>{hint}</span></span>
-    </label>
+    <div className="fb-switchrow">
+      <span style={{ flex: 1, minWidth: 0 }}>{label}
+        <span className="muted" style={{ display: 'block' }}>{hint}</span></span>
+      <FbSwitch on={!!a[key]} label={label}
+        onChange={(v) => update({ [key]: v } as Partial<A11y>)} />
+    </div>
   );
   return <div className="card"><h3>♿ সহজ ব্যবহার (Accessibility)</h3>
     <label>লেখার আকার (Font size)</label>
