@@ -102,70 +102,24 @@ export default function App() {
   useKeyboardShortcuts(go, () => setHelpOpen(true));
   const needLogin = (v: View) => { if (!me) { go('auth'); toast('আগে লগইন করুন'); } else go(v); };
 
+  // Menu shortcuts = Facebook-style ONLY (owner 2026-12-24, screenshot):
+  // Friends, Memories, Saved, Groups, Video, Marketplace, Feeds, Events,
+  // Pages, Reels, Find friends, Ads Manager, Gaming. Every extra service
+  // lives inside the two tools 📚 বইঘর / 🛎 সেবা ঘর (see SebagharView).
   const menuDefs: [string, string, I18nKey][] = [
-    ['home', '🏠', 'home'], ['news', '📰', 'news'], ['reels', '🎬', 'reels'], ['watch', '📺', 'watch'],
-    ['photos', '🖼', 'photos'], ['stories', '⭕', 'stories'], ['friends', '👥', 'friends'],
-    ['messenger', '💬', 'messenger'], ['callhistory', '📞', 'callHistory'],
-    ['groups', '👨‍👩‍👧', 'groups'], ['pages', '🚩', 'pages'],
-    ['market', '🛒', 'market'], ['events', '📅', 'events'], ['games', '🎮', 'games'],
-    ['creator', '⭐', 'creator'], ['ads', '📣', 'ads'], ['business', '💼', 'business'],
-    ['services', '🛎', 'services'], ['blood', '🩸', 'blood'], ['jobs', '🧑‍💼', 'jobs'],
-    ['directory', '🏪', 'directory'],
-    ['explore', '🧭', 'explore'], ['live', '🔴', 'live'], ['favorites', '⭐', 'favorites'],
-    ['fundraisers', '💝', 'fundraisers'], ['orders', '📦', 'orders'],
-    ['saved', '🔖', 'saved'], ['memories', '🕰', 'memories'], ['search', '🔍', 'search'],
-    ['ai', '🤖', 'ai'], ['support', '🆘', 'support'], ['settings', '⚙️', 'settings'],
+    ['friends', '👥', 'friends'], ['memories', '🕰', 'memories'],
+    ['saved', '🔖', 'saved'], ['groups', '👨‍👩‍👧', 'groups'],
+    ['watch', '📺', 'watch'], ['market', '🛒', 'market'],
+    ['home', '📰', 'feeds'], ['events', '📅', 'events'],
+    ['pages', '🚩', 'pages'], ['reels', '🎬', 'reels'],
+    ['findfriends', '🔎', 'findFriends'], ['ads', '📣', 'adsManager'],
+    ['games', '🎮', 'games'],
   ];
   const menu: [string, string, string][] = menuDefs.map(([v, ic, k]) => [v, ic, t(lang, k)]);
-  // Phase 6 menu entries (Bengali labels)
-  menu.push(
-    ['audio', '🎙', 'অডিও রুম'], ['podcasts', '🎧', 'পডকাস্ট'],
-    ['tvradio', '📺', 'লাইভ টিভি ও রেডিও'], ['bookhouse', '📚', 'জাগো সীমান্ত বইঘর'],
-    ['epaper', '🗞', 'ই-পেপার'], ['tips', '🕵️', 'গোপন খবর পাঠান'],
-    ['reporter', '🧑‍💼', 'সাংবাদিক ডেস্ক'], ['editor', '🎨', 'ছবি-ভিডিও এডিটর'],
-    ['qa', '❓', 'প্রশ্ন-উত্তর'], ['forum', '🗣', 'ফোরাম'],
-    ['info', 'ℹ️', 'দরকারি তথ্য'], ['calendar', '🗓', 'ক্যালেন্ডার'],
-    ['notes', '📝', 'আমার নোট'], ['quiz', '🧠', 'কুইজ'],
-  );
-  // Phase 7 menu entries (Bengali labels)
-  menu.push(
-    ['jagochat', '🤖', 'জাগো সীমান্ত চ্যাট'], ['sebaghar', '🏛', 'সেবা ঘর'],
-    ['islamic', '🕌', 'ইসলামিক'], ['education', '🎓', 'শিক্ষা'],
-    ['helplocal', '🏥', 'সাহায্য ও এলাকা'], ['nearby', '🗺', 'কাছের জায়গা'],
-    ['money', '💰', 'টাকার হিসাব'], ['factcheck', '📰', 'ফ্যাক্ট-চেক'],
-  );
-  // Phase 8 menu entries (Bengali labels)
-  menu.push(
-    ['tools', '🧰', 'টুলস ও পোস্টার'], ['sports', '🏏', 'খেলার মাঠ'],
-    ['mosque', '🕌', 'মসজিদ ও জামাত'], ['emergency', '🚑', 'জরুরি নম্বর'],
-    ['property', '🏠', 'ভাড়া-জমি-গাড়ি'], ['biodata', '💍', 'বিয়ের বায়োডাটা'],
-    ['tidetravel', '🏖', 'জোয়ার ও ভ্রমণ'], ['org', '🤝', 'এনজিও ও ইউনিয়ন'],
-    ['points', '🏅', 'পয়েন্ট ও ব্যাজ'], ['contest', '📸', 'প্রতিযোগিতা'],
-    ['music', '🎵', 'গান'],
-  );
-  // Phase 9 menu entries (Bengali labels)
-  menu.push(
-    ['business9', '🧾', 'দোকান ও কাজ'], ['schoolexam', '🏫', 'স্কুল ও পরীক্ষা'],
-    ['tournament', '🏆', 'টুর্নামেন্ট ও খেলা'], ['watchparty', '🎬', 'ওয়াচ পার্টি'],
-    ['creative9', '💌', 'কার্ড ও সার্টিফিকেট'], ['healthvault', '💊', 'স্বাস্থ্য ও ভল্ট'],
-    ['familyvillage', '👨‍👩‍👧', 'পরিবার ও গ্রাম'],
-  );
-  // Phase 10 menu entries (Bengali labels)
-  menu.push(
-    ['calendar10', '🗓', 'বাংলা-হিজরি ক্যালেন্ডার'], ['cards10', '💌', 'কার্ড ও স্ক্যানার'],
-    ['tools10', '🧮', 'টুলস ও শিট'], ['life10', '✅', 'কাজ ও স্বাস্থ্য'],
-    ['accounts10', '🕌', 'হিসাব ও ব্যবসা'], ['bazaar10', '🔨', 'নিলাম ও অফার'],
-    ['playread10', '🧩', 'খেলা ও বই'], ['more10', '🌍', 'চাকরি ও অফলাইন'],
-  );
-  // Phase 11 menu entries (Bengali labels)
-  menu.push(
-    ['studio11', '🎬', 'নিউজ স্টুডিও'], ['design11', '🖼', 'ডিজাইন'],
-    ['docs11', '✉️', 'চিঠি ও চুক্তি'], ['deen11', '🕌', 'দ্বীন'],
-    ['qurbani11', '🐄', 'কোরবানি ও হজ'], ['foodhealth11', '🍽', 'খাবার ও স্বাস্থ্য'],
-    ['sos11', '🚨', 'জরুরি ও এলাকা'], ['fish11', '🐟', 'মাছ ও নৌকা'],
-    ['musicvoice11', '🎹', 'গান ও কণ্ঠ'], ['work11', '🧠', 'কাজের বোর্ড'],
-    ['access11', '♿', 'সবার জন্য'],
-  );
+  // Owner rule (2026-12-24): extra services live ONLY inside the two Menu
+  // tools — 📚 বইঘর and 🛎 সেবা ঘর (all other extras grouped inside
+  // সেবা ঘর categories, see SebagharView). No scattered extra entries in
+  // menu/sidebar/home/header. News section + composer news stay as before.
   if (me && (me.role !== 'user' || me.admin_role)) menu.push(['admin', '🛡', t(lang, 'admin')]);
   // Views anyone can open without login (money needs login — personal data).
   const PUBLIC_VIEWS = ['home', 'news', 'reels', 'watch', 'photos', 'stories', 'search', 'games',
@@ -221,6 +175,8 @@ export default function App() {
         <aside className="leftcol">
           <nav className="menu">
             {me && <button onClick={() => go('profile', me.id)}><Avatar user={me} size={30} /> {me.name}</button>}
+            <button className={view === 'bookhouse' ? 'active' : ''} onClick={() => go('bookhouse')}><span>📚</span> বইঘর</button>
+            <button className={view === 'sebaghar' ? 'active' : ''} onClick={() => go('sebaghar')}><span>🛎</span> সেবা ঘর</button>
             {menu.map(([v, ic, label]) => (
               <button key={v} className={view === v ? 'active' : ''} onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
                 <span>{ic}</span> {label}
@@ -246,6 +202,7 @@ export default function App() {
           {view === 'stories' && <Stories me={me} go={go} />}
           {view === 'profile' && viewId && <Profile me={me} userId={viewId} go={go} setMe={setMe} />}
           {view === 'friends' && me && <Friends go={go} />}
+          {view === 'findfriends' && me && <Friends go={go} />}
           {view === 'messenger' && me && <Messenger me={me} initialUser={viewId} />}
           {view === 'groups' && me && <Groups me={me} go={go} groupId={viewId} />}
           {view === 'pages' && me && <Pages me={me} go={go} pageId={viewId} />}
@@ -339,6 +296,21 @@ export default function App() {
             {me ? <button className="card fb-menu-profile" onClick={() => go('profile', me.id)}>
               <Avatar user={me} size={52} /><span><b>{me.name}</b><span className="muted" style={{ display: 'block' }}>{t(lang, 'seeYourProfile')}</span></span><span className="fb-chev">›</span>
             </button> : <div className="card"><button className="btn" style={{ width: '100%' }} onClick={() => go('auth')}>{t(lang, 'login')}</button></div>}
+            <div className="card"><h3>🧰 টুলস</h3>
+              <div className="toolcards">
+                <button className="toolcard" onClick={() => go('bookhouse')}>
+                  <span className="toolcard-icon">📚</span>
+                  <span className="toolcard-text"><b>বইঘর</b>
+                    <span className="muted">৬৫টি বই পড়ুন ও শুনুন</span></span>
+                  <span className="fb-chev">›</span>
+                </button>
+                <button className="toolcard" onClick={() => go('sebaghar')}>
+                  <span className="toolcard-icon">🛎</span>
+                  <span className="toolcard-text"><b>সেবা ঘর</b>
+                    <span className="muted">২৬১টি সেবা ও সব বাড়তি সার্ভিস</span></span>
+                  <span className="fb-chev">›</span>
+                </button>
+              </div></div>
             <div className="card"><h3>{t(lang, 'shortcuts')}</h3>
               <div className="menugrid">{menu.map(([v, ic, label]) => (
                 <button key={v} className="btn grey" onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>{ic} {label}</button>))}
@@ -367,10 +339,6 @@ export default function App() {
         <aside className="rightcol">
           <div className="card"><h3>জাগো সীমান্ত</h3>
             <p className="muted">সত্যের সন্ধানে, মানুষের পাশে।<br />সীমান্তের মানুষের নিজের প্ল্যাটফর্ম — খবর, ভিডিও, রিলস, গ্রুপ, পেজ, মার্কেটপ্লেস সব একসাথে।</p>
-            <div className="row">
-              <button className="btn small green" onClick={() => go('sebaghar')}>🏛 সেবা ঘর</button>
-              <button className="btn small" onClick={() => go('bookhouse')}>📚 বইঘর</button>
-            </div>
           </div>
           <ContactsRail me={me} go={go} />
           <RightRail me={me} go={go} />

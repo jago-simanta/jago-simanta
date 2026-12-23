@@ -1102,3 +1102,15 @@ input[type=checkbox],input[type=radio]{height:auto}
 /* reel rail icons 44 */
 .fb-reel-railic{width:44px;height:44px;font-size:20px}
 .fb-comment-ic{width:40px;height:40px;font-size:20px}
+
+/* Menu two tools only (owner 2026-12-24): 📚 বইঘর + 🛎 সেবা ঘর prominent */
+.toolcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toolcard{display:flex;align-items:center;gap:10px;min-height:72px;padding:12px;
+  background:var(--card);color:var(--text);border:1px solid var(--fb-line,var(--border));
+  border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer;text-align:left;
+  font-size:15px;min-width:0}
+.toolcard:active{transform:scale(.98)}
+.toolcard-icon{font-size:36px;line-height:1.15;flex:none}
+.toolcard-text{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere}
+.toolcard-text b{font-size:17px}
+.toolcard-text .muted{font-size:13px}

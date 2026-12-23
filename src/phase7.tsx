@@ -156,6 +156,64 @@ function ServiceCard({ s, open }: { s: any; open: (s: any) => void }) {
     <span className={'p7-badge ' + cls}>{label}</span>
   </button>;
 }
+/* Owner rule (2026-12-24): Menu has exactly TWO tools — 📚 বইঘর and
+   🛎 সেবা ঘর. Every other extra service lives inside সেবা ঘর, grouped
+   by category below (261 sebaghar services above + these extras).
+   login:true entries need an account, same as before. */
+const EXTRA_GROUPS: { title: string; items: [string, string, string, boolean?][] }[] = [
+  { title: '📰 খবর ও মিডিয়া', items: [
+    ['news', '📰', 'খবর'], ['live', '🔴', 'লাইভ'], ['explore', '🧭', 'এক্সপ্লোর'],
+    ['tvradio', '📺', 'লাইভ টিভি ও রেডিও'], ['epaper', '🗞', 'ই-পেপার'],
+    ['tips', '🕵️', 'গোপন খবর পাঠান'], ['reporter', '🧑‍💼', 'সাংবাদিক ডেস্ক', true],
+    ['editor', '🎨', 'ছবি-ভিডিও এডিটর', true], ['studio11', '🎬', 'নিউজ স্টুডিও'],
+    ['design11', '🖼', 'ডিজাইন'], ['factcheck', '📰', 'ফ্যাক্ট-চেক'],
+  ] },
+  { title: '🕌 ইসলামিক ও দ্বীন', items: [
+    ['islamic', '🕌', 'ইসলামিক'], ['mosque', '🕌', 'মসজিদ ও জামাত'],
+    ['deen11', '🕌', 'দ্বীন'], ['qurbani11', '🐄', 'কোরবানি ও হজ'],
+  ] },
+  { title: '🎓 শিক্ষা', items: [
+    ['education', '🎓', 'শিক্ষা'], ['schoolexam', '🏫', 'স্কুল ও পরীক্ষা', true],
+    ['quiz', '🧠', 'কুইজ', true], ['qa', '❓', 'প্রশ্ন-উত্তর'], ['forum', '🗣', 'ফোরাম'],
+  ] },
+  { title: '🏥 স্বাস্থ্য ও সাহায্য', items: [
+    ['services', '🛎', 'সেবা ও তথ্য'], ['blood', '🩸', 'রক্তদাতা'],
+    ['helplocal', '🏥', 'সাহায্য ও এলাকা'], ['emergency', '🚑', 'জরুরি নম্বর'],
+    ['sos11', '🚨', 'জরুরি ও এলাকা'], ['healthvault', '💊', 'স্বাস্থ্য ও ভল্ট'],
+    ['foodhealth11', '🍽', 'খাবার ও স্বাস্থ্য'], ['access11', '♿', 'সবার জন্য'],
+    ['familyvillage', '👨‍👩‍👧', 'পরিবার ও গ্রাম'], ['fundraisers', '💝', 'তহবিল সংগ্রহ'],
+  ] },
+  { title: '💼 কাজ ও টাকা-পয়সা', items: [
+    ['jobs', '🧑‍💼', 'চাকরি'], ['directory', '🏪', 'ব্যবসা ডিরেক্টরি'],
+    ['money', '💰', 'টাকার হিসাব', true], ['business9', '🧾', 'দোকান ও কাজ', true],
+    ['accounts10', '🕌', 'হিসাব ও ব্যবসা', true], ['bazaar10', '🔨', 'নিলাম ও অফার'],
+    ['property', '🏠', 'ভাড়া-জমি-গাড়ি'], ['work11', '🧠', 'কাজের বোর্ড', true],
+    ['more10', '🌍', 'চাকরি ও অফলাইন'], ['creator', '⭐', 'ক্রিয়েটর ও আয়', true],
+    ['business', '💼', 'বিজনেস', true], ['orders', '📦', 'আমার অর্ডার', true],
+  ] },
+  { title: '🗺 এলাকা ও ভ্রমণ', items: [
+    ['nearby', '🗺', 'কাছের জায়গা'], ['tidetravel', '🏖', 'জোয়ার ও ভ্রমণ'],
+    ['org', '🤝', 'এনজিও ও ইউনিয়ন'], ['fish11', '🐟', 'মাছ ও নৌকা'],
+  ] },
+  { title: '🧰 টুলস ও দরকারি', items: [
+    ['jagochat', '🤖', 'জাগো সীমান্ত চ্যাট'], ['tools', '🧰', 'টুলস ও পোস্টার'],
+    ['tools10', '🧮', 'টুলস ও শিট'], ['calendar', '🗓', 'ক্যালেন্ডার', true],
+    ['calendar10', '🗓', 'বাংলা-হিজরি ক্যালেন্ডার'], ['notes', '📝', 'আমার নোট', true],
+    ['cards10', '💌', 'কার্ড ও স্ক্যানার'], ['docs11', '✉️', 'চিঠি ও চুক্তি'],
+    ['biodata', '💍', 'বিয়ের বায়োডাটা', true], ['info', 'ℹ️', 'দরকারি তথ্য'],
+    ['ai', '🤖', 'জাগো সীমান্ত AI', true], ['favorites', '⭐', 'পছন্দের', true],
+    ['callhistory', '📞', 'কলের ইতিহাস', true],
+  ] },
+  { title: '🎵 বিনোদন ও খেলা', items: [
+    ['audio', '🎙', 'অডিও রুম', true], ['podcasts', '🎧', 'পডকাস্ট', true],
+    ['music', '🎵', 'গান'], ['musicvoice11', '🎹', 'গান ও কণ্ঠ'],
+    ['sports', '🏏', 'খেলার মাঠ'], ['tournament', '🏆', 'টুর্নামেন্ট ও খেলা'],
+    ['contest', '📸', 'প্রতিযোগিতা'], ['points', '🏅', 'পয়েন্ট ও ব্যাজ', true],
+    ['creative9', '💌', 'কার্ড ও সার্টিফিকেট'], ['life10', '✅', 'কাজ ও স্বাস্থ্য', true],
+    ['playread10', '🧩', 'খেলা ও বই'], ['watchparty', '🎬', 'ওয়াচ পার্টি', true],
+    ['photos', '🖼', 'ছবি'], ['stories', '⭕', 'স্টোরি'],
+  ] },
+];
 export function SebagharView({ me, go }: any) {
   const [data, setData] = useState<any>(null);
   const [err, setErr] = useState('');
@@ -189,7 +247,7 @@ export function SebagharView({ me, go }: any) {
   const isNewsBased = svc && (svc.badge === 'news' || String(svc.badge || '').includes('খবর'));
   return <div>
     <div className="card" style={{ textAlign: 'center' }}>
-      <h2>🏛 জাগো সীমান্ত সেবা ঘর</h2>
+      <h2>🛎 জাগো সীমান্ত সেবা ঘর</h2>
       <p style={{ margin: '4px 0' }}>আপনার প্রয়োজনীয় সেবা পেতে ক্লিক করুন</p>
       <p className="muted" style={{ margin: 0 }}>{data ? bn(total) + 'টি সেবা আপনার হাতের মুঠোয়' : 'সেবা লোড হচ্ছে…'}</p>
       <div className="row" style={{ marginTop: 10 }}>
@@ -209,11 +267,19 @@ export function SebagharView({ me, go }: any) {
             <span className="p7-toolicon">{t.icon || '🛎'}</span><b>{t.name}</b>
             <span className="muted">{bn(t.count)}টি সেবা</span>
           </button>))}
-        <button className="p7-tool" onClick={() => go('bookhouse')}>
-          <span className="p7-toolicon">📚</span><b>জাগো সীমান্ত বইঘর</b>
-          <span className="muted">বই পড়ুন ও শুনুন</span>
-        </button>
       </div>
+      {EXTRA_GROUPS.map((g) => (
+        <div key={g.title} className="card">
+          <h3 style={{ marginTop: 0 }}>{g.title}</h3>
+          <div className="p7-grid">
+            {g.items.map(([v, ic, label, login]) => (
+              <button key={v} className="p7-tool" onClick={() => {
+                if (login && !me) { toast('আগে লগইন করুন'); go('auth'); } else go(v);
+              }}>
+                <span className="p7-toolicon">{ic}</span><b>{label}</b>
+              </button>))}
+          </div>
+        </div>))}
       <p className="muted">● অটো আপডেট = নিজে নিজে হালনাগাদ হয় · খবরভিত্তিক = আমাদের প্রকাশিত খবর থেকে আসে, লাইভ তথ্য নয় · নিজেদের লেখা = একবার লেখা তথ্য। সরকারি আবেদন ও টাকা-পয়সার কাজ শেষ হয় সরকারি/প্রদানকারীর নিজের ওয়েবসাইটে।</p>
     </>}
 

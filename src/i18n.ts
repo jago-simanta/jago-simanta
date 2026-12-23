@@ -123,6 +123,9 @@ export const isTranslatedLang = (code: string) => TRANSLATED_LANGS.includes(code
 
 const bn = {
   home: 'হোম',
+  feeds: 'ফিড',
+  findFriends: 'বন্ধু খুঁজুন',
+  adsManager: 'অ্যাডস ম্যানেজার',
   news: 'খবর',
   reels: 'রিলস',
   watch: 'ভিডিও',
@@ -223,6 +226,9 @@ export type I18nKey = keyof typeof bn;
 
 const en: Record<I18nKey, string> = {
   home: 'Home',
+  feeds: 'Feeds',
+  findFriends: 'Find friends',
+  adsManager: 'Ads Manager',
   news: 'News',
   reels: 'Reels',
   watch: 'Watch',
@@ -321,6 +327,9 @@ const en: Record<I18nKey, string> = {
 
 const ar: Record<I18nKey, string> = {
   home: 'الرئيسية',
+  feeds: 'الموجز',
+  findFriends: 'البحث عن أصدقاء',
+  adsManager: 'مدير الإعلانات',
   news: 'الأخبار',
   reels: 'ريلز',
   watch: 'فيديو',
@@ -419,6 +428,9 @@ const ar: Record<I18nKey, string> = {
 
 const hi: Record<I18nKey, string> = {
   home: 'होम',
+  feeds: 'फ़ीड',
+  findFriends: 'दोस्त खोजें',
+  adsManager: 'विज्ञापन प्रबंधक',
   news: 'समाचार',
   reels: 'रील्स',
   watch: 'वीडियो',
@@ -517,6 +529,9 @@ const hi: Record<I18nKey, string> = {
 
 const ur: Record<I18nKey, string> = {
   home: 'ہوم',
+  feeds: 'فیڈ',
+  findFriends: 'دوست تلاش کریں',
+  adsManager: 'اشتہار مینیجر',
   news: 'خبریں',
   reels: 'ریلز',
   watch: 'ویڈیو',
