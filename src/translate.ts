@@ -65,7 +65,13 @@ function buildPattern(d: Dict) {
     .sort((a, b) => b.length - a.length);
   if (!keys.length) return null;
   const esc = keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp(esc.join('|'), 'g');
+  // Word-boundary guard: a dictionary fragment must never match INSIDE a
+  // longer Bengali word. Without this, "সব" (All) matched inside
+  // "ফেসবুক" and the menu label rendered garbled as "ফেAllুক Follow".
+  // Bengali letters/marks (not digits, so "২৬১টি" still works) on either
+  // side block the match; spaces/punctuation/emoji/digits allow it.
+  const bnLetter = '[\\u0981-\\u09E5\\u09F0-\\u09FA]';
+  return new RegExp('(?<!' + bnLetter + ')(?:' + esc.join('|') + ')(?!' + bnLetter + ')', 'g');
 }
 
 const EN_TO_BN_KEYS = Object.keys(EN_TO_BN).sort((a, b) => b.length - a.length);

@@ -423,7 +423,7 @@ export default function App() {
                     <Icon name={ic} size={24} /><span>{label}</span></button>))}
               {menuMore && <a className="fb-menu-row" href="https://www.facebook.com/JagoSimanto"
                 target="_blank" rel="noreferrer">
-                <Icon name="like" size={24} /><span>ফেসবুক ফলো করুন</span></a>}
+                <Icon name="like" size={24} /><span>ফেসবুকে ফলো করুন</span></a>}
             </nav>
             <button className="fb-menu-seemore" aria-expanded={menuMore}
               onClick={() => setMenuMore(!menuMore)}>{menuMore ? 'কম দেখুন' : 'আরও দেখুন'}</button>

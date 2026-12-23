@@ -3311,6 +3311,24 @@ try {
     && enDict['হাইলাইট যোগ করুন'] === 'Add highlights'
     && enDict['পোস্ট ও ট্যাগ পর্যালোচনা করুন'] === 'Review posts and tags'
     && enDict['অন্যের চোখে দেখুন'] === 'View as');
+  // Garbled-label fix 2026-12-24 (owner screenshot "ফেAllুক Follow"):
+  // fragment translation must not match inside a longer Bengali word
+  // ("সব"=All inside "ফেসবুক"), and the menu label is clean Bengali.
+  const translateSrc = fs.readFileSync(new URL('../src/translate.ts', import.meta.url), 'utf8');
+  check('translate fragment match has Bengali word-boundary guard',
+    translateSrc.includes("(?<!' + bnLetter + ')") && translateSrc.includes("(?!' + bnLetter + ')"));
+  check('menu Facebook follow label clean Bengali',
+    appSrc.includes('<span>ফেসবুকে ফলো করুন</span>'));
+  check('dicts exact bare Facebook-follow label (no partial replace)',
+    enDict['ফেসবুকে ফলো করুন'] === 'Follow on Facebook'
+    && enDict['ফেসবুক ফলো করুন'] === 'Follow on Facebook'
+    && enDict['সব'] === 'All');
+  {
+    const bnLetter = '[\\u0981-\\u09E5\\u09F0-\\u09FA]';
+    const frag = new RegExp('(?<!' + bnLetter + ')সব(?!' + bnLetter + ')', 'g');
+    check('fragment সব does not match inside ফেসবুক, matches standalone',
+      !frag.test('ফেসবুক ফলো করুন') && new RegExp(frag.source, 'g').test('সব দেখুন'));
+  }
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
