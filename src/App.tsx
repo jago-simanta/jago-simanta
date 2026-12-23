@@ -621,6 +621,8 @@ function SinglePost({ me, go, postId }: any) {
 function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string }) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerPanel, setComposerPanel] = useState<'feeling' | null>(null);
+  const [thoughtEdit, setThoughtEdit] = useState(false);
+  const [thoughtText, setThoughtText] = useState('');
   const [composerNews, setComposerNews] = useState(false);
   const closeComposerNews = useBackClose(composerNews, () => setComposerNews(false));
   // Facebook home has no feed-filter chips row (owner 2026-12-24): composer,
@@ -855,6 +857,8 @@ function Profile({ me, userId, go, setMe }: any) {
   const [proOpen, setProOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerPanel, setComposerPanel] = useState<'feeling' | null>(null);
+  const [thoughtEdit, setThoughtEdit] = useState(false);
+  const [thoughtText, setThoughtText] = useState('');
   const [f, setF] = useState<any>({});
   const load = () => api('/users/' + userId).then((r) => { setData(r); setF(r.user); }).catch(errMsg);
   useEffect(() => { load(); }, [userId]);
@@ -888,11 +892,53 @@ function Profile({ me, userId, go, setMe }: any) {
     <div className="card fb-profile-card">
       <div className="fb-coverwrap">
         {u.cover_url ? <img loading="lazy" className="cover" src={u.cover_url} alt="" /> : <div className="cover" />}
+        {/* Owner screenshot 2026-12-24: Facebook profile header — white
+            outline icons over the cover: hamburger left; edit pencil,
+            search, three-dot circle right. Brand navy/gold is the only
+            colour difference (gold ring on the dots circle). */}
+        <div className="fb-cover-icons">
+          <button className="fb-cover-icon" aria-label="মেনু" title="মেনু" onClick={() => go('menu')}><Icon name="menu" size={24} /></button>
+          <span className="fb-cover-icons-right">
+            {own && <button className="fb-cover-icon" aria-label="প্রোফাইল এডিট করুন" title="প্রোফাইল এডিট করুন"
+              onClick={() => setEdit(true)}><Icon name="pencil" size={23} /></button>}
+            <button className="fb-cover-icon" aria-label="খুঁজুন" title="খুঁজুন" onClick={() => go('search')}><Icon name="search" size={23} /></button>
+            <button className="fb-cover-icon fb-cover-dots" aria-label="আরও অপশন" title="আরও অপশন"
+              onClick={() => setMoreOpen(!moreOpen)}><Icon name="dots" size={23} /></button>
+          </span>
+        </div>
         {own && <label className="fb-cover-cam" title="কভার ছবি বদলান">📷
           <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => pick('cover_url', e.target.files?.[0])} /></label>}
       </div>
       <div className="fb-profile-main">
         <div className="fb-avatarwrap">
+          {/* Thought bubble above the avatar (owner screenshot): white
+              rounded bubble with a small tail dot; own profile tap to
+              edit, saved on the server (profiles.thought). */}
+          {(u.thought || own) && !thoughtEdit && <button type="button" className="fb-thought"
+            data-no-i18n aria-label={own ? 'ভাবনা লিখুন' : undefined}
+            onClick={() => { if (own) { setThoughtText(u.thought || ''); setThoughtEdit(true); } }}>
+            <span>{u.thought || 'কী ভাবছেন?…'}</span><i aria-hidden />
+          </button>}
+          {own && thoughtEdit && <span className="fb-thought fb-thought-edit">
+            <input data-no-i18n autoFocus maxLength={60} value={thoughtText}
+              placeholder="কী ভাবছেন?…" aria-label="ভাবনা লিখুন"
+              onChange={(e) => setThoughtText(e.target.value)}
+              onKeyDown={async (e) => {
+                if (e.key === 'Escape') setThoughtEdit(false);
+                if (e.key === 'Enter') {
+                  try {
+                    const r = await api('/profile', 'PUT', { thought: thoughtText.trim() });
+                    setMe(r.user); setThoughtEdit(false); toast('সেভ হয়েছে ✅'); load();
+                  } catch (err) { errMsg(err); }
+                }
+              }} />
+            <button type="button" aria-label="সেভ করুন" onClick={async () => {
+              try {
+                const r = await api('/profile', 'PUT', { thought: thoughtText.trim() });
+                setMe(r.user); setThoughtEdit(false); toast('সেভ হয়েছে ✅'); load();
+              } catch (err) { errMsg(err); }
+            }}>✓</button><i aria-hidden />
+          </span>}
           {u.avatar_url ? <img loading="lazy" className="bigavatar" src={u.avatar_url} alt="" /> : <span className="bigavatar avatar" style={{ fontSize: 44 }}>{u.name.slice(0, 1)}</span>}
           {own && <label className="fb-avatar-cam" title="প্রোফাইল ছবি বদলান">📷
             <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => pick('avatar_url', e.target.files?.[0])} /></label>}
@@ -945,6 +991,7 @@ function Profile({ me, userId, go, setMe }: any) {
       {edit && own && <div style={{ marginTop: 12 }}>
         <input placeholder="নাম" value={f.name || ''} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <input placeholder="ইউজারনেম" value={f.username || ''} onChange={(e) => setF({ ...f, username: e.target.value })} />
+        <input placeholder="ভাবনা (ছবির ওপরের বাবল)" maxLength={60} value={f.thought || ''} onChange={(e) => setF({ ...f, thought: e.target.value })} />
         <textarea placeholder="নিজের সম্পর্কে" value={f.bio || ''} onChange={(e) => setF({ ...f, bio: e.target.value })} />
         <input placeholder="এলাকা/ঠিকানা" value={f.location || ''} onChange={(e) => setF({ ...f, location: e.target.value })} />
         <input placeholder="ওয়েবসাইট" value={f.website || ''} onChange={(e) => setF({ ...f, website: e.target.value })} />

@@ -3260,6 +3260,25 @@ try {
     && enDict['দর্শক ও দৃশ্যমানতা'] === 'Audience and visibility'
     && enDict['কমিউনিটি মানদণ্ড ও আইনি নীতি'] === 'Community Standards and legal policies'
     && enDict['মোবাইল ডেটা ব্যবহার'] === 'Mobile data usage');
+  // Profile header = owner Facebook screenshot 2026-12-24: cover overlay
+  // icons (hamburger/edit pencil/search/three-dot circle) + thought bubble.
+  check('profile cover overlay icons hamburger edit search dots',
+    appSrc.includes('fb-cover-icons') && appSrc.includes('fb-cover-dots')
+    && appSrc.includes('name="pencil"') && iconsSrc.includes('pencil:')
+    && appSrc.includes("onClick={() => go('menu')}") && appSrc.includes("onClick={() => go('search')}")
+    && cssSrc.includes('.fb-cover-icon{') && cssSrc.includes('color:#fff'));
+  const thoughtSet = await call('PUT', '/profile', B, { thought: 'latest obsession...' });
+  check('thought bubble saved on server and returned',
+    thoughtSet.data.user.thought === 'latest obsession...');
+  const thoughtLong = await call('PUT', '/profile', B, { thought: 'x'.repeat(90) });
+  check('thought bubble capped at 60 chars', thoughtLong.data.user.thought.length === 60);
+  await call('PUT', '/profile', B, { thought: '' });
+  check('thought bubble UI above avatar editable own profile',
+    appSrc.includes('fb-thought') && appSrc.includes('fb-thought-edit')
+    && appSrc.includes("api('/profile', 'PUT', { thought: thoughtText.trim() })")
+    && cssSrc.includes('.fb-thought{position:absolute'));
+  check('thought labels translated in dicts',
+    enDict['ভাবনা লিখুন'] === 'Write a thought');
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

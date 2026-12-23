@@ -6,9 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-# Logo ships as base64 in the GitHub snapshot (binary-safe push);
-# decode it back to the real JPEG before building.
-RUN base64 -d public/logo.jpg.b64 > public/logo.jpg
+RUN if [ -f public/logo.jpg.b64 ]; then base64 -d public/logo.jpg.b64 > public/logo.jpg; fi
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim

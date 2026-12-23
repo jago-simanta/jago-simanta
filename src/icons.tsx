@@ -80,6 +80,7 @@ const P: Record<string, React.ReactNode> = {
   homeKey: <><path d="M4 11l8-6.5L20 11M6 9.5V20h12V9.5" /><circle cx="12" cy="13.6" r="2" /><path d="M12 15.6v2.6" /></>,
   monitor: <><rect x="3.5" y="5" width="17" height="12" rx="2.5" /><path d="M9.5 20.5h5M12 17v3.5" /></>,
   link: <><path d="M10.5 13.5l3-3M13.8 9.2l2.4-2.4a3.9 3.9 0 0 1 5.5 5.5l-2.4 2.4M10.2 14.8l-2.4 2.4a3.9 3.9 0 0 1-5.5-5.5l2.4-2.4" /></>,
+  pencil: <><path d="M14.5 4.5l5 5L8 21H3v-5z" /><path d="M12.5 6.5l5 5" /></>,
   appicon: <><circle cx="12" cy="12" r="9" /><path d="M14.8 7.2v6.1a2.6 2.6 0 0 1-5.2 0M8.2 16.8c1.2.9 3 1.2 4.6.7" /></>,
 };
 /* Filled variants for the active tab (Facebook tab icons are solid when

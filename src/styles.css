@@ -1535,3 +1535,31 @@ input[type=range]{accent-color:var(--navy2)}
 .fb-settings .fb-logout{border-radius:10px;padding:14px;font-size:17px;min-height:52px}
 .fb-settings .card{margin:14px 16px}
 [dir=rtl] .fb-settings .fb-setrow{text-align:right}
+
+/* Profile header (owner Facebook screenshot 2026-12-24): cover full,
+   white outline icons over it — hamburger top-left; edit pencil, search,
+   three-dot circle top-right; thought bubble above the avatar. Only
+   colour difference from Facebook: navy/gold accents. */
+.fb-coverwrap{position:relative}
+.fb-cover-icons{position:absolute;top:10px;left:12px;right:12px;z-index:5;
+  display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.fb-cover-icons-right{display:flex;gap:14px;align-items:center}
+.fb-cover-icon{pointer-events:auto;background:none;border:0;padding:4px;cursor:pointer;
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  filter:drop-shadow(0 1px 3px rgba(4,10,40,.75))}
+.fb-cover-icon:hover{color:var(--gold2,#e6c65c)}
+.fb-cover-dots{border:2.5px solid #fff;border-radius:50%;width:38px;height:38px;padding:0;
+  box-shadow:0 0 0 1.5px rgba(201,162,39,.85),0 1px 4px rgba(4,10,40,.55)}
+.fb-thought{position:absolute;left:34px;bottom:calc(100% + 14px);z-index:6;
+  background:#fff;color:#3a3f47;border:0;border-radius:16px;padding:9px 16px;
+  font-size:15px;line-height:1.35;box-shadow:0 2px 10px rgba(4,10,40,.28);
+  max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  cursor:pointer;font-family:inherit;text-align:left}
+.fb-thought i{position:absolute;left:26px;bottom:-9px;width:13px;height:13px;
+  background:#fff;border-radius:50%;box-shadow:0 2px 6px rgba(4,10,40,.22)}
+.fb-thought-edit{display:flex;gap:6px;align-items:center;cursor:default;overflow:visible}
+.fb-thought-edit input{border:0;outline:0;font-size:15px;width:150px;background:none;
+  color:#3a3f47;font-family:inherit;padding:0;margin:0;box-shadow:none}
+.fb-thought-edit button{border:0;border-radius:50%;width:28px;height:28px;flex:none;
+  background:linear-gradient(135deg,var(--navy,#040a28),var(--navy2,#0d2a54));
+  color:var(--gold2,#e6c65c);font-weight:800;cursor:pointer}

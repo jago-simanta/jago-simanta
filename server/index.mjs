@@ -69,7 +69,7 @@ function publicUser(u) {
   return {
     id: u.id, name: u.name, email: u.email, role: u.role, status: u.status,
     username: p.username || '', bio: p.bio || '', avatar_url: p.avatar_url || '',
-    cover_url: p.cover_url || '', location: p.location || '', website: p.website || '',
+    cover_url: p.cover_url || '', thought: p.thought || '', location: p.location || '', website: p.website || '',
     visibility: p.visibility || 'public', default_audience: p.default_audience || 'public',
     language: p.language || 'bn', theme: p.theme || 'light',
     education: p.education || '', workplace: p.workplace || '', city: p.city || '', hometown: p.hometown || '',
@@ -563,12 +563,12 @@ async function api(req, res, url) {
   if (seg[0] === 'profile' && method === 'PUT') {
     if (needAuth()) return;
     if (body.name !== undefined && S(body.name, 80).length >= 2) run('UPDATE users SET name=? WHERE id=?', S(body.name, 80), me.id);
-    const fields = ['username', 'bio', 'avatar_url', 'cover_url', 'location', 'website', 'visibility', 'default_audience', 'language', 'theme', 'education', 'workplace', 'city', 'hometown', 'dob', 'gender'];
+    const fields = ['username', 'bio', 'thought', 'avatar_url', 'cover_url', 'location', 'website', 'visibility', 'default_audience', 'language', 'theme', 'education', 'workplace', 'city', 'hometown', 'dob', 'gender'];
     if (body.dob !== undefined && body.dob && !/^\d{4}-\d{2}-\d{2}$/.test(S(body.dob, 10))) return err(res, 400, 'জন্মতারিখ YYYY-MM-DD আকারে দিন');
     for (const f of fields) if (body[f] !== undefined) {
       if (f === 'username' && body[f] && one('SELECT user_id FROM profiles WHERE username=? AND user_id<>?', S(body[f], 40), me.id))
         return err(res, 409, 'এই ইউজারনেম নেওয়া হয়ে গেছে');
-      run(`UPDATE profiles SET ${f}=? WHERE user_id=?`, S(body[f], 1000), me.id);
+      run(`UPDATE profiles SET ${f}=? WHERE user_id=?`, S(body[f], f === 'thought' ? 60 : 1000), me.id);
     }
     return send(res, 200, { user: publicUser(one('SELECT * FROM users WHERE id=?', me.id)) });
   }

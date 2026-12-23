@@ -23,7 +23,7 @@ function migrate(db) {
   add('users', 'admin_role', "TEXT DEFAULT ''");
   add('users', 'strikes', 'INTEGER NOT NULL DEFAULT 0');
   add('users', 'last_active_at', "TEXT DEFAULT ''");
-  for (const c of ['education', 'workplace', 'city', 'hometown']) add('profiles', c, "TEXT DEFAULT ''");
+  for (const c of ['education', 'workplace', 'city', 'hometown', 'thought']) add('profiles', c, "TEXT DEFAULT ''");
   add('profiles', 'featured_post_id', 'INTEGER');
   add('profiles', 'notif_prefs', "TEXT DEFAULT '{}'");
   add('profiles', 'ad_personalized', 'INTEGER NOT NULL DEFAULT 1');
