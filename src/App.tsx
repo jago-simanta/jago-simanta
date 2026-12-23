@@ -62,8 +62,8 @@ export default function App() {
     api('/platform').then(setPlatform).catch(() => setPlatform(null));
     initAccessibility(null);
     initNav((v, id) => { setView(v); setViewId(id); });
-    const pm = window.location.hash.match(/^#post-(\d+)$/);
-    if (pm) navigate('post', Number(pm[1]), (v, id) => { setView(v); setViewId(id); });
+    // Deep links (/posts/:id, /users/:id, /menu, /settings, /#post-<id>)
+    // are restored by initNav from the real URL.
     const um = window.location.pathname.match(/^\/@(.+)$/);
     if (um) api('/users/by-username/' + encodeURIComponent(decodeURIComponent(um[1])))
       .then((r) => navigate('profile', r.user.id, (v, id) => { setView(v); setViewId(id); })).catch(() => {});
@@ -431,7 +431,7 @@ function SinglePost({ me, go, postId }: any) {
   if (err) return <Empty text={err} />;
   if (!post) return <Empty text="লোড হচ্ছে…" />;
   return <div><button className="btn small grey" style={{ marginBottom: 10 }} onClick={() => window.history.back()}>⬅ ফিরে যান</button>
-    <PostCard post={post} me={me} go={go} onChange={load} /></div>;
+    <PostCard post={post} me={me} go={go} onChange={load} detail /></div>;
 }
 
 function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string }) {

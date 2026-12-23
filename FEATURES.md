@@ -325,9 +325,15 @@ needed). Checklist unchanged: ✅19 / 🟡11 / ⚙️2.
   (2026-12-23, Facebook-notes deep pass):** Settings → Language and
   region → Suggested 6 + All 107 languages alphabetical, native names,
   search, tap applies immediately (no save button), persisted in
-  localStorage + profile `language`; real UI translation bn/en/ar/hi/ur
-  (95 keys: tab bar, composer, post like/comment/share, menu, settings
-  headings), other languages selectable with honest English fallback
+  localStorage + profile `language`; FULL UI translation bn/en/ar/hi/ur
+  (2026-12-24: all 5,287 audited hardcoded Bengali UI strings in src/
+  translated in src/dicts/{en,ar,hi,ur}.json, applied live to every
+  screen incl. feed chips/story/menu grid/post meta via src/translate.ts;
+  user content/book/service names untranslated; brand JAGO SIMANTA always;
+  localised relative time/views, RTL-safe; real URLs /posts/:id,
+  /users/:id, /menu, /settings — tap post text/media opens post+comments,
+  back/refresh/deep-link work), other languages selectable with honest
+  English fallback
   (note on screen). Reel creation 3 steps (Add video 9:16/3–90s dashed
   box → Edit trim/text/sticker/own audio → Share caption/audience/
   schedule/Publish) with step rail + 9:16 phone preview; trim_start/

@@ -20,20 +20,29 @@ export function Avatar({ user, size }: { user?: any; size?: number }) {
 }
 export const Empty = ({ text }: { text: string }) => <div className="card empty">{text}</div>;
 
+const LOCALES: Record<string, string> = { bn: 'bn-BD', en: 'en-US', ar: 'ar-EG', hi: 'hi-IN', ur: 'ur-PK' };
+export const localeOf = (lang: string) => LOCALES[lang] || 'en-US';
+export const fmtNum = (n: number) => new Intl.NumberFormat(localeOf(currentLang())).format(n);
+/* Localised relative time (Facebook-style): "5m", "৩ ঘণ্টা", "منذ ٥ دقائق"… */
 export function relTime(iso: string) {
-  const d = new Date(iso + 'Z'); const sec = Math.max(0, (Date.now() - d.getTime()) / 1000);
-  if (sec < 60) return 'এখনই';
-  if (sec < 3600) return Math.floor(sec / 60) + ' মিনিট';
-  if (sec < 86400) return Math.floor(sec / 3600) + ' ঘণ্টা';
-  if (sec < 86400 * 7) return Math.floor(sec / 86400) + ' দিন';
-  return d.toLocaleDateString('bn-BD');
+  const lang = currentLang(); const loc = localeOf(lang);
+  const d = new Date(iso.endsWith('Z') ? iso : iso + 'Z');
+  const sec = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  try {
+    const rtf = new Intl.RelativeTimeFormat(loc, { numeric: 'auto', style: 'narrow' });
+    if (sec < 60) return rtf.format(0, 'second');
+    if (sec < 3600) return rtf.format(-Math.floor(sec / 60), 'minute');
+    if (sec < 86400) return rtf.format(-Math.floor(sec / 3600), 'hour');
+    if (sec < 86400 * 7) return rtf.format(-Math.floor(sec / 86400), 'day');
+  } catch { /* fall through */ }
+  return d.toLocaleDateString(loc);
 }
 
 export const REACTION_COLORS: Record<string, string> = {
   like: '#1877f2', love: '#f33e58', care: '#f7b125', haha: '#f7b125',
   wow: '#f7b125', sad: '#f7b125', angry: '#e9710f',
 };
-export const postLink = (id: number) => window.location.origin + '/#post-' + id;
+export const postLink = (id: number) => window.location.origin + '/posts/' + id;
 export const postShareText = (p: Post) =>
   [p.headline || p.title || (p.body || '').slice(0, 200), postLink(p.id),
    '👉 জাগো সীমান্ত ফেসবুক ফলো করুন: https://www.facebook.com/JagoSimanto'].filter(Boolean).join('\n');
@@ -171,9 +180,9 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
   );
 }
 
-export function PostCard({ post, me, go, onChange }: { post: Post; me: User | null; go: (v: string, id?: number) => void; onChange?: () => void }) {
+export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: User | null; go: (v: string, id?: number) => void; onChange?: () => void; detail?: boolean }) {
   const [p, setP] = useState(post);
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(!!detail);
   const [showShare, setShowShare] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
   const pressTimer = React.useRef<any>(null);
@@ -273,10 +282,10 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
           </div>
           <div className="fb-post-meta">
             {p.group_name ? <>{p.group_name} গ্রুপে · </> : null}
-            {relTime(p.created_at)} <span className="fb-dot">·</span>{' '}
+            <bdi>{relTime(p.created_at)}</bdi> <span className="fb-dot">·</span>{' '}
             <span title={p.audience === 'public' ? 'সবার জন্য' : p.audience === 'close' ? 'ঘনিষ্ঠ বন্ধুদের জন্য' : p.audience === 'friends' ? 'বন্ধুদের জন্য' : 'শুধু আমি'} className="fb-aud">
               {p.audience === 'public' ? <Icon name="globe" size={14} /> : p.audience === 'close' ? '⭐' : p.audience === 'friends' ? <Icon name="friends" size={14} /> : 'শুধু আমি'}</span>
-            {p.views > 0 && <> <span className="fb-dot">·</span> {p.views} বার দেখা</>}
+            {p.views > 0 && <> <span className="fb-dot">·</span> <bdi>{fmtNum(p.views)} বার দেখা</bdi></>}
           </div>
         </div>
         {(p.type === 'video' || p.type === 'reel') && <ChannelSubscribe userId={p.author_id} me={me} />}
@@ -291,12 +300,12 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
         {me && (p.author_id === me.id || me.role !== 'user') && <button onClick={() => setConfirmDelete(true)}>🗑 রিসাইকেল বিনে পাঠান</button>}
         {me && <PostExtras post={p} me={me} go={go} onChange={onChange} />}
       </div>}
-      <div className="fb-post-body">
+      <div className="fb-post-body" onClick={detail ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,textarea,select,video,[role="button"]')) return; go('post', p.id); }} style={detail ? undefined : { cursor: 'pointer' }}>
       {p.type === 'news' && <>
         <span className="pill">📰 {p.category || 'খবর'}{p.place ? ' · 📍' + p.place : ''}</span>
-        <h2>{p.headline}</h2>
+        <h2 data-no-i18n>{p.headline}</h2>
       </>}
-      {(p.type === 'video' || p.type === 'reel') && p.title && <h3>{p.title}</h3>}
+      {(p.type === 'video' || p.type === 'reel') && p.title && <h3 data-no-i18n>{p.title}</h3>}
       {(p.feeling || p.checkin || p.tagged_users?.length || p.album_name) && <div className="muted">
         {p.feeling && '😊 ' + p.feeling + ' '}{p.checkin && '📍 ' + p.checkin + ' '}
         {!!p.tagged_users?.length && '👥 ' + p.tagged_users.map((t) => t.name).join(', ') + '-এর সাথে '}
@@ -308,11 +317,11 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
       {(p as any).comment_approval ? <span className="pill">⏳ মন্তব্য অনুমোদন লাগবে</span> : null}
       {(p as any).cross_post_of ? <span className="pill">↗ ক্রস-পোস্ট</span> : null}
       {p.bg_color && p.body
-        ? <div style={{ background: p.bg_color, color: '#fff', borderRadius: 12, padding: 22, textAlign: 'center', fontSize: 20, fontWeight: 700, whiteSpace: 'pre-wrap' }}>{p.body}</div>
-        : p.body && <p style={{ whiteSpace: 'pre-wrap' }}>{p.body}</p>}
+        ? <div data-no-i18n style={{ background: p.bg_color, color: '#fff', borderRadius: 12, padding: 22, textAlign: 'center', fontSize: 20, fontWeight: 700, whiteSpace: 'pre-wrap' }}>{p.body}</div>
+        : p.body && <p data-no-i18n style={{ whiteSpace: 'pre-wrap' }}>{p.body}</p>}
       <PollBlock post={p} />
-      {p.description && <p className="muted" style={{ whiteSpace: 'pre-wrap' }}>{p.description}</p>}
-      {p.hashtags && <p style={{ color: 'var(--accent2)' }}>{p.hashtags}</p>}
+      {p.description && <p data-no-i18n className="muted" style={{ whiteSpace: 'pre-wrap' }}>{p.description}</p>}
+      {p.hashtags && <p data-no-i18n style={{ color: 'var(--accent2)' }}>{p.hashtags}</p>}
       {(() => { const urls = parseJson((p as any).media_urls, null); return Array.isArray(urls) && urls.length > 1 ? (
         <div className="gallery">{urls.map((u: string) => <img key={u} loading="lazy" src={u} alt="" />)}</div>) : null; })()}
       {p.media_url && (p.media_kind === 'video' || p.type === 'video' || p.type === 'reel'

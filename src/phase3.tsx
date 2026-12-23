@@ -197,7 +197,7 @@ export function CommentsBlock({ post, me, sheet, onChanged }: any) {
           <b>{c.author?.name || c.author_name || 'ব্যবহারকারী'}</b>{' '}
           {STICKERS.includes((c.body || '').trim())
             ? <span className="fb-sticker-comment">{c.body.trim()}</span>
-            : <span style={{ wordBreak: 'break-word' }}>{c.body}</span>}
+            : <span data-no-i18n style={{ wordBreak: 'break-word' }}>{c.body}</span>}
           {c.media_url && <img className="post-media" loading="lazy" src={c.media_url} alt="" style={{ maxHeight: 260, marginTop: 6 }} />}
           <div className="muted" style={{ fontSize: 12 }}>{dt(c.created_at)} · ❤️ {c.reaction_count || 0}</div>
           <div className="actions">

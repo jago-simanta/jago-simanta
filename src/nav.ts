@@ -20,8 +20,30 @@ let queued: Array<() => void> = []; // navigations waiting for that popstate
 let restoreCb: ((view: string, id?: number) => void) | null = null;
 let inited = false;
 
-const urlFor = (view: string, id?: number) =>
-  view === 'post' && id ? '/#post-' + id : window.location.pathname.startsWith('/@') ? '/' : window.location.pathname;
+/* Real URLs for every screen (Facebook-style): refresh, deep-link and
+   share all land on the same screen; back steps through them. */
+export const urlFor = (view: string, id?: number): string => {
+  if (view === 'home') return '/';
+  if (view === 'post' && id) return '/posts/' + id;
+  if (view === 'profile' && id) return '/users/' + id;
+  if (view === 'menu') return '/menu';
+  if (view === 'settings') return '/settings';
+  if (view === 'language') return '/settings/language';
+  return '/' + view + (id ? '/' + id : '');
+};
+/* Parse the current URL into a screen. Legacy /#post-<id> still works. */
+export function parseRoute(): { view: string; id?: number } {
+  const pm = window.location.hash.match(/^#post-(\d+)$/);
+  if (pm) return { view: 'post', id: Number(pm[1]) };
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  if (!parts.length) return { view: 'home' };
+  if (parts[0] === 'posts' && /^\d+$/.test(parts[1] || '')) return { view: 'post', id: Number(parts[1]) };
+  if (parts[0] === 'users' && /^\d+$/.test(parts[1] || '')) return { view: 'profile', id: Number(parts[1]) };
+  if (parts[0] === 'settings' && parts[1] === 'language') return { view: 'language' };
+  if (parts[0].startsWith('@')) return { view: 'home' }; // username handled by App lookup
+  const id = /^\d+$/.test(parts[1] || '') ? Number(parts[1]) : undefined;
+  return { view: parts[0], id };
+}
 
 function saveScroll() {
   const s = window.history.state as any;
@@ -39,7 +61,13 @@ export function initNav(restore: (view: string, id?: number) => void) {
   inited = true;
   if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
   // Home is always the root entry: back from a deep link lands home, not out.
-  window.history.replaceState({ jsNav: 1, view: 'home', depth: 0, scroll: 0 } as NavEntry, '', urlFor('home'));
+  const initial = parseRoute();
+  window.history.replaceState({ jsNav: 1, view: 'home', depth: 0, scroll: 0 } as NavEntry, '', '/');
+  if (initial.view !== 'home') {
+    depth = 1; curView = initial.view; curId = initial.id;
+    window.history.pushState({ jsNav: 1, view: initial.view, id: initial.id, depth: 1, scroll: 0 } as NavEntry, '', urlFor(initial.view, initial.id));
+    restoreCb?.(initial.view, initial.id);
+  }
   window.addEventListener('popstate', (e) => {
     if (pendingBack > 0) { // a sheet was closed in code; this pop just consumes its entry
       pendingBack--;

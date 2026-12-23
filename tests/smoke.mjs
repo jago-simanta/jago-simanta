@@ -3056,6 +3056,24 @@ try {
   const cookieMe = await fetch(BASE + '/me', { headers: { Cookie: 'session=fake-cookie-value' } });
   check('CSRF cookie-only request 401 (Bearer-only API)', cookieOnly.status === 401 && cookieMe.status === 401);
 
+  // Real URLs / deep links: SPA shell served for post/profile/menu/settings
+  for (const route of ['/posts/1', '/users/1', '/menu', '/settings', '/settings/language']) {
+    const r = await fetch(`http://localhost:${PORT}` + route);
+    const html = await r.text();
+    check('deep link ' + route + ' serves app shell', r.status === 200 && html.includes('<div id="root">'));
+  }
+  // Full-UI dictionaries: every audited Bengali UI string translated
+  for (const code of ['en', 'ar', 'hi', 'ur']) {
+    const dict = JSON.parse(fs.readFileSync(new URL('../src/dicts/' + code + '.json', import.meta.url), 'utf8'));
+    const keys = Object.keys(dict);
+    check('dict ' + code + ' covers audited UI strings', keys.length >= 5000, String(keys.length));
+    check('dict ' + code + ' menu/tools translated',
+      !!dict['বইঘর'] && !!dict['সেবা ঘর'] && dict['বইঘর'] !== 'বইঘর');
+  }
+  const enDict = JSON.parse(fs.readFileSync(new URL('../src/dicts/en.json', import.meta.url), 'utf8'));
+  check('en feed chips/story/recommended translated',
+    /Recommend|Suggested/.test(enDict['প্রস্তাবিত'] || '') && /Recommended/.test(enDict['⭐ আপনার জন্য প্রস্তাবিত'] || ''));
+
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

@@ -980,7 +980,7 @@ export function MessageBody4({ m }: any) {
     {kind === 'voice' && m.media_url && <audio controls src={m.media_url} style={{ maxWidth: '100%' }} />}
     {kind === 'file' && m.media_url &&
       <a href={m.media_url} target="_blank" rel="noreferrer">📎 {m.file_name || 'ফাইল ডাউনলোড করুন'}</a>}
-    {!['sticker', 'encrypted'].includes(kind) && m.body && <span style={{ whiteSpace: 'pre-wrap' }}>{m.body}</span>}
+    {!['sticker', 'encrypted'].includes(kind) && m.body && <span data-no-i18n style={{ whiteSpace: 'pre-wrap' }}>{m.body}</span>}
     {kind === 'image' && !m.media_url && m.body}
   </span>;
 }
