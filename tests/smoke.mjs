@@ -166,6 +166,27 @@ try {
   check('typed search: news only', search.data.posts.every((p) => p.type === 'news') && search.data.users.length === 0);
   const searchUsers = await call('GET', '/search?q=' + encodeURIComponent('পরীক্ষা') + '&type=users', B);
   check('typed search: users only', searchUsers.data.users.length === 2 && searchUsers.data.posts.length === 0);
+  // comparison-audit: internal search by username + author name, history dedupe,
+  // comment/conversation identity (real name+avatar)
+  await call('PUT', '/profile', A, { username: 'audituser', avatar_url: '/uploads/audit-a.jpg' });
+  const searchUsername = await call('GET', '/search?q=audituser&type=users', B);
+  check('search: people by username', searchUsername.data.users.some((u) => u.username === 'audituser'
+    && u.avatar_url === '/uploads/audit-a.jpg'));
+  const searchAuthor = await call('GET', '/search?q=' + encodeURIComponent('পরীক্ষা এক') + '&type=all', B);
+  check('search: internal posts by author name', searchAuthor.data.posts.length > 0
+    && searchAuthor.data.users.length > 0);
+  await call('GET', '/search?q=' + encodeURIComponent('পরীক্ষা') + '&type=all', B);
+  await call('GET', '/search?q=' + encodeURIComponent('পরীক্ষা') + '&type=all', B);
+  const auditHist = await call('GET', '/search/history', B);
+  check('search: recent history deduped', (auditHist.data.history || [])
+    .filter((h) => h.term === 'পরীক্ষা').length === 1);
+  const postWithComments = await call('GET', `/posts/${postId}`, A);
+  check('comment identity: author name+avatar fields', postWithComments.data.comments.length > 0
+    && postWithComments.data.comments.every((c) => c.author && c.author.name === c.author_name
+      && 'avatar_url' in c.author && 'author_avatar' in c));
+  const convList = await call('GET', '/conversations', B);
+  check('conversation identity: other name+avatar fields', convList.data.conversations
+    .some((c) => c.other_name && 'other_avatar' in c));
 
   const creator = await call('GET', '/creator', B);
   check('creator balance starts at 0 (no fake earnings)', creator.data.balance === 0 && creator.data.verified_total === 0);

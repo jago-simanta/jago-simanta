@@ -9,8 +9,8 @@ import { openSheet } from './nav';
    upload progress card on home + black toast. */
 
 export const AUDIENCE_LABEL: Record<string, string> = {
-  public: '🌍 Public', friends: '👥 Friends', close: '⭐ Close Friends',
-  private: '🔒 শুধু আমি', custom: '🎯 বেছে নেওয়া বন্ধু', exclude: '👥 Friends (কেউ বাদ)',
+  public: '🌍 সবার জন্য', friends: '👥 বন্ধুদের জন্য', close: '⭐ ঘনিষ্ঠ বন্ধু',
+  private: '🔒 শুধু আমি', custom: '🎯 বেছে নেওয়া বন্ধু', exclude: '👥 বন্ধুরা (কেউ বাদ)',
 };
 
 function Sheet({ title, onClose, children }: any) {
@@ -92,31 +92,31 @@ export function AudienceSheet({ value, includeIds, excludeIds, allowPrivate = tr
   return (
     <Sheet title="কে দেখতে পারবে?" onClose={onClose}>
       <div role="radiogroup" aria-label="দর্শক">
-        <RadioRow icon="🌍" label="Public" sub="সবাই দেখতে পাবেন"
+        <RadioRow icon="🌍" label="সবার জন্য" sub="সবাই দেখতে পাবেন"
           checked={v === 'public'} onPick={() => setV('public')} />
-        <RadioRow icon="👥" label="Friends" sub="শুধু বন্ধুরা দেখতে পাবেন"
+        <RadioRow icon="👥" label="বন্ধুদের জন্য" sub="শুধু বন্ধুরা দেখতে পাবেন"
           checked={v === 'friends'} onPick={() => setV('friends')} />
-        <RadioRow icon="⭐" label="Close Friends" sub="শুধু ঘনিষ্ঠ বন্ধুরা দেখতে পাবেন"
+        <RadioRow icon="⭐" label="ঘনিষ্ঠ বন্ধু" sub="শুধু ঘনিষ্ঠ বন্ধুরা দেখতে পাবেন"
           checked={v === 'close'} onPick={() => setV('close')} />
         {!all && (
           <button type="button" className="fbradio fbradio-seeall" onClick={() => setAll(true)}>
             <span className="fbradio-ic">▾</span>
-            <span className="fbradio-main"><b>সব দেখুন (See all)</b></span>
+            <span className="fbradio-main"><b>সব দেখুন</b></span>
           </button>)}
         {all && <>
-          {allowPrivate && <RadioRow icon="🔒" label="শুধু আমি (Only me)" sub="শুধু আপনি দেখতে পাবেন"
+          {allowPrivate && <RadioRow icon="🔒" label="শুধু আমি" sub="শুধু আপনি দেখতে পাবেন"
             checked={v === 'private'} onPick={() => setV('private')} />}
-          <RadioRow icon="🎯" label="বেছে নেওয়া বন্ধু (Custom)" sub="শুধু বেছে নেওয়া বন্ধুরা দেখতে পাবেন"
+          <RadioRow icon="🎯" label="বেছে নেওয়া বন্ধু" sub="শুধু বেছে নেওয়া বন্ধুরা দেখতে পাবেন"
             checked={v === 'custom'} onPick={() => setV('custom')} />
           {v === 'custom' && <FriendPicker picked={inc} setPicked={setInc}
             hint="যাদের বেছে নেবেন শুধু তারাই এই পোস্ট দেখতে পাবেন। কাউকে না বাছলে শুধু আপনি দেখতে পাবেন।" />}
-          <RadioRow icon="🚫" label="কাউকে বাদ দিয়ে (Exclude)" sub="বন্ধুরা দেখতে পাবেন, বেছে নেওয়া জন বাদে"
+          <RadioRow icon="🚫" label="কাউকে বাদ দিয়ে" sub="বন্ধুরা দেখতে পাবেন, বেছে নেওয়া জন বাদে"
             checked={v === 'exclude'} onPick={() => setV('exclude')} />
           {v === 'exclude' && <FriendPicker picked={exc} setPicked={setExc}
             hint="যাদের বেছে নেবেন তারা এই পোস্ট দেখতে পাবেন না, বাকি বন্ধুরা পাবেন।" />}
         </>}
       </div>
-      <button className="fbshare-now" style={{ marginTop: 14 }} onClick={done}>Done</button>
+      <button className="fbshare-now" style={{ marginTop: 14 }} onClick={done}>সম্পন্ন</button>
     </Sheet>
   );
 }
@@ -135,7 +135,7 @@ export function PrivacySheet({ title, value, options, onDone, onClose }: {
           <RadioRow key={val} icon={icon} label={label} sub={sub}
             checked={v === val} onPick={() => setV(val)} />))}
       </div>
-      <button className="fbshare-now" style={{ marginTop: 14 }} onClick={() => onDone(v)}>Done</button>
+      <button className="fbshare-now" style={{ marginTop: 14 }} onClick={() => onDone(v)}>সম্পন্ন</button>
     </Sheet>
   );
 }

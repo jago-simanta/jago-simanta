@@ -295,13 +295,13 @@ export function ReelCreator({ me, onClose, onDone }: {
             {step === 3 && <div>
               <h3 className="reelcreate-h">৩. {t(lang, 'shareStep')}</h3>
               <label className="fb-fieldlabel">{t(lang, 'title')}</label>
-              <input placeholder="Title (শিরোনাম)" value={title}
+              <input placeholder="শিরোনাম" value={title}
                 onChange={(e) => setTitle(e.target.value)} />
               <label className="fb-fieldlabel">{t(lang, 'caption')}</label>
               <textarea placeholder="ক্যাপশন / Description লিখুন…"
                 value={caption} onChange={(e) => setCaption(e.target.value)} rows={4} />
               <label className="fb-fieldlabel">{t(lang, 'hashtags')}</label>
-              <input placeholder="Hashtag (#jagosimanto #খবর)" value={hashtags}
+              <input placeholder="হ্যাশট্যাগ (#jagosimanto #খবর)" value={hashtags}
                 onChange={(e) => setHashtags(e.target.value)} />
               <label className="fb-fieldlabel">👁 {t(lang, 'chooseAudience')}</label>
               <button type="button" className="fb-privacyrow" onClick={() => setAudSheet(true)}>

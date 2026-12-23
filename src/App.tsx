@@ -717,7 +717,7 @@ function Profile({ me, userId, go, setMe }: any) {
         {moreOpen && <div className="fb-post-menu" style={{ margin: '10px 0 0' }}>
           {own && <>
             {!u.pro_mode
-              ? <button onClick={() => { setMoreOpen(false); setProOpen(true); }}>⭐ প্রফেশনাল মোড চালু করুন (Turn on pro mode)</button>
+              ? <button onClick={() => { setMoreOpen(false); setProOpen(true); }}>⭐ প্রফেশনাল মোড চালু করুন </button>
               : <>
                   <button onClick={() => go('prodash')}>📊 প্রফেশনাল ড্যাশবোর্ড</button>
                   <button onClick={async () => {
@@ -743,14 +743,14 @@ function Profile({ me, userId, go, setMe }: any) {
       {edit && own && <div style={{ marginTop: 12 }}>
         <input placeholder="নাম" value={f.name || ''} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <input placeholder="ইউজারনেম" value={f.username || ''} onChange={(e) => setF({ ...f, username: e.target.value })} />
-        <textarea placeholder="নিজের সম্পর্কে (Bio)" value={f.bio || ''} onChange={(e) => setF({ ...f, bio: e.target.value })} />
+        <textarea placeholder="নিজের সম্পর্কে" value={f.bio || ''} onChange={(e) => setF({ ...f, bio: e.target.value })} />
         <input placeholder="এলাকা/ঠিকানা" value={f.location || ''} onChange={(e) => setF({ ...f, location: e.target.value })} />
         <input placeholder="ওয়েবসাইট" value={f.website || ''} onChange={(e) => setF({ ...f, website: e.target.value })} />
         <div className="grid2">
-          <input placeholder="শিক্ষা (Education)" value={f.education || ''} onChange={(e) => setF({ ...f, education: e.target.value })} />
-          <input placeholder="কর্মস্থল (Workplace)" value={f.workplace || ''} onChange={(e) => setF({ ...f, workplace: e.target.value })} />
+          <input placeholder="শিক্ষা" value={f.education || ''} onChange={(e) => setF({ ...f, education: e.target.value })} />
+          <input placeholder="কর্মস্থল" value={f.workplace || ''} onChange={(e) => setF({ ...f, workplace: e.target.value })} />
           <input placeholder="বর্তমান শহর" value={f.city || ''} onChange={(e) => setF({ ...f, city: e.target.value })} />
-          <input placeholder="নিজের এলাকা (Hometown)" value={f.hometown || ''} onChange={(e) => setF({ ...f, hometown: e.target.value })} />
+          <input placeholder="নিজের এলাকা" value={f.hometown || ''} onChange={(e) => setF({ ...f, hometown: e.target.value })} />
         </div>
         <div className="grid2">
           <label className="muted">🎂 জন্মতারিখ<input type="date" value={f.dob || ''} onChange={(e) => setF({ ...f, dob: e.target.value })} /></label>
@@ -931,17 +931,17 @@ function Messenger({ me, initialUser }: { me: User; initialUser?: number }) {
   };
   return <div><div className="card"><h2>💬 মেসেঞ্জার</h2>
     <MessageRequests reload={loadConvs} />
-    <MessengerExtra me={me} active={active} setActive={setActive} reload={loadConvs} />
     {convs.length === 0 && <p className="muted">কোনো কথোপকথন নেই। কারো প্রোফাইল থেকে "বার্তা" চাপুন।</p>}
     {convs.map((c) => <div key={c.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
       onClick={() => setActive(c.id)}>
-      <span className="avatar">{((c.is_group ? c.title : c.other_name) || '?').slice(0, 1)}</span>
+      {c.is_group ? <span className="avatar">👨‍👩‍👧</span> : <Avatar user={{ name: c.other_name, avatar_url: c.other_avatar }} size={44} />}
       <div style={{ flex: 1, minWidth: 0 }}><b>{c.is_group ? '👨‍👩‍👧 ' + (c.title || 'গ্রুপ চ্যাট') : c.other_name}</b>
         {c.archived ? <span className="pill">আর্কাইভ</span> : null}{c.muted ? <span className="pill">🔇 মিউট</span> : null}
         <div className="muted">{c.last_body || 'কথা শুরু করুন'}
         {!c.is_group && c.other_last_active ? ' · শেষ সক্রিয়: ' + new Date(c.other_last_active).toLocaleString('bn-BD') : ''}</div></div>
       {active === c.id && <span className="pill">খোলা আছে</span>}
     </div>)}
+    <MessengerExtra me={me} active={active} setActive={setActive} reload={loadConvs} />
   </div>
     {active && <div className="card">
       {(() => { const c = convs.find((x) => x.id === active);
@@ -1025,14 +1025,14 @@ function Groups({ me, go, groupId }: any) {
       <button className="fb-privacyrow" onClick={() => setPrivacySheet(true)}>
         <span className="fbradio-ic">{f.privacy_level === 'public' ? '🌍' : f.privacy_level === 'hidden' ? '🙈' : '🔒'}</span>
         <span className="fbradio-main"><b>প্রাইভেসি বাছুন</b>
-          <span className="muted">{f.privacy_level === 'public' ? 'সবার জন্য (Public) — সবাই দেখতে ও যোগ দিতে পারবেন'
+          <span className="muted">{f.privacy_level === 'public' ? 'সবার জন্য — সবাই দেখতে ও যোগ দিতে পারবেন'
             : f.privacy_level === 'hidden' ? 'লুকানো (Hidden) — শুধু সদস্যরা দেখতে পাবেন'
             : 'ব্যক্তিগত (Private) — যোগ দিতে অনুমোদন লাগবে'}</span></span>
         <span className="fbcomp-rowarrow">›</span>
       </button>
       {privacySheet && <PrivacySheet title="গ্রুপের প্রাইভেসি" value={f.privacy_level}
         options={[
-          ['public', '🌍', 'সবার জন্য (Public)', 'সবাই গ্রুপ, সদস্য ও পোস্ট দেখতে পারবেন'],
+          ['public', '🌍', 'সবার জন্য', 'সবাই গ্রুপ, সদস্য ও পোস্ট দেখতে পারবেন'],
           ['private', '🔒', 'ব্যক্তিগত (Private)', 'গ্রুপ খুঁজে পাওয়া যাবে, পোস্ট শুধু সদস্যরা দেখবেন'],
           ['hidden', '🙈', 'লুকানো (Hidden)', 'শুধু সদস্যরাই গ্রুপটি দেখতে পাবেন'],
         ]}
@@ -1118,7 +1118,7 @@ function Pages({ me, go, pageId }: any) {
         onChange={(e) => setF({ ...f, name: e.target.value })} />
       <p className="muted">মানুষ এই নামেই পেজটি খুঁজে পাবেন।</p>
       <button className="fb-bigblue" disabled={f.name.trim().length < 2}
-        onClick={() => setStep(2)}>পরের (Next)</button>
+        onClick={() => setStep(2)}>পরের</button>
       <button className="fbconfirm-cancel" onClick={() => setStep(0)}>ফিরে যান</button>
     </div>}
     {step === 2 && <div>
@@ -1224,7 +1224,7 @@ function Events({ me }: any) {
   };
   const rsvp = async (id: number, status: string) => { try { await api(`/events/${id}/rsvp`, 'POST', { status }); load(); } catch (e) { errMsg(e); } };
   const privacyLabel: Record<string, string> = {
-    public: '🌍 সবার জন্য (Public)', friends: '👥 বন্ধুদের জন্য (Friends)', private: '🔒 শুধু আমি (Private)' };
+    public: '🌍 সবার জন্য', friends: '👥 বন্ধুদের জন্য', private: '🔒 শুধু আমি' };
   return <div><div className="card"><h2>📅 ইভেন্ট</h2>
     {me && !creating && <button className="fb-bigblue" onClick={() => setCreating(true)}>➕ ইভেন্ট তৈরি করুন</button>}
     {me && creating && <div>
@@ -1262,9 +1262,9 @@ function Events({ me }: any) {
       </button>
       {privacySheet && <PrivacySheet title="ইভেন্টের প্রাইভেসি" value={f.privacy}
         options={[
-          ['public', '🌍', 'সবার জন্য (Public)', 'সবাই ইভেন্টটি দেখতে পাবেন'],
-          ['friends', '👥', 'বন্ধুদের জন্য (Friends)', 'শুধু বন্ধুরা দেখতে পাবেন'],
-          ['private', '🔒', 'শুধু আমি (Private)', 'শুধু আপনি দেখতে পাবেন'],
+          ['public', '🌍', 'সবার জন্য', 'সবাই ইভেন্টটি দেখতে পাবেন'],
+          ['friends', '👥', 'বন্ধুদের জন্য', 'শুধু বন্ধুরা দেখতে পাবেন'],
+          ['private', '🔒', 'শুধু আমি', 'শুধু আপনি দেখতে পাবেন'],
         ]}
         onClose={() => setPrivacySheet(false)}
         onDone={(v) => { setF({ ...f, privacy: v }); setPrivacySheet(false); }} />}
@@ -1469,8 +1469,22 @@ function Search({ me, go }: any) {
   const [q, setQ] = useState('');
   const [type, setType] = useState('all');
   const [res, setRes] = useState<any>(null);
-  const run = async () => {
-    try { setRes(await api(`/search?q=${encodeURIComponent(q)}&type=${type}`)); } catch (e) { errMsg(e); }
+  const [recent, setRecent] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('js_recent_search') || '[]'); } catch { return []; }
+  });
+  useEffect(() => {
+    if (me) api('/search/history').then((r: any) => {
+      const terms = [...new Set((r.history || []).map((h: any) => h.term).filter(Boolean))] as string[];
+      if (terms.length) setRecent(terms.slice(0, 10));
+    }).catch(() => {});
+  }, [me]);
+  const run = async (term?: string) => {
+    const t = (term ?? q).trim(); if (!t) return;
+    setQ(t);
+    const next = [t, ...recent.filter((x) => x !== t)].slice(0, 10);
+    setRecent(next);
+    try { localStorage.setItem('js_recent_search', JSON.stringify(next)); } catch {}
+    try { setRes(await api(`/search?q=${encodeURIComponent(t)}&type=${type}`)); } catch (e) { errMsg(e); }
   };
   return <div><div className="card"><h2>🔍 খুঁজুন</h2>
     <div className="row"><input placeholder="নাম, খবর, ভিডিও, পণ্য…" value={q} onChange={(e) => setQ(e.target.value)}
@@ -1480,9 +1494,16 @@ function Search({ me, go }: any) {
         <option value="video">শুধু ভিডিও</option><option value="reel">শুধু রিল</option><option value="photo">শুধু ছবি</option>
         <option value="groups">গ্রুপ</option><option value="pages">পেজ</option><option value="products">পণ্য</option><option value="services">সেবা ও বই</option>
       </select>
-      <button className="btn" onClick={run}>খুঁজুন</button></div>
+      <button className="btn" onClick={() => run()}>খুঁজুন</button></div>
     <p className="muted">যে বিভাগ বেছে নেবেন, শুধু সেই বিভাগের জিনিসই আসবে।</p>
-    {me && <SearchExtra go={go} setQ={(t: string) => { setQ(t); }} />}</div>
+    {recent.length > 0 && <div style={{ marginTop: 10 }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}><b>সাম্প্রতিক খোঁজ</b>
+        <button className="linkbtn" onClick={() => { setRecent([]); try { localStorage.removeItem('js_recent_search'); } catch {}
+          if (me) api('/search/history/clear', 'POST', {}).catch(() => {}); }}>সব মুছুন</button></div>
+      {recent.map((t) => <button key={t} className="btn small grey" style={{ margin: '4px 6px 0 0' }}
+        onClick={() => run(t)}>🕘 {t}</button>)}
+    </div>}
+    {me && <SearchExtra go={go} setQ={(t: string) => run(t)} />}</div>
     <SearchPanel5 go={go} />
     {res && <>
       {(() => { const total = (res.users?.length || 0) + (res.posts?.length || 0) + (res.groups?.length || 0)
@@ -1491,6 +1512,18 @@ function Search({ me, go }: any) {
         + (res.youtube_videos?.length || 0);
         return total === 0 && !res.fb_embed
           ? <Empty text="কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।" /> : null; })()}
+      {(res.users?.length > 0 || res.posts?.length > 0 || res.groups?.length > 0 || res.pages?.length > 0) && <h3 style={{ margin: '12px 4px 4px' }}>🏠 আমাদের অ্যাপের ভিতরে</h3>}
+      {(res.users || []).map((u: User) => <div key={'u' + u.id} className="card row"><Avatar user={u} />
+        <b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>
+        <span className="muted">{u.followers} ফলোয়ার</span></div>)}
+      {res.posts?.length > 0 && <h3 style={{ margin: '12px 4px 4px' }}>📰 আমাদের পোস্ট ও খবর ({res.posts.length}টি)</h3>}
+      {(res.posts || []).map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} />)}
+      {(res.groups || []).map((g: any) => <div key={'g' + g.id} className="card">👨‍👩‍👧 <b style={{ cursor: 'pointer' }} onClick={() => go('groups', g.id)}>{g.name}</b>
+        <div className="muted">{g.description}</div></div>)}
+      {(res.pages || []).map((p: any) => <div key={'p' + p.id} className="card">🚩 <b style={{ cursor: 'pointer' }} onClick={() => go('pages', p.id)}>{p.name}</b>
+        <div className="muted">{p.category}</div></div>)}
+      {(res.products || []).map((p: any) => <div key={'pr' + p.id} className="card">🛒 <b>{p.title}</b> — ৳{p.price}
+        <div className="muted">বিক্রেতা: {p.seller_name}</div></div>)}
       {(res.services?.length > 0 || res.tools?.length > 0) && <div className="card">
         <h3>🛎 সেবা ({res.services.length}টি)</h3>
         {(res.tools || []).map((t: any, i: number) => <button key={'t' + i} className="btn small grey"
@@ -1518,17 +1551,7 @@ function Search({ me, go }: any) {
             <span className="muted" style={{ display: 'block' }}>{b.cat} · {b.chapters} অধ্যায়</span>
             <span className="muted" style={{ display: 'block' }}>{b.desc}</span></span></div>)}
       </div>}
-      {res.posts?.length > 0 && <h3 style={{ margin: '12px 4px 4px' }}>📰 আমাদের পোস্ট ও খবর ({res.posts.length}টি)</h3>}
-      {(res.posts || []).map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} />)}
-      {(res.users || []).map((u: User) => <div key={'u' + u.id} className="card row"><Avatar user={u} />
-        <b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>
-        <span className="muted">{u.followers} ফলোয়ার</span></div>)}
-      {(res.groups || []).map((g: any) => <div key={'g' + g.id} className="card">👨‍👩‍👧 <b style={{ cursor: 'pointer' }} onClick={() => go('groups', g.id)}>{g.name}</b>
-        <div className="muted">{g.description}</div></div>)}
-      {(res.pages || []).map((p: any) => <div key={'p' + p.id} className="card">🚩 <b style={{ cursor: 'pointer' }} onClick={() => go('pages', p.id)}>{p.name}</b>
-        <div className="muted">{p.category}</div></div>)}
-      {(res.products || []).map((p: any) => <div key={'pr' + p.id} className="card">🛒 <b>{p.title}</b> — ৳{p.price}
-        <div className="muted">বিক্রেতা: {p.seller_name}</div></div>)}
+      {(res.youtube_videos?.length > 0 || res.external_news?.length > 0 || res.web_results?.length > 0 || res.fb_embed) && <h3 style={{ margin: '16px 4px 4px' }}>🌐 বাইরে থেকে (লেবেলসহ)</h3>}
       {res.fb_embed && <div className="card"><span className="pill">📘 ফেসবুক থেকে</span>
         <iframe title="ফেসবুক ভিডিও/পোস্ট" src={res.fb_embed.embed_url} loading="lazy" allowFullScreen
           style={{ width: '100%', minHeight: res.fb_embed.kind === 'video' ? 300 : 420, border: 0, borderRadius: 10, marginTop: 6 }} />
@@ -1563,10 +1586,10 @@ function Search({ me, go }: any) {
 }
 
 function Notifications({ go }: any) {
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<any[] | null>(null);
   const [chip, setChip] = useState<'all' | 'unread'>('all');
   const [q, setQ] = useState('');
-  const load = () => api('/notifications').then((r) => setItems(r.notifications)).catch(errMsg);
+  const load = () => api('/notifications').then((r) => setItems(r.notifications || [])).catch((e) => { setItems([]); errMsg(e); });
   useEffect(() => { load(); }, []);
   const readAll = async () => { await api('/notifications/read', 'POST', {}); load(); };
   const badgeFor = (n: any) => n.type?.includes('comment') ? '💬'
@@ -1574,7 +1597,7 @@ function Notifications({ go }: any) {
     : n.type?.includes('friend') ? '👥'
     : n.type?.includes('follow') ? '➕'
     : n.type?.includes('message') ? '💌' : '🔔';
-  const shown = items.filter((n) => (chip === 'all' || !n.is_read)
+  const shown = (items || []).filter((n) => (chip === 'all' || !n.is_read)
     && (!q || String(n.text || '').toLowerCase().includes(q.toLowerCase())));
   const open = async (n: any) => {
     if (!n.is_read) { try { await api('/notifications/read', 'POST', { id: n.id }); } catch {} load(); }
@@ -1591,8 +1614,9 @@ function Notifications({ go }: any) {
         <button className="fb-chip" style={{ marginLeft: 'auto' }} onClick={readAll}>সব পড়া হয়েছে</button>
       </div>
     </div>
-    {shown.length === 0 && <Empty text={chip === 'unread' ? 'না-পড়া কোনো নোটিফিকেশন নেই।' : 'কোনো নোটিফিকেশন নেই।'} />}
-    <div className="card fb-notif-list">
+    {items === null && <Empty text="লোড হচ্ছে…" />}
+    {items !== null && shown.length === 0 && <Empty text={q ? 'খুঁজে কোনো নোটিফিকেশন পাওয়া যায়নি।' : chip === 'unread' ? 'না-পড়া কোনো নোটিফিকেশন নেই।' : 'কোনো নোটিফিকেশন নেই।'} />}
+    {shown.length > 0 && <div className="card fb-notif-list">
       {shown.map((n) => (
         <div key={n.id} className={'fb-notif-row' + (n.is_read ? '' : ' unread')} onClick={() => open(n)}>
           <span className="fb-notif-avatar">
@@ -1608,7 +1632,7 @@ function Notifications({ go }: any) {
           <button className="fb-headbtn" aria-label="আরও অপশন" onClick={(e) => { e.stopPropagation(); readAll(); }}>
             <Icon name="dots" size={22} /></button>
         </div>))}
-    </div>
+    </div>}
   </div>;
 }
 

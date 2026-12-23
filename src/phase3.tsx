@@ -147,6 +147,8 @@ export function PollBlock({ post }: any) {
 /* ---------------- Post extras ---------------- */
 export function PostExtras({ post, me, go, onChange }: any) {
   const [out, setOut] = useState('');
+  const [sendPicked, setSendPicked] = useState<number[]>([]);
+  const [sendOpen, setSendOpen] = useState(false);
   const own = me && post.author_id === me.id;
   const share = async (body: any) => { if (await act(() => api(`/posts/${post.id}/share`, 'POST', body), '✅ শেয়ার হয়েছে') && onChange) onChange(); };
   return (
@@ -155,7 +157,7 @@ export function PostExtras({ post, me, go, onChange }: any) {
         <button className="btn small grey" onClick={async () => { try { await navigator.clipboard.writeText(location.origin + '/#post-' + post.id); toast('✅ লিংক কপি হয়েছে'); } catch { errMsg(new Error('কপি করা যায়নি')); } }}>🔗 লিংক কপি</button>
         <button className="btn small grey" onClick={() => { const id = askNum('গ্রুপের আইডি দিন'); if (id) share({ group_id: id }); }}>👥 গ্রুপে শেয়ার</button>
         <button className="btn small grey" onClick={() => { const id = askNum('পেজের আইডি দিন'); if (id) share({ page_id: id }); }}>📄 পেজে শেয়ার</button>
-        <button className="btn small grey" onClick={() => { const id = askNum('যাকে পাঠাবেন তার ইউজার আইডি'); if (id) share({ user_id: id }); }}>💬 মেসেঞ্জারে পাঠান</button>
+        <button className="btn small grey" onClick={() => setSendOpen(!sendOpen)}>💬 মেসেঞ্জারে পাঠান</button>
         {own && <>
           <button className="btn small" onClick={async () => { const b = prompt('নতুন লেখা', post.body || ''); if (b !== null && await act(() => api(`/posts/${post.id}`, 'PUT', { body: b }), '✅ সম্পাদিত হয়েছে') && onChange) onChange(); }}>✏️ সম্পাদনা</button>
           <button className="btn small" onClick={async () => { if (await act(() => api(`/posts/${post.id}/pin`, 'POST'), '📌 পিন অবস্থা বদলেছে') && onChange) onChange(); }}>📌 পিন/আনপিন</button>
@@ -167,6 +169,11 @@ export function PostExtras({ post, me, go, onChange }: any) {
         <button className="btn small grey" onClick={async () => { const r = await act(() => api('/ai/translate', 'POST', { text: post.body || post.headline || '' })); if (r) setOut((r.translated || '') + (r.note ? `\n(${r.note})` : '')); }}>🌐 অনুবাদ</button>
         <button className="btn small grey" onClick={async () => { const r = await act(() => api('/ai/caption', 'POST', { text: post.body || post.headline || post.title || '' })); if (r) setOut(r.caption || r.note || ''); }}>✨ ক্যাপশন সাজেশন</button>
       </div>
+      {sendOpen && <div style={{ marginTop: 8 }}>
+        <PeoplePicker picked={sendPicked} setPicked={setSendPicked} multi={false} placeholder="যাকে পাঠাবেন তার নাম খুঁজুন…" />
+        <button className="btn small green" disabled={!sendPicked.length}
+          onClick={() => { share({ user_id: sendPicked[0] }); setSendOpen(false); setSendPicked([]); }}>পাঠান</button>
+      </div>}
       {out && <div className="card" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{out}</div>}
     </div>
   );
@@ -246,6 +253,44 @@ export function CommentsBlock({ post, me, sheet, onChanged }: any) {
   );
 }
 
+
+/* People picker: choose by name/avatar, never raw user IDs. */
+export function PeoplePicker({ picked, setPicked, multi = true, placeholder = 'নাম লিখে মানুষ খুঁজুন…' }: any) {
+  const [friends, setFriends] = useState<any[]>([]);
+  const [found, setFound] = useState<any[] | null>(null);
+  const [q, setQ] = useState('');
+  useEffect(() => { api('/friends').then((r: any) => setFriends(r.friends || [])).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!q.trim()) { setFound(null); return; }
+    const t = setTimeout(() => {
+      api('/search?q=' + encodeURIComponent(q.trim()) + '&type=users')
+        .then((r: any) => setFound(r.users || [])).catch(() => setFound([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const list = found !== null ? found : friends;
+  const toggle = (id: number) => setPicked(multi
+    ? (picked.includes(id) ? picked.filter((x: number) => x !== id) : [...picked, id])
+    : [id]);
+  return (
+    <div>
+      <input placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%' }} />
+      {list.length === 0 && <p className="muted">{found !== null ? 'কোনো মানুষ পাওয়া যায়নি' : 'বন্ধু তালিকা খালি — নাম লিখে খুঁজুন'}</p>}
+      <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+        {list.map((u: any) => (
+          <label key={u.id} className="row" style={{ padding: '6px 2px', cursor: 'pointer' }}>
+            <Avatar user={u} size={36} />
+            <span style={{ flex: 1, minWidth: 0 }}><b>{u.name}</b>
+              {u.username ? <span className="muted" style={{ display: 'block' }}>@{u.username}</span> : null}</span>
+            <input type={multi ? 'checkbox' : 'radio'} style={{ width: 22, height: 22 }}
+              checked={picked.includes(u.id)} onChange={() => toggle(u.id)} />
+          </label>))}
+      </div>
+      {picked.length > 0 && <p className="muted">{picked.length} জন বেছে নেওয়া হয়েছে</p>}
+    </div>
+  );
+}
+
 /* ---------------- Stories extra ---------------- */
 export function StoriesExtra({ me, go }: any) {
   const [stories, setStories] = useState<any[]>([]);
@@ -254,7 +299,7 @@ export function StoriesExtra({ me, go }: any) {
   const [closeFriends, setCloseFriends] = useState<any[]>([]);
   const [title, setTitle] = useState('');
   const [storyId, setStoryId] = useState('');
-  const [cfId, setCfId] = useState('');
+  const [cfPicked, setCfPicked] = useState<number[]>([]);
   const [viewers, setViewers] = useState<any>(null);
   const load = () => {
     api('/stories').then((r: any) => setStories(r.stories || r || [])).catch(() => {});
@@ -286,7 +331,11 @@ export function StoriesExtra({ me, go }: any) {
         {highlights.length ? highlights.map((h) => <div key={h.id} className="row" style={{ justifyContent: 'space-between' }}><span>⭐ {h.title}</span><span className="muted">{(h.story_ids || []).length}টি স্টোরি</span></div>) : <p className="muted">কোনো হাইলাইট নেই</p>}
         <div className="row" style={{ marginTop: 8 }}>
           <input placeholder="হাইলাইটের নাম" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1 }} />
-          <input placeholder="স্টোরি আইডি" value={storyId} onChange={(e) => setStoryId(e.target.value)} inputMode="numeric" style={{ width: 90 }} />
+          <select aria-label="নিজের স্টোরি বেছে নিন" value={storyId} onChange={(e) => setStoryId(e.target.value)} style={{ flex: 1, minWidth: 140 }}>
+            <option value="">নিজের স্টোরি বেছে নিন</option>
+            {[...stories, ...archive].filter((x: any, i: number, a: any[]) => me && x.author_id === me.id && a.findIndex((y: any) => y.id === x.id) === i)
+              .map((x: any) => <option key={x.id} value={x.id}>{x.text ? x.text.slice(0, 40) : 'স্টোরি'} · {dt(x.created_at)}</option>)}
+          </select>
           <button className="btn small green" onClick={async () => { if (await act(() => api('/stories/highlights', 'POST', { title, story_id: Number(storyId) }), '✅ হাইলাইট তৈরি হয়েছে')) { setTitle(''); setStoryId(''); load(); } }}>তৈরি</button>
         </div>
       </div>
@@ -301,10 +350,14 @@ export function StoriesExtra({ me, go }: any) {
             <span className="row"><Avatar user={u} size={28} /> {u.name}</span>
             <button className="btn small grey" onClick={async () => { const r = await act(() => api('/account/close-friends', 'POST', { user_id: u.id }), 'সরানো হয়েছে'); if (r) setCloseFriends(r.close_friends || []); }}>সরান</button>
           </div>
-        )) : <p className="muted">কেউ নেই — ইউজার আইডি দিয়ে যোগ করুন</p>}
-        <div className="row" style={{ marginTop: 8 }}>
-          <input placeholder="ইউজার আইডি" value={cfId} onChange={(e) => setCfId(e.target.value)} inputMode="numeric" style={{ flex: 1 }} />
-          <button className="btn small green" onClick={async () => { const r = await act(() => api('/account/close-friends', 'POST', { user_id: Number(cfId) }), '✅ যোগ হয়েছে'); if (r) { setCloseFriends(r.close_friends || []); setCfId(''); } }}>যোগ করুন</button>
+        )) : <p className="muted">কেউ নেই — নিচে নাম খুঁজে যোগ করুন</p>}
+        <div style={{ marginTop: 8 }}>
+          <PeoplePicker picked={cfPicked} setPicked={setCfPicked} />
+          <button className="btn small green" disabled={!cfPicked.length} onClick={async () => {
+            let r: any = null;
+            for (const id of cfPicked) r = await act(() => api('/account/close-friends', 'POST', { user_id: id }));
+            if (r) { toast('✅ যোগ হয়েছে'); setCloseFriends(r.close_friends || []); setCfPicked([]); }
+          }}>যোগ করুন</button>
         </div>
       </div>
     </div>
@@ -353,7 +406,7 @@ export function WatchExtra({ me }: any) {
 /* ---------------- Messenger extra ---------------- */
 export function MessengerExtra({ me, active, setActive, reload }: any) {
   const [title, setTitle] = useState('');
-  const [ids, setIds] = useState('');
+  const [picked, setPicked] = useState<number[]>([]);
   const [q, setQ] = useState('');
   const [found, setFound] = useState<any[] | null>(null);
   const [presence, setPresence] = useState<any[]>([]);
@@ -363,14 +416,11 @@ export function MessengerExtra({ me, active, setActive, reload }: any) {
       <div className="card">
         <h3>👥 গ্রুপ কথোপকথন তৈরি</h3>
         <input placeholder="গ্রুপের নাম" value={title} onChange={(e) => setTitle(e.target.value)} style={{ width: '100%', marginBottom: 6 }} />
-        <div className="row">
-          <input placeholder="ইউজার আইডি, কমা দিয়ে (যেমন 2,3)" value={ids} onChange={(e) => setIds(e.target.value)} style={{ flex: 1 }} />
-          <button className="btn small green" onClick={async () => {
-            const user_ids = ids.split(',').map((x) => Number(x.trim())).filter((n) => n > 0);
-            const r = await act(() => api('/conversations/group', 'POST', { title, user_ids }), '✅ গ্রুপ তৈরি হয়েছে');
-            if (r) { setTitle(''); setIds(''); if (reload) reload(); if (setActive && r.conversation_id) setActive(r.conversation_id); }
-          }}>তৈরি</button>
-        </div>
+        <PeoplePicker picked={picked} setPicked={setPicked} />
+        <button className="btn small green" disabled={!picked.length} onClick={async () => {
+          const r = await act(() => api('/conversations/group', 'POST', { title, user_ids: picked }), '✅ গ্রুপ তৈরি হয়েছে');
+          if (r) { setTitle(''); setPicked([]); if (reload) reload(); if (setActive && r.conversation_id) setActive(r.conversation_id); }
+        }}>তৈরি</button>
       </div>
       <div className="card">
         <h3>🔎 মেসেজ খুঁজুন</h3>
@@ -428,7 +478,7 @@ export function MessageActions({ msg, me, reload }: any) {
 export function FriendsExtra({ go }: any) {
   const [sugg, setSugg] = useState<any[]>([]);
   const [restricted, setRestricted] = useState<any[]>([]);
-  const [uid, setUid] = useState('');
+  const [picked, setPicked] = useState<number[]>([]);
   const load = () => {
     api('/friends/suggested').then((r: any) => setSugg(r.suggestions || [])).catch(() => {});
     api('/friends/restricted').then((r: any) => setRestricted(r.restricted || r.users || [])).catch(() => {});
@@ -456,10 +506,12 @@ export function FriendsExtra({ go }: any) {
             <button className="btn small grey" onClick={async () => { if (await act(() => api('/friends/restrict', 'POST', { user_id: u.id }), 'সীমাবদ্ধতা তুলে নেওয়া হয়েছে')) load(); }}>তুলে নিন</button>
           </div>
         )) : <p className="muted">কেউ সীমাবদ্ধ নয়</p>}
-        <div className="row" style={{ marginTop: 8 }}>
-          <input placeholder="ইউজার আইডি" value={uid} onChange={(e) => setUid(e.target.value)} inputMode="numeric" style={{ flex: 1 }} />
-          <button className="btn small grey" onClick={async () => { if (await act(() => api('/friends/restrict', 'POST', { user_id: Number(uid) }), '✅ সীমাবদ্ধ করা হয়েছে')) { setUid(''); load(); } }}>সীমাবদ্ধ করুন</button>
-          <button className="btn small grey" onClick={async () => { if (confirm('বন্ধুত্ব শেষ করবেন?') && await act(() => api('/friends/unfriend', 'POST', { user_id: Number(uid) }), 'বন্ধুত্ব শেষ হয়েছে')) { setUid(''); load(); } }}>আনফ্রেন্ড</button>
+        <div style={{ marginTop: 8 }}>
+          <PeoplePicker picked={picked} setPicked={setPicked} multi={false} />
+          <div className="row">
+            <button className="btn small grey" disabled={!picked.length} onClick={async () => { if (await act(() => api('/friends/restrict', 'POST', { user_id: picked[0] }), '✅ সীমাবদ্ধ করা হয়েছে')) { setPicked([]); load(); } }}>সীমাবদ্ধ করুন</button>
+            <button className="btn small grey" disabled={!picked.length} onClick={async () => { if (confirm('বন্ধুত্ব শেষ করবেন?') && await act(() => api('/friends/unfriend', 'POST', { user_id: picked[0] }), 'বন্ধুত্ব শেষ হয়েছে')) { setPicked([]); load(); } }}>আনফ্রেন্ড</button>
+          </div>
         </div>
       </div>
     </div>
@@ -474,8 +526,8 @@ export function GroupExtra({ group, me, reload }: any) {
   const [announcement, setAnnouncement] = useState(group.announcement || '');
   const [approval, setApproval] = useState(!!group.approval_required);
   const [privacy, setPrivacy] = useState(group.privacy_level || group.privacy || 'public');
-  const [inviteId, setInviteId] = useState('');
-  const [memberId, setMemberId] = useState('');
+  const [invitePicked, setInvitePicked] = useState<number[]>([]);
+  const [memberPicked, setMemberPicked] = useState<number[]>([]);
   const [role, setRole] = useState('member');
   const isAdmin = me && (group.owner_id === me.id || group.my_role === 'admin' || group.my_role === 'owner' || me.role === 'admin');
   const load = () => {
@@ -504,16 +556,20 @@ export function GroupExtra({ group, me, reload }: any) {
       </div>
       <div className="card">
         <h3>✉️ আমন্ত্রণ ও সদস্যের ভূমিকা</h3>
-        <div className="row">
-          <input placeholder="আমন্ত্রণের ইউজার আইডি" value={inviteId} onChange={(e) => setInviteId(e.target.value)} inputMode="numeric" style={{ flex: 1 }} />
-          <button className="btn small" onClick={async () => { if (await act(() => api(`/groups/${group.id}/invite`, 'POST', { user_id: Number(inviteId) }), '✅ আমন্ত্রণ পাঠানো হয়েছে')) setInviteId(''); }}>আমন্ত্রণ</button>
-        </div>
-        {isAdmin && <div className="row" style={{ marginTop: 8 }}>
-          <input placeholder="সদস্যের আইডি" value={memberId} onChange={(e) => setMemberId(e.target.value)} inputMode="numeric" style={{ flex: 1 }} />
+        <PeoplePicker picked={invitePicked} setPicked={setInvitePicked} placeholder="আমন্ত্রণের জন্য নাম খুঁজুন…" />
+        <button className="btn small" disabled={!invitePicked.length} onClick={async () => {
+          let ok = false;
+          for (const id of invitePicked) ok = !!(await act(() => api(`/groups/${group.id}/invite`, 'POST', { user_id: id }))) || ok;
+          if (ok) { toast('✅ আমন্ত্রণ পাঠানো হয়েছে'); setInvitePicked([]); }
+        }}>আমন্ত্রণ</button>
+        {isAdmin && <div style={{ marginTop: 8 }}>
+          <PeoplePicker picked={memberPicked} setPicked={setMemberPicked} multi={false} placeholder="সদস্যের নাম খুঁজুন…" />
+          <div className="row">
           <select value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="member">সদস্য</option><option value="moderator">মডারেটর</option><option value="admin">অ্যাডমিন</option>
           </select>
-          <button className="btn small" onClick={async () => { if (await act(() => api(`/groups/${group.id}/members/${Number(memberId)}/role`, 'POST', { role }), '✅ ভূমিকা বদলেছে') && reload) reload(); }}>বসান</button>
+          <button className="btn small" disabled={!memberPicked.length} onClick={async () => { if (await act(() => api(`/groups/${group.id}/members/${memberPicked[0]}/role`, 'POST', { role }), '✅ ভূমিকা বদলেছে') && reload) reload(); }}>বসান</button>
+          </div>
         </div>}
       </div>
       {isAdmin && <>
@@ -681,14 +737,24 @@ export function ProductActions({ product, me }: any) {
 export function EventExtra({ event, me, reload }: any) {
   const [comments, setComments] = useState<any[]>([]);
   const [body, setBody] = useState('');
+  const [invitePicked, setInvitePicked] = useState<number[]>([]);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const load = () => api(`/events/${event.id}/comments`).then((r: any) => setComments(r.comments || [])).catch(() => {});
   useEffect(() => { load(); }, [event.id]);
   return (
     <div className="card">
       <div className="actions">
-        <button className="btn small" onClick={async () => { const id = askNum('আমন্ত্রণের ইউজার আইডি'); if (id) await act(() => api(`/events/${event.id}/invite`, 'POST', { user_id: id }), '✅ আমন্ত্রণ পাঠানো হয়েছে'); }}>✉️ আমন্ত্রণ</button>
+        <button className="btn small" onClick={() => setInviteOpen(!inviteOpen)}>✉️ আমন্ত্রণ</button>
         <button className="btn small grey" onClick={() => act(() => api(`/events/${event.id}/remind`, 'POST'), '⏰ রিমাইন্ডার সেট হয়েছে')}>⏰ মনে করিয়ে দিন</button>
       </div>
+      {inviteOpen && <div style={{ marginTop: 8 }}>
+        <PeoplePicker picked={invitePicked} setPicked={setInvitePicked} placeholder="আমন্ত্রণের জন্য নাম খুঁজুন…" />
+        <button className="btn small green" disabled={!invitePicked.length} onClick={async () => {
+          let ok = false;
+          for (const id of invitePicked) ok = !!(await act(() => api(`/events/${event.id}/invite`, 'POST', { user_id: id }))) || ok;
+          if (ok) { toast('✅ আমন্ত্রণ পাঠানো হয়েছে'); setInvitePicked([]); setInviteOpen(false); }
+        }}>আমন্ত্রণ পাঠান</button>
+      </div>}
       <h4 style={{ margin: '10px 0 4px' }}>💬 আলোচনা ({comments.length})</h4>
       {comments.length ? comments.map((c: any) => (
         <div key={c.id} className="row" style={{ alignItems: 'flex-start', padding: '4px 0' }}>
@@ -991,7 +1057,7 @@ export function AdminExtra({ me }: any) {
   const [stats, setStats] = useState<any>(null);
   const [verifs, setVerifs] = useState<any[]>([]);
   const [appeals, setAppeals] = useState<any[]>([]);
-  const [strikeId, setStrikeId] = useState('');
+  const [strikePicked, setStrikePicked] = useState<number[]>([]);
   const load = () => {
     api('/admin/stats').then(setStats).catch(() => {});
     api('/admin/verifications').then((r: any) => setVerifs(r.verifications || r.requests || [])).catch(() => {});
@@ -1040,13 +1106,11 @@ export function AdminExtra({ me }: any) {
       </div>
       <div className="card">
         <h3>⚠️ স্ট্রাইক (সতর্কতা) দিন</h3>
-        <div className="row">
-          <input placeholder="ইউজার আইডি" value={strikeId} onChange={(e) => setStrikeId(e.target.value)} inputMode="numeric" style={{ flex: 1 }} />
-          <button className="btn small grey" onClick={async () => {
-            const reason = prompt('স্ট্রাইকের কারণ লিখুন');
-            if (reason && strikeId && await act(() => api(`/admin/users/${Number(strikeId)}/strike`, 'POST', { reason }), '⚠️ স্ট্রাইক দেওয়া হয়েছে')) setStrikeId('');
-          }}>স্ট্রাইক দিন</button>
-        </div>
+        <PeoplePicker picked={strikePicked} setPicked={setStrikePicked} multi={false} />
+        <button className="btn small grey" disabled={!strikePicked.length} onClick={async () => {
+          const reason = prompt('স্ট্রাইকের কারণ লিখুন');
+          if (reason && strikePicked.length && await act(() => api(`/admin/users/${strikePicked[0]}/strike`, 'POST', { reason }), '⚠️ স্ট্রাইক দেওয়া হয়েছে')) setStrikePicked([]);
+        }}>স্ট্রাইক দিন</button>
         <p className="muted">অ্যাডমিন ভূমিকা বসাতে ব্যবহারকারীর তালিকায় ভূমিকা বেছে নিন (সুপার/প্ল্যাটফর্ম/অর্থ/মনিটাইজেশন/বিজ্ঞাপন/মডারেটর/সাপোর্ট/টেকনিক্যাল)।</p>
       </div>
     </div>

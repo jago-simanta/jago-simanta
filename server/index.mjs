@@ -267,8 +267,8 @@ function decoratePost(p, meId) {
       : parseJson(p.audience_exclude, []).length ? 'exclude' : p.audience,
     album_name: p.album_id ? (one('SELECT name FROM albums WHERE id=?', p.album_id)?.name || '') : '',
     tagged_users: parseJson(p.tagged_user_ids, []).map((id) => {
-      const u = one('SELECT id,name FROM users WHERE id=?', Number(id));
-      return u ? { id: u.id, name: u.name } : null; }).filter(Boolean),
+      const u = one("SELECT u.id,u.name,COALESCE(pr.avatar_url,'') avatar_url FROM users u LEFT JOIN profiles pr ON pr.user_id=u.id WHERE u.id=?", Number(id));
+      return u ? { id: u.id, name: u.name, avatar_url: u.avatar_url } : null; }).filter(Boolean),
     age_gated: ageGated,
     media_urls_list: ageGated ? [] : parseJson(p.media_urls, []),
     quality_urls_obj: parseJson(p.quality_urls, {}),
@@ -283,8 +283,8 @@ function decoratePost(p, meId) {
     saved: meId ? !!one('SELECT 1 x FROM saved_posts WHERE user_id=? AND post_id=?', meId, p.id) : false,
     shared_post: (() => { if (!p.shared_from_id) return null;
       const o = one('SELECT * FROM posts WHERE id=?', p.shared_from_id); if (!o) return null;
-      const oa = one('SELECT name FROM users WHERE id=?', o.author_id);
-      return { id: o.id, author_name: oa?.name || '', headline: o.headline || '', title: o.title || '',
+      const oa = one("SELECT u.name, COALESCE(pr.avatar_url,'') avatar_url FROM users u LEFT JOIN profiles pr ON pr.user_id=u.id WHERE u.id=?", o.author_id);
+      return { id: o.id, author_id: o.author_id, author_name: oa?.name || '', author_avatar: oa?.avatar_url || '', author: { id: o.author_id, name: oa?.name || '', avatar_url: oa?.avatar_url || '' }, headline: o.headline || '', title: o.title || '',
         body: (o.body || '').slice(0, 500), media_url: o.media_url || '', media_kind: o.media_kind || '', type: o.type }; })(),
     poll: (() => { const poll = one('SELECT * FROM polls WHERE post_id=?', p.id); if (!poll) return null;
       const options = q('SELECT o.*, (SELECT COUNT(*) FROM poll_votes v WHERE v.option_id=o.id) votes FROM poll_options o WHERE o.post_id=? ORDER BY o.id', p.id);
@@ -781,8 +781,8 @@ async function api(req, res, url) {
     const p = one('SELECT * FROM posts WHERE id=?', Number(seg[1]));
     if (!p || !canSeePost(p, me)) return err(res, 404, 'পোস্ট পাওয়া যায়নি');
     run('UPDATE posts SET views=views+1 WHERE id=?', p.id);
-    const comments = q("SELECT c.*, u.name author_name FROM comments c JOIN users u ON u.id=c.author_id WHERE c.post_id=? AND c.status='active' ORDER BY c.id", p.id)
-      .map((c) => ({ ...c, reaction_count: one('SELECT COUNT(*) c FROM comment_reactions WHERE comment_id=?', c.id).c,
+    const comments = q("SELECT c.*, u.name author_name, COALESCE(pr.avatar_url,'') author_avatar, COALESCE(pr.username,'') author_username FROM comments c JOIN users u ON u.id=c.author_id LEFT JOIN profiles pr ON pr.user_id=u.id WHERE c.post_id=? AND c.status='active' ORDER BY c.id", p.id)
+      .map((c) => ({ ...c, author: { id: c.author_id, name: c.author_name, avatar_url: c.author_avatar, username: c.author_username }, reaction_count: one('SELECT COUNT(*) c FROM comment_reactions WHERE comment_id=?', c.id).c,
         my_reaction: me ? one('SELECT type FROM comment_reactions WHERE comment_id=? AND user_id=?', c.id, me.id)?.type || null : null }));
     return send(res, 200, { post: decoratePost(one('SELECT * FROM posts WHERE id=?', p.id), me?.id), comments });
   }
@@ -830,7 +830,8 @@ async function api(req, res, url) {
     }
     return send(res, 201, { held: !!hold,
       note: hold ? 'মন্তব্যটি অনুমোদনের অপেক্ষায় রাখা হয়েছে' : '',
-      comment: one('SELECT c.*, u.name author_name FROM comments c JOIN users u ON u.id=c.author_id WHERE c.id=?', Number(r.lastInsertRowid)) });
+      comment: (() => { const c = one("SELECT c.*, u.name author_name, COALESCE(pr.avatar_url,'') author_avatar, COALESCE(pr.username,'') author_username FROM comments c JOIN users u ON u.id=c.author_id LEFT JOIN profiles pr ON pr.user_id=u.id WHERE c.id=?", Number(r.lastInsertRowid));
+        return { ...c, author: { id: c.author_id, name: c.author_name, avatar_url: c.author_avatar, username: c.author_username } }; })() });
   }
   if (seg[0] === 'posts' && seg[2] === 'share' && method === 'POST') {
     if (needAuth()) return;
@@ -1083,6 +1084,7 @@ async function api(req, res, url) {
     const rows = q(`SELECT c.id, c.title, c.is_group, c.disappearing_seconds, c.request_status, c.requester_id, m.archived, m.muted,
       (SELECT u.name FROM conversation_members m2 JOIN users u ON u.id=m2.user_id WHERE m2.conversation_id=c.id AND m2.user_id<>? LIMIT 1) other_name,
       (SELECT m2.user_id FROM conversation_members m2 WHERE m2.conversation_id=c.id AND m2.user_id<>? LIMIT 1) other_id,
+      (SELECT COALESCE(pr.avatar_url,'') FROM conversation_members m2 LEFT JOIN profiles pr ON pr.user_id=m2.user_id WHERE m2.conversation_id=c.id AND m2.user_id<>? LIMIT 1) other_avatar,
       (SELECT CASE WHEN unsent=1 THEN 'বার্তা ফেরত নেওয়া হয়েছে' ELSE body END FROM messages WHERE conversation_id=c.id ORDER BY id DESC LIMIT 1) last_body,
       (SELECT u.last_active_at FROM conversation_members m2 JOIN users u ON u.id=m2.user_id WHERE m2.conversation_id=c.id AND m2.user_id<>? LIMIT 1) other_last_active,
       (SELECT COUNT(*) FROM conversation_members m2 WHERE m2.conversation_id=c.id) member_count,
@@ -1090,7 +1092,7 @@ async function api(req, res, url) {
       (SELECT COUNT(*) FROM messages WHERE conversation_id=c.id AND sender_id<>? AND (m.last_read_at='' OR m.last_read_at IS NULL OR created_at>m.last_read_at)) unread_count
       FROM conversations c JOIN conversation_members m ON m.conversation_id=c.id AND m.user_id=?
       WHERE NOT (c.request_status IN ('pending','declined') AND c.requester_id<>?)
-      ORDER BY last_at DESC`, me.id, me.id, me.id, me.id, me.id, me.id);
+      ORDER BY last_at DESC`, me.id, me.id, me.id, me.id, me.id, me.id, me.id);
     return send(res, 200, { conversations: rows, unread_total: rows.reduce((x, r) => x + (r.unread_count || 0), 0) });
   }
   if (seg[0] === 'conversations' && method === 'POST' && !seg[1]) {
@@ -1294,7 +1296,7 @@ async function api(req, res, url) {
     const emptySearch = { users: [], posts: [], groups: [], pages: [], products: [],
       services: [], tools: [], books: [], external_news: [], web_results: [], youtube_videos: [], fb_embed: null };
     if (!term) return send(res, 200, emptySearch);
-    if (me) run('INSERT INTO search_history(user_id,term) VALUES(?,?)', me.id, term);
+    if (me) { run('DELETE FROM search_history WHERE user_id=? AND term=?', me.id, term); run('INSERT INTO search_history(user_id,term) VALUES(?,?)', me.id, term); }
     const like = `%${term}%`;
     const out = { ...emptySearch, fb_embed: fbEmbed(term) };
     // 261 সেবা + 14 টুল + 65 বই — local, instant, with direct official links.
@@ -1305,18 +1307,18 @@ async function api(req, res, url) {
       out.books = searchBooks(term);
     }
     if (type === 'all' || type === 'users')
-      out.users = q("SELECT * FROM users WHERE status='active' AND name LIKE ? LIMIT 30", like).map(publicUser);
+      out.users = q("SELECT u.* FROM users u LEFT JOIN profiles pr ON pr.user_id=u.id WHERE u.status='active' AND (u.name LIKE ? OR pr.username LIKE ? OR u.email LIKE ?) LIMIT 30", like, like, like).map(publicUser);
     if (type === 'all' || type === 'groups')
       out.groups = q('SELECT * FROM groups_tbl WHERE name LIKE ? OR description LIKE ? LIMIT 30', like, like);
     if (type === 'all' || type === 'pages')
-      out.pages = q('SELECT * FROM pages WHERE name LIKE ? OR description LIKE ? LIMIT 30', like, like);
+      out.pages = q('SELECT * FROM pages WHERE name LIKE ? OR description LIKE ? OR category LIKE ? LIMIT 30', like, like, like);
     if (type === 'all' || type === 'products')
       out.products = q("SELECT p.*, u.name seller_name FROM products p JOIN users u ON u.id=p.seller_id WHERE p.status='active' AND (p.title LIKE ? OR p.description LIKE ?) LIMIT 30", like, like);
     const postTypes = ['text', 'photo', 'video', 'reel', 'news'];
     if (type === 'all' || type === 'posts' || postTypes.includes(type)) {
       const rows = postTypes.includes(type)
-        ? q("SELECT * FROM posts WHERE status='active' AND publish_state='published' AND type=? AND (body LIKE ? OR title LIKE ? OR headline LIKE ? OR hashtags LIKE ?) ORDER BY id DESC LIMIT 50", type, like, like, like, like)
-        : q("SELECT * FROM posts WHERE status='active' AND publish_state='published' AND (body LIKE ? OR title LIKE ? OR headline LIKE ? OR hashtags LIKE ?) ORDER BY id DESC LIMIT 50", like, like, like, like);
+        ? q("SELECT posts.* FROM posts JOIN users u ON u.id=posts.author_id WHERE posts.status='active' AND posts.publish_state='published' AND posts.type=? AND (posts.body LIKE ? OR posts.title LIKE ? OR posts.headline LIKE ? OR posts.hashtags LIKE ? OR posts.description LIKE ? OR u.name LIKE ?) ORDER BY posts.id DESC LIMIT 50", type, like, like, like, like, like, like)
+        : q("SELECT posts.* FROM posts JOIN users u ON u.id=posts.author_id WHERE posts.status='active' AND posts.publish_state='published' AND (posts.body LIKE ? OR posts.title LIKE ? OR posts.headline LIKE ? OR posts.hashtags LIKE ? OR posts.description LIKE ? OR u.name LIKE ?) ORDER BY posts.id DESC LIMIT 50", like, like, like, like, like, like);
       out.posts = rows.filter((p) => canSeePost(p, me)).map((p) => decoratePost(p, me?.id));
     }
     // External results only in all/news/video search, after local results;

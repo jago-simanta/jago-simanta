@@ -11,10 +11,12 @@ import { currentLang, t } from './i18n';
 export const toast = (msg: string) => window.dispatchEvent(new CustomEvent('js-toast', { detail: msg }));
 export const errMsg = (e: any) => toast(e?.message || 'সমস্যা হয়েছে');
 
-export function Avatar({ user, size }: { user?: User | null; size?: number }) {
-  const s = size || 42;
-  if (user?.avatar_url) return <img className="avatar" loading="lazy" style={{ width: s, height: s }} src={user.avatar_url} alt="" />;
-  return <span className="avatar" style={{ width: s, height: s }}>{(user?.name || '?').slice(0, 1)}</span>;
+export function Avatar({ user, size }: { user?: any; size?: number }) {
+  const s = size || 40;
+  const url = user?.avatar_url || user?.author_avatar || user?.other_avatar || '';
+  const name = user?.name || user?.author_name || user?.other_name || '?';
+  if (url) return <img className="avatar" loading="lazy" style={{ width: s, height: s }} src={url} alt={name} />;
+  return <span className="avatar" style={{ width: s, height: s }}>{name.slice(0, 1)}</span>;
 }
 export const Empty = ({ text }: { text: string }) => <div className="card empty">{text}</div>;
 
@@ -126,9 +128,9 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
         {me ? <><Avatar user={me} size={40} /><div><b>{me.name}</b>
           <div className="fbshare-aud">
             <select aria-label="কারা দেখতে পাবেন" value={audience} onChange={(e) => setAudience(e.target.value)}>
-              <option value="public">🌍 সবার জন্য (Public)</option>
-              <option value="friends">👥 বন্ধুদের জন্য (Friends)</option>
-              <option value="private">🔒 শুধু আমি (Only me)</option>
+              <option value="public">🌍 সবার জন্য</option>
+              <option value="friends">👥 বন্ধুদের জন্য</option>
+              <option value="private">🔒 শুধু আমি</option>
             </select></div></div></>
         : <div><b>শেয়ার করুন</b><div className="muted">নিজের ফিডে শেয়ার করতে লগইন করুন</div></div>}
       </div>
@@ -334,7 +336,7 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
           <span className="muted" style={{ wordBreak: 'break-all' }}>🔗 {(p as any).link_url}</span></span></a>}
       {p.shared_post && p.body !== p.shared_post.body && (
         <div className="fb-shared-quote">
-          <b>{p.shared_post.author_name || 'জাগো সীমান্ত'}</b>
+          <span className="row"><Avatar user={(p.shared_post as any).author || { name: p.shared_post.author_name, avatar_url: (p.shared_post as any).author_avatar }} size={32} /><b>{p.shared_post.author_name || 'জাগো সীমান্ত'}</b></span>
           {(p.shared_post.headline || p.shared_post.title) &&
             <div><b>{p.shared_post.headline || p.shared_post.title}</b></div>}
           {p.shared_post.body && <div style={{ whiteSpace: 'pre-wrap' }}>{p.shared_post.body}</div>}
@@ -483,9 +485,9 @@ export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'vi
   };
   const audience = (
     <select value={f.audience} onChange={(e) => set('audience', e.target.value)}>
-      <option value="public">🌍 সবার জন্য (Public)</option>
-      <option value="friends">👥 বন্ধুদের জন্য (Friends)</option>
-      <option value="private">🔒 শুধু আমি (Only me)</option>
+      <option value="public">🌍 সবার জন্য</option>
+      <option value="friends">👥 বন্ধুদের জন্য</option>
+      <option value="private">🔒 শুধু আমি</option>
     </select>
   );
   const fileInput = (accept: string, label: string) => (
@@ -512,9 +514,9 @@ export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'vi
         <h3>{kind === 'reel' ? '🎬 রিল আপলোড' : '📺 ভিডিও আপলোড'}</h3>
         {fileInput('video/*', '🎥 ভিডিও বেছে নিন *')}
         {preview && <video className="post-media" src={preview} controls playsInline style={{ marginTop: 8 }} />}
-        <input placeholder="Title (শিরোনাম)" value={f.title || ''} onChange={(e) => set('title', e.target.value)} />
-        <textarea placeholder="Description (বিবরণ)" value={f.description || ''} onChange={(e) => set('description', e.target.value)} />
-        <input placeholder="Hashtag (#jagosimanto #news)" value={f.hashtags || ''} onChange={(e) => set('hashtags', e.target.value)} />
+        <input placeholder="শিরোনাম" value={f.title || ''} onChange={(e) => set('title', e.target.value)} />
+        <textarea placeholder="বিবরণ" value={f.description || ''} onChange={(e) => set('description', e.target.value)} />
+        <input placeholder="হ্যাশট্যাগ (#jagosimanto #খবর)" value={f.hashtags || ''} onChange={(e) => set('hashtags', e.target.value)} />
       </>}
       {kind === 'photo' && <>
         <h3>🖼 ছবি আপলোড</h3>

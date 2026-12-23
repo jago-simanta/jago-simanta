@@ -366,17 +366,17 @@ function TextScreen({ caption, setCaption, title, setTitle, hashtags, setHashtag
       <div className="fbcomp-head">
         <span className="fbcomp-headsp" />
         <b>লেখা যোগ করুন</b>
-        <button className="fbcomp-done" onClick={done}>Done</button>
+        <button className="fbcomp-done" onClick={done}>সম্পন্ন</button>
       </div>
       <div className="fbcomp-body">
-        {showTitle && <input className="fbcomp-titleinput" placeholder="Title (শিরোনাম)"
+        {showTitle && <input className="fbcomp-titleinput" placeholder="শিরোনাম"
           value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />}
         <textarea className="fbcomp-textarea"
           placeholder={showTitle ? 'Description (বর্ণনা) লিখুন…' : 'আপনার মন মতো লিখুন… হ্যাশট্যাগও দিন (#jagosimanto)'}
           value={caption} onChange={(e) => setCaption(e.target.value)} autoFocus={!showTitle} />
-        {showTitle && <input className="fbcomp-titleinput" placeholder="Hashtag (#jagosimanto #খবর)"
+        {showTitle && <input className="fbcomp-titleinput" placeholder="হ্যাশট্যাগ (#jagosimanto #খবর)"
           value={hashtags} onChange={(e) => setHashtags(e.target.value)} aria-label="হ্যাশট্যাগ" />}
-        <p className="muted">লেখা শেষ হলে উপরে <b>Done</b> চাপুন — আগের পর্দায় ফিরে যাবেন, তারপর Next দিয়ে যাচাই করে পোস্ট করুন।</p>
+        <p className="muted">লেখা শেষ হলে উপরে <b>সম্পন্ন</b> চাপুন — আগের পর্দায় ফিরে যাবেন, তারপর Next দিয়ে যাচাই করে পোস্ট করুন।</p>
       </div>
     </div>
   );
@@ -500,7 +500,7 @@ function PanelScreen(props: any) {
       <div className="fbcomp-head">
         <button className="fbcomp-x" aria-label="ফিরে যান" onClick={close}>‹</button>
         <b>{titles[panel]}</b>
-        <button className="fbcomp-done" onClick={close}>Done</button>
+        <button className="fbcomp-done" onClick={close}>সম্পন্ন</button>
       </div>
       <div className="fbcomp-body">
         {panel === 'feeling' && <FeelingPanel {...props} close={close} />}
