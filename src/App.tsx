@@ -251,7 +251,7 @@ export default function App() {
             <button className={view === 'sebaghar' ? 'active' : ''} onClick={() => go('sebaghar')}><span>🛎</span> সেবা ঘর</button>
             {menu.map(([v, ic, color, label]) => (
               <button key={v} className={view === v ? 'active' : ''} onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
-                <span className="menu-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={22} /></span> {label}
+                <span className="menu-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={24} filled /></span> {label}
               </button>
             ))}
             <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">👍 জাগো সীমান্ত ফেসবুক ফলো করুন</a>
@@ -386,10 +386,10 @@ export default function App() {
             <div className="card"><h3>{t(lang, 'shortcuts')}</h3>
               <div className="menugrid">{menu.map(([v, ic, color, label]) => (
                 <button key={v} className="menucard" onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
-                  <span className="menucard-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={30} filled /></span>
+                  <span className="menucard-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={32} filled /></span>
                   <span className="menucard-label">{label}</span></button>))}
                 <a className="menucard" href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">
-                  <span className="menucard-ic" style={{ color: '#0d2a54', background: '#c9a22726' }}><Icon name="like" size={30} /></span>
+                  <span className="menucard-ic" style={{ color: '#1877f2', background: '#1877f21f' }}><Icon name="like" size={32} filled /></span>
                   <span className="menucard-label">ফেসবুক ফলো করুন</span></a>
               </div></div>
             <div className="card fb-settings-list">

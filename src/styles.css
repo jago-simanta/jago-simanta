@@ -1378,3 +1378,35 @@ input[type=range]{accent-color:var(--navy2)}
 .centernav .badge{position:absolute;top:-7px;right:-11px;min-width:19px;height:19px;
   line-height:19px;padding:0 4px;border-radius:10px;font-size:11px;font-weight:700;
   background:#e41e3f;color:#fff;text-align:center}
+
+/* ===== Facebook-size bold icons + brand share row 2026-12-24 =====
+   Owner: icons looked small / different design. Tab+header glyphs 28px,
+   actions 23px, menu shortcut glyphs 37px solid coloured in 56px circles
+   (Facebook shortcut weight), stroke 2.5 (icons.tsx). Our UI stays
+   navy/gold; share-target brand icons keep their own colours. */
+@media(max-width:680px){.fb-tabbar .svgicon{width:28px;height:28px}}
+.centernav .iconbtn .svgicon{width:28px;height:28px}
+.topicon{width:42px;height:42px}
+@media(max-width:680px){.topicon{width:40px;height:40px}}
+.fb-roundbtn{width:42px;height:42px}
+.iconbtn{width:42px;height:42px}
+.fb-actions>button .svgicon,.fb-like-wrap>button .svgicon{width:24px;height:24px}
+.fb-actions>button,.fb-like-wrap>button{font-size:15px;font-weight:600;gap:7px}
+.menucard-ic{width:56px;height:56px}
+.menugrid .menucard{min-height:108px;gap:11px;font-size:15.5px}
+.menu-ic{width:42px;height:42px}
+.toolcard-icon{font-size:42px}
+.create-menu-ic{width:48px;height:48px;font-size:25px}
+.fb-composer-act-ic{font-size:25px}
+.fb-composer-act{font-size:15px;min-height:44px}
+.fbcomp-chip{font-size:15px}
+.fb-setic{font-size:24px}
+/* share sheet: big recognizable brand icons + name, one scrollable row */
+.fbshare-row{gap:2px;padding:14px 0 6px;scrollbar-width:none}
+.fbshare-row::-webkit-scrollbar{display:none}
+.fbshare-opt{flex:0 0 72px;gap:7px;padding:4px 0}
+.fbshare-ic{width:58px;height:58px;background:none;font-size:0}
+.brandicon{flex:0 0 auto;display:block}
+.fbshare-label{font-size:12.5px;font-weight:600;line-height:1.25;text-align:center;
+  max-width:72px;overflow-wrap:anywhere}
+.fbshare-group{display:flex;align-items:center;gap:10px}

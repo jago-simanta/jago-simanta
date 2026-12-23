@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { api, uploadFile, REACTIONS, Post, User } from './api';
 import { PollBlock, PostExtras, CommentsBlock } from './phase3';
 import { VideoPlayer, ChannelSubscribe, FavoriteButton, EmojiPicker, parseJson } from './phase4';
-import { Icon } from './icons';
+import { Icon, BrandIcon } from './icons';
 import { openSheet } from './nav';
 import { ConfirmSheet } from './fbsheets';
 import { currentLang, t } from './i18n';
@@ -155,9 +155,12 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
       catch { toast('কপি করা যায়নি'); }
     }
   };
-  const opt = (icon: string, label: string, fn: () => void, bg: string) => (
-    <button key={label} className="fbshare-opt" onClick={fn}>
-      <span className="fbshare-ic" style={{ background: bg }}>{icon}</span><span>{label}</span>
+  // Real recognizable brand icons with names in a row, like Facebook's
+  // share sheet (WhatsApp green, Facebook blue f, Messenger, Telegram…).
+  const opt = (brand: string, label: string, fn: () => void) => (
+    <button key={label} className="fbshare-opt" onClick={fn} aria-label={label}>
+      <span className="fbshare-ic"><BrandIcon name={brand} size={58} /></span>
+      <span className="fbshare-label">{label}</span>
     </button>
   );
   return (
@@ -186,16 +189,18 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
       <button className="fbshare-now" disabled={busy} onClick={() => shareNow()}>
         {busy ? 'অপেক্ষা করুন…' : 'এখনই শেয়ার করুন'}</button>
       <div className="fbshare-row">
-        {opt('➕', 'নিজের স্টোরি', toStory, 'var(--btn)')}
-        {opt('💬', 'Messenger', () => ext('fb-messenger://share?link=' + encodeURIComponent(link)), '#f7efdb')}
-        {opt('🟢', 'WhatsApp', () => ext('https://wa.me/?text=' + encodeURIComponent(text)), '#dcf8e3')}
-        {opt('⭕', 'WhatsApp Status', whatsStatus, '#dcf8e3')}
-        {opt('👨‍👩‍👧', 'গ্রুপ', openGroups, 'var(--btn)')}
-        {opt('🔗', 'লিংক কপি করুন', async () => {
+        {opt('whatsapp', 'WhatsApp', () => ext('https://wa.me/?text=' + encodeURIComponent(text)))}
+        {opt('facebook', 'Facebook', () => ext('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)))}
+        {opt('messenger', 'Messenger', () => ext('fb-messenger://share?link=' + encodeURIComponent(link)))}
+        {opt('telegram', 'Telegram', () => ext('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text)))}
+        {opt('x', 'X', () => ext('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(link)))}
+        {opt('copy', 'লিংক কপি করুন', async () => {
           try { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে ✅'); }
           catch { toast('কপি করা যায়নি'); }
-        }, 'var(--btn)')}
-        {opt('📘', 'Facebook', () => ext('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)), '#f7efdb')}
+        })}
+        {opt('story', 'নিজের স্টোরি', toStory)}
+        {opt('group', 'গ্রুপ', openGroups)}
+        {opt('status', 'WhatsApp Status', whatsStatus)}
       </div>
       {groups !== null && <div className="fbshare-groups">
         <b>কোন গ্রুপে শেয়ার করবেন?</b>
@@ -204,7 +209,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
               <button className="btn small" onClick={() => { onClose(); go('groups'); }}>গ্রুপ দেখুন</button></>
           : groups.map((g) => (
             <button key={g.id} className="fbshare-group" disabled={busy} onClick={() => shareNow(g.id)}>
-              👨‍👩‍👧 {g.name}</button>))}
+              <BrandIcon name="group" size={30} /> {g.name}</button>))}
       </div>}
     </FbSheet>
   );

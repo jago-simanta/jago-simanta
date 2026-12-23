@@ -3141,6 +3141,25 @@ try {
   check('story label not clipped', cssSrc.includes('.fb-story-create-label{flex:1'));
   check('duplicate header bell removed (centre nav keeps one)',
     !appSrc.includes('topicon desktop-only'));
+  // Icon weight + brand share row 2026-12-24 (owner: icons looked small)
+  const iconsSrc = fs.readFileSync(new URL('../src/icons.tsx', import.meta.url), 'utf8');
+  check('icons bold 2.5 stroke, render larger (24->28)',
+    iconsSrc.includes('strokeWidth="2.5"') && iconsSrc.includes('size * 1.17'));
+  check('filled solid variants for menu icons',
+    ['clock:', 'bookmark:', 'video:', 'store:', 'calendar:', 'flag:', 'megaphone:', 'game:', 'shield:']
+      .every((k) => iconsSrc.split('const F')[1].includes(k)));
+  check('share sheet brand icons WhatsApp/Facebook/Messenger/Telegram/X',
+    compSrc.includes("opt('whatsapp', 'WhatsApp'") && compSrc.includes("opt('facebook', 'Facebook'")
+    && compSrc.includes("opt('messenger', 'Messenger'") && compSrc.includes("opt('telegram', 'Telegram'")
+    && compSrc.includes("opt('x', 'X'") && compSrc.includes("opt('copy', 'লিংক কপি করুন'")
+    && compSrc.includes("opt('story', 'নিজের স্টোরি'") && compSrc.includes("opt('group', 'গ্রুপ'"));
+  check('brand icon colours recognizable (WA green, FB blue)',
+    iconsSrc.includes('#25d366') && iconsSrc.includes('#1877f2') && iconsSrc.includes('#229ed9'));
+  check('share targets working URLs (wa.me, sharer, t.me, intent)',
+    compSrc.includes('https://wa.me/?text=') && compSrc.includes('facebook.com/sharer/sharer.php')
+    && compSrc.includes('https://t.me/share/url') && compSrc.includes('twitter.com/intent/tweet'));
+  check('tab/menu icon sizes Facebook weight in CSS',
+    cssSrc.includes('.fb-tabbar .svgicon{width:28px') && cssSrc.includes('.menucard-ic{width:56px'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

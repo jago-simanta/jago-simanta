@@ -11,8 +11,8 @@ const P: Record<string, React.ReactNode> = {
   bell: <><path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></>,
   photo: <><rect x="4" y="5" width="16" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M4.5 17.5l4.5-4 3.5 3 3-2.6 4 3.6" /></>,
   like: <><path d="M7 21v-9H4.5v9z" /><path d="M7 12.5l3.8-7.6c1.7 0 2.7 1.1 2.5 2.8L12.7 10H19a1.8 1.8 0 0 1 1.8 2.2l-1.2 6.3A2 2 0 0 1 17.6 20H7" /></>,
-  comment: <path d="M20 4.5H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3.5V20l4-3.5H20a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1z" />,
-  share: <><circle cx="6" cy="12" r="2.6" /><circle cx="17.5" cy="5.5" r="2.6" /><circle cx="17.5" cy="18.5" r="2.6" /><path d="M8.4 10.8l6.7-4M8.4 13.2l6.7 4" /></>,
+  comment: <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" />,
+  share: <path d="M13.5 4.5L21 11l-7.5 6.5v-4.2c-5 0-8.3 1.7-10.5 5 .6-6.3 3.9-10.3 10.5-10.8z" />,
   globe: <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5S14.4 18.2 12 20.5C9.6 18.2 8.4 15.3 8.4 12S9.6 5.8 12 3.5z" /></>,
   dots: <><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none" /></>,
   close: <><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></>,
@@ -41,10 +41,47 @@ const F: Record<string, React.ReactNode> = {
   bell: <path d="M12 3a6 6 0 0 1 6 6v4.5l1.8 3.5H4.2L6 13.5V9a6 6 0 0 1 6-6zm-2.2 16.5a2.3 2.3 0 0 0 4.4 0z" />,
   friends: <><circle cx="9" cy="8.2" r="3.8" /><path d="M2.8 20.2c.5-3.8 3-5.7 6.2-5.7s5.7 1.9 6.2 5.7z" /><path d="M15.6 4.9a3.8 3.8 0 0 1 0 6.9c1.9.8 3.1 2.6 3.5 5.4h-2.6c-.4-3-1.5-4.8-3.4-5.6a5.2 5.2 0 0 0 2.5-6.7z" /></>,
   menu: <><rect x="3.5" y="6" width="17" height="2.8" rx="1.4" /><rect x="3.5" y="10.6" width="17" height="2.8" rx="1.4" /><rect x="3.5" y="15.2" width="17" height="2.8" rx="1.4" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5.2l3.6 2.1" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></>,
+  bookmark: <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.6L5 21V4.5a1 1 0 0 1 1-1z" />,
+  video: <><rect x="2.8" y="5.5" width="13.4" height="13" rx="3" /><path d="M16.2 10.3l5-3.3v10l-5-3.3z" /></>,
+  store: <><path d="M4.2 9.8L5.8 4h12.4l1.6 5.8a3.6 3.6 0 0 1-7 1.4 3.6 3.6 0 0 1-7.6 0 3.6 3.6 0 0 1-1-1.4z" /><path d="M5.5 14.2V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5.8a5.4 5.4 0 0 1-4.2.6 5.4 5.4 0 0 1-4.6 0 5.4 5.4 0 0 1-4.2-.6z" /></>,
+  news: <><path d="M4 4.5h13v15H6a2 2 0 0 1-2-2z" /><path d="M17 9h2.5A1.5 1.5 0 0 1 21 10.5V18a2.5 2.5 0 0 1-2.5 2.5H17z" opacity=".65" /><path d="M7 8.5h7M7 12h7M7 15.5h4.5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" /></>,
+  calendar: <><rect x="3.5" y="5" width="17" height="16" rx="3" /><path d="M3.5 10h17" fill="none" stroke="#fff" strokeWidth="2.2" /><rect x="7" y="2.8" width="2.6" height="4.4" rx="1.3" /><rect x="14.4" y="2.8" width="2.6" height="4.4" rx="1.3" /></>,
+  flag: <><rect x="4.6" y="3" width="2.6" height="18" rx="1.3" /><path d="M7.2 4.2c4.2-2.1 7.3 2 12.6 0v8.6c-5.3 2-8.4-2.1-12.6 0z" /></>,
+  search: <path d="M10.8 3a7.8 7.8 0 1 0 4.7 13.9l4.6 4.6a1.8 1.8 0 0 0 2.5-2.5l-4.6-4.6A7.8 7.8 0 0 0 10.8 3zm0 3a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6z" />,
+  megaphone: <path d="M3.5 10v4.2a1 1 0 0 0 1 1h1.7l1.4 5.3a1.4 1.4 0 0 0 2.7-.7l-1-4.4L19.8 20V4L6.2 8.8H4.5a1 1 0 0 0-1 1.2z" />,
+  game: <><rect x="2.5" y="7" width="19" height="10.5" rx="5.2" /><path d="M8 10.2v4M6 12.2h4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" /><circle cx="15.6" cy="10.9" r="1.25" fill="#fff" /><circle cx="18.1" cy="13.4" r="1.25" fill="#fff" /></>,
+  shield: <path d="M12 2.8l7.6 2.7v5.7c0 5-3.2 8.3-7.6 10-4.4-1.7-7.6-5-7.6-10V5.5z" />,
+  like: <path d="M2.8 21V10.6a1 1 0 0 1 1-1h3.4V21zm6-10.6l3.9-7.5c1.9-.2 3.1 1.1 2.9 3L14.9 9h5.2a2 2 0 0 1 2 2.4l-1.3 6.8A2.2 2.2 0 0 1 18.6 20H8.8z" />,
+  comment: <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" />,
+  share: <path d="M13.5 4.5L21 11l-7.5 6.5v-4.2c-5 0-8.3 1.7-10.5 5 .6-6.3 3.9-10.3 10.5-10.8z" />,
+  photo: <><rect x="3" y="4.5" width="18" height="15" rx="3" /><circle cx="8.8" cy="9.6" r="1.9" fill="#fff" /><path d="M3 17.8l5.2-4.6 3.8 3.2 3.2-2.8L21 18.4V16.5a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3z" fill="#fff" opacity=".9" /></>,
 };
 export function Icon({ name, size = 24, filled }: { name: string; size?: number; filled?: boolean }) {
-  if (filled && F[name]) return <svg className="svgicon" width={size} height={size} viewBox="0 0 24 24"
+  // Facebook mobile visual weight: glyphs render larger than the nominal
+  // size (24 -> 28 tab/header, 20 -> 23 actions, 30 -> 35 menu cards)
+  // with a bold 2.5 stroke; active/selected icons are solid filled.
+  const px = Math.round(size * 1.17);
+  if (filled && F[name]) return <svg className="svgicon" width={px} height={px} viewBox="0 0 24 24"
     fill="currentColor" stroke="none" aria-hidden="true">{F[name]}</svg>;
-  return <svg className="svgicon" width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[name]}</svg>;
+  return <svg className="svgicon" width={px} height={px} viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[name]}</svg>;
+}
+
+/* Recognizable share-target brand marks (simplified original drawings in
+   each service's own colour, so people instantly know where it goes —
+   exactly how Facebook's share sheet shows WhatsApp/Facebook/etc.). */
+export function BrandIcon({ name, size = 56 }: { name: string; size?: number }) {
+  const inner: Record<string, React.ReactNode> = {
+    whatsapp: <><circle cx="24" cy="24" r="24" fill="#25d366" /><path d="M24 10.5a13.2 13.2 0 0 0-11.3 19.9L10.5 38l7.8-2.1A13.2 13.2 0 1 0 24 10.5z" fill="#fff" /><path d="M19.2 17.6c.4-.9 1-1 1.5-1h1.2c.4 0 .9.1 1.2 1l.7 1.9c.2.4.1.9-.2 1.3l-.8 1c1 2 2.6 3.6 4.7 4.6l1-.8c.4-.3.9-.4 1.3-.2l1.9.7c.9.3 1 .8 1 1.2v1.2c0 .5-.1 1.1-1 1.5-5.9 2.7-14.6-4.9-12.5-12.4z" fill="#25d366" /></>,
+    facebook: <><circle cx="24" cy="24" r="24" fill="#1877f2" /><path d="M32.5 40h-6.8V26.5h-4.6v-5.6h4.6v-4.1c0-4.6 2.8-7.1 7-7.1h4v5.7h-2.9c-1.5 0-1.9.7-1.9 2v3.5h5l-.7 5.6h-4.3z" fill="#fff" transform="translate(-1.5 1)" /></>,
+    messenger: <><defs><linearGradient id="msggrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#0099ff" /><stop offset=".55" stopColor="#a033ff" /><stop offset="1" stopColor="#ff5280" /></linearGradient></defs><circle cx="24" cy="24" r="24" fill="url(#msggrad)" /><path d="M24 9.5c8.3 0 14.5 5.7 14.5 13.4S32.3 36.3 24 36.3c-1.7 0-3.4-.3-4.9-.8L13.5 38l1.5-5.2C11.9 30.4 9.5 26.9 9.5 22.9 9.5 15.2 15.7 9.5 24 9.5z" fill="#fff" /><path d="M15.8 28.6l6.4-6.9 5 4.8 8-8.7-6.4 6.9-5-4.8z" fill="url(#msggrad)" /></>,
+    telegram: <><circle cx="24" cy="24" r="24" fill="#229ed9" /><path d="M38.5 12.5L9.8 23.6c-.9.4-.9 1.7.1 2l7.3 2.3 2.8 8.7c.3.8 1.3 1 2 .4l4.2-4 7.6 5.6c.8.6 2 .2 2.2-.8l4-23.4c.2-1.1-.8-2-1.5-1.9zM20 27l15.4-9.7c.3-.2.6.3.3.5L22.6 29.6l-.5 5.2z" fill="#fff" /></>,
+    x: <><circle cx="24" cy="24" r="24" fill="#000" /><path d="M17 13h4.6l4.9 6.8L32.4 13h3l-7.6 9 8 11h-4.6l-5.4-7.5L19.4 33h-3l8.1-9.6z" fill="#fff" transform="translate(-1.7 1.5)" /></>,
+    copy: <><circle cx="24" cy="24" r="24" fill="#e4e6eb" /><path d="M20.5 27.5l7-7M24.8 17.2l2.6-2.6a6.4 6.4 0 0 1 9 9l-2.6 2.6M23.2 30.8l-2.6 2.6a6.4 6.4 0 0 1-9-9l2.6-2.6" fill="none" stroke="#050505" strokeWidth="3.4" strokeLinecap="round" /></>,
+    story: <><circle cx="24" cy="24" r="21.5" fill="none" stroke="#c9a227" strokeWidth="4" /><circle cx="24" cy="24" r="15" fill="#0d2a54" /><path d="M24 17v14M17 24h14" stroke="#fff" strokeWidth="4.4" strokeLinecap="round" /></>,
+    group: <><circle cx="24" cy="24" r="24" fill="#0d2a54" /><circle cx="19" cy="19" r="5.4" fill="#fff" /><path d="M9.5 36c.9-5.4 4.6-8.2 9.5-8.2s8.6 2.8 9.5 8.2z" fill="#fff" /><circle cx="31.5" cy="20.5" r="4.4" fill="#e6c65c" /><path d="M30 28.4c4.3.5 7.3 3.1 8.1 7.6h-5.4c-.6-3.4-2-5.9-4.4-7.3z" fill="#e6c65c" /></>,
+    status: <><circle cx="24" cy="24" r="21.5" fill="none" stroke="#25d366" strokeWidth="4.5" strokeDasharray="9 6" /><circle cx="24" cy="24" r="13" fill="#25d366" /><path d="M24 17.5a6.5 6.5 0 0 0-5.6 9.8l-1.1 3.7 3.9-1A6.5 6.5 0 1 0 24 17.5z" fill="#fff" /></>,
+  };
+  return <svg className="brandicon" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">{inner[name]}</svg>;
 }
