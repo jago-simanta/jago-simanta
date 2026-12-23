@@ -54,6 +54,12 @@ function migrate(db) {
   add('groups_tbl', 'cover_url', "TEXT DEFAULT ''");
   add('pages', 'username', "TEXT DEFAULT ''");
   add('pages', 'cover_url', "TEXT DEFAULT ''");
+  // Professional mode + creator dashboard (idempotent). page_followers
+  // created_at stays NULL for pre-existing follows so net-follower
+  // insights never invent a join date.
+  add('profiles', 'pro_mode', 'INTEGER NOT NULL DEFAULT 0');
+  add('profiles', 'pro_mode_since', "TEXT DEFAULT ''");
+  add('page_followers', 'created_at', 'TEXT');
   // Facebook-notes alignment: custom/exclude audience, event cover/privacy
   add('posts', 'audience_include', "TEXT DEFAULT '[]'");
   add('posts', 'audience_exclude', "TEXT DEFAULT '[]'");

@@ -3,6 +3,7 @@ import { api, setToken, getToken, uploadFile, User, Post } from './api';
 import { PostCard, Composer, Avatar, Empty, toast, errMsg } from './components';
 import { FbComposer } from './fbcomposer';
 import { PrivacySheet, ConfirmSheet, UploadProgressCard } from './fbsheets';
+import { ProModeBenefits, ProDashboard } from './prodash';
 import { AccountPanel, StoriesExtra, WatchExtra, MessengerExtra, MessageActions, FriendsExtra, GroupExtra, PageExtra,
   MarketExtra, ProductActions, EventExtra, GamesExtra, CreatorExtra, AdsExtra, FeedAds, BusinessExtra,
   SearchExtra, SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES } from './phase3';
@@ -234,7 +235,8 @@ export default function App() {
           {view === 'market' && <Market me={me} go={go} />}
           {view === 'events' && <Events me={me} />}
           {view === 'games' && <Games me={me} />}
-          {view === 'creator' && me && <Creator />}
+          {view === 'creator' && me && <Creator go={go} />}
+          {view === 'prodash' && me && <ProDashboard me={me} go={go} pageId={viewId} />}
           {view === 'ads' && me && <Ads />}
           {view === 'business' && me && <Business go={go} />}
           {view === 'saved' && me && <PostList me={me} go={go} path="/saved" title="🔖 সেভ করা পোস্ট" empty="কিছু সেভ করা নেই।" />}
@@ -657,6 +659,7 @@ function Profile({ me, userId, go, setMe }: any) {
   const [tab, setTab] = useState('posts');
   const [filter, setFilter] = useState('all');
   const [moreOpen, setMoreOpen] = useState(false);
+  const [proOpen, setProOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [f, setF] = useState<any>({});
   const load = () => api('/users/' + userId).then((r) => { setData(r); setF(r.user); }).catch(errMsg);
@@ -721,6 +724,17 @@ function Profile({ me, userId, go, setMe }: any) {
         </div>
         {moreOpen && <div className="fb-post-menu" style={{ margin: '10px 0 0' }}>
           {own && <>
+            {!u.pro_mode
+              ? <button onClick={() => { setMoreOpen(false); setProOpen(true); }}>⭐ প্রফেশনাল মোড চালু করুন (Turn on pro mode)</button>
+              : <>
+                  <button onClick={() => go('prodash')}>📊 প্রফেশনাল ড্যাশবোর্ড</button>
+                  <button onClick={async () => {
+                    try {
+                      const r = await api('/pro-mode', 'POST', { on: false });
+                      toast(r.note); setMoreOpen(false); setMe({ ...me, pro_mode: false }); load();
+                    } catch (e) { errMsg(e); }
+                  }}>⭐ প্রফেশনাল মোড বন্ধ করুন</button>
+                </>}
             <button onClick={() => go('settings')}>⚙️ সেটিংস ও প্রাইভেসি</button>
             <button onClick={() => go('saved')}>🔖 সেভ করা পোস্ট</button>
             <button onClick={() => go('memories')}>🕰 স্মৃতি</button>
@@ -756,6 +770,18 @@ function Profile({ me, userId, go, setMe }: any) {
         <button className="btn" onClick={save}>সেভ করুন</button>
       </div>}
     </div>
+    {proOpen && own && <ProModeBenefits me={me} go={go} onClose={() => setProOpen(false)}
+      onChanged={() => { setMe({ ...me, pro_mode: true }); load(); }} />}
+    {own && u.pro_mode && <button className="card" onClick={() => go('prodash')} style={{
+      display: 'flex', alignItems: 'center', gap: 13, width: '100%', textAlign: 'left',
+      cursor: 'pointer', color: 'var(--text)', fontSize: 16,
+    }}>
+      <span style={{ width: 44, height: 44, borderRadius: '50%', background: '#1877f2', color: '#fff',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, flex: 'none' }}>📊</span>
+      <span style={{ flex: 1 }}><b style={{ display: 'block' }}>ক্রিয়েটর ড্যাশবোর্ড</b>
+        <span className="muted" style={{ fontSize: 13.5 }}>ইনসাইট, আর্নিং, কনটেন্ট, দর্শক, কমিউনিটি</span></span>
+      <span aria-hidden style={{ fontSize: 22, color: 'var(--muted)' }}>›</span>
+    </button>}
     <div className="card fb-profile-tabs-card">
       <div className="fb-profile-tabs" role="tablist" aria-label="প্রোফাইল">
         {([['posts', 'পোস্ট'], ['about', 'সম্পর্কে'], ['friends', 'বন্ধু'], ['photos', 'ছবি']] as const).map(([tb, label]) => (
@@ -1075,6 +1101,8 @@ function Pages({ me, go, pageId }: any) {
       <p>{detail.page.description}</p>
       <div className="muted">{detail.page.category} · {detail.page.follower_count} ফলোয়ার · মালিক: {detail.page.owner_name}</div>
       <button className="btn small green" style={{ marginTop: 8 }} onClick={() => follow(detail.page.id)}>{detail.page.following ? 'আনফলো' : 'ফলো করুন'}</button>
+      {detail.page.owner_id === me.id && <button className="btn small" style={{ marginTop: 8, marginLeft: 8 }}
+        onClick={() => go('prodash', detail.page.id)}>📊 প্রফেশনাল ড্যাশবোর্ড</button>}
       {detail.page.username && <div className="muted">@{detail.page.username}</div>}
     </div>
     <PageExtra page={detail.page} me={me} reload={() => open(detail.page.id)} />
@@ -1335,7 +1363,7 @@ function Games({ me }: any) {
     <GamesExtra me={me} /></div>;
 }
 
-function Creator() {
+function Creator({ go }: any) {
   const [data, setData] = useState<any>(null);
   const [f, setF] = useState({ payout_method: '', payout_details: '' });
   const [amount, setAmount] = useState('');
@@ -1345,6 +1373,8 @@ function Creator() {
   const apply = async () => { try { const r = await api('/creator/apply', 'POST', f); toast(r.note); load(); } catch (e) { errMsg(e); } };
   const payout = async () => { try { const r = await api('/creator/payout', 'POST', { amount: Number(amount) }); toast(r.note); load(); } catch (e) { errMsg(e); } };
   return <div><div className="card"><h2>⭐ ক্রিয়েটর ড্যাশবোর্ড</h2>
+    <button className="fb-bigblue" style={{ borderRadius: 999, marginTop: 0 }}
+      onClick={() => go('prodash')}>📊 প্রফেশনাল ড্যাশবোর্ড (ইনসাইট ও আর্নিং)</button>
     <div className="grid2">
       <div>📝 পোস্ট: <b>{data.stats.posts}</b></div><div>🎥 ভিডিও/রিল: <b>{data.stats.videos}</b></div>
       <div>👁 মোট দেখা (views): <b>{data.stats.views}</b></div><div>❤️ রিঅ্যাকশন: <b>{data.stats.reactions}</b></div>

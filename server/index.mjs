@@ -17,6 +17,7 @@ import { handlePhase8 } from './phase8.mjs';
 import { handlePhase9 } from './phase9.mjs';
 import { handlePhase10, buildRssXml, buildSitemapXml, buildRobotsTxt } from './phase10.mjs';
 import { handlePhase11 } from './phase11.mjs';
+import { handleProDash } from './prodash.mjs';
 import { createFbWorker, fbConfig, fbEmbed, externalNews, FB_PAGE_URL } from './facebook.mjs';
 import { createSocialWorker, PLATFORMS, platformConfig } from './social.mjs';
 import { searchServices, searchBooks, externalWeb, youtubeVideos } from './search.mjs';
@@ -74,6 +75,7 @@ function publicUser(u) {
     education: p.education || '', workplace: p.workplace || '', city: p.city || '', hometown: p.hometown || '',
     featured_post_id: p.featured_post_id || null, verified: !!u.verified, admin_role: u.admin_role || '',
     dob: p.dob || '', gender: p.gender || '', email_verified: !!u.email_verified,
+    pro_mode: !!p.pro_mode,
     strikes: u.strikes || 0, last_active_at: u.last_active_at || '',
     profile_url: p.username ? '/@' + p.username : '/users/' + u.id,
     followers: one('SELECT COUNT(*) c FROM followers WHERE following_id=?', u.id).c,
@@ -1008,7 +1010,7 @@ async function api(req, res, url) {
       run('DELETE FROM page_followers WHERE page_id=? AND user_id=?', p.id, me.id);
       return send(res, 200, { following: false });
     }
-    run('INSERT INTO page_followers(page_id,user_id) VALUES(?,?)', p.id, me.id);
+    run("INSERT INTO page_followers(page_id,user_id,created_at) VALUES(?,?,datetime('now'))", p.id, me.id);
     notify(p.owner_id, me.id, 'page_follow', `${me.name} আপনার পেজ ফলো করেছেন`, p.id);
     return send(res, 200, { following: true });
   }
@@ -3208,6 +3210,8 @@ async function api(req, res, url) {
   // fish market, karaoke/voice, meeting notes, mind maps, kanban, labels,
   // accessibility)
   if (await handlePhase11(phase5Ctx())) return;
+  // Professional mode + creator dashboard (profile & Pages)
+  if (await handleProDash(phase5Ctx())) return;
   return err(res, 404, 'API পাওয়া যায়নি');
 }
 

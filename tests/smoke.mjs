@@ -172,6 +172,38 @@ try {
   const payoutBad = await call('POST', '/creator/payout', B, { amount: 100 });
   check('payout above balance rejected', payoutBad.status === 400);
 
+  // professional mode + creator dashboard (profile & Pages)
+  const proOff = await call('GET', '/pro-mode', B);
+  check('pro mode starts off', proOff.data.pro_mode === false);
+  const proOn = await call('POST', '/pro-mode', B, { on: true });
+  check('pro mode turn on stored', proOn.status === 200 && proOn.data.pro_mode === true && !!proOn.data.pro_mode_since);
+  const mePro = await call('GET', '/me', B);
+  check('pro mode visible on profile', mePro.data.user.pro_mode === true);
+  await call('POST', '/follow', A, { user_id: bId });
+  const bPost = await call('POST', '/posts', B, { type: 'video', title: 'প্রো ভিডিও', body: 'পরীক্ষা', media_url: '/uploads/pro-test.mp4' });
+  await call('POST', `/posts/${bPost.data.post.id}/react`, A, { type: 'love' });
+  const dash = await call('GET', '/pro/dashboard?days=28', B);
+  check('pro dashboard identity + tools data', dash.status === 200 && dash.data.identity.pro_mode === true
+    && dash.data.identity.followers >= 1 && dash.data.content.total >= 1);
+  check('pro insights real metrics', dash.data.metrics.length === 4
+    && dash.data.metrics.find((m) => m.key === 'engagement').value >= 1
+    && dash.data.metrics.find((m) => m.key === 'net_followers').value >= 1
+    && dash.data.top_content.some((p) => p.id === bPost.data.post.id));
+  check('pro monetisation honest ৳0 + checklist progress', dash.data.monetisation.payout.balance === 0
+    && dash.data.monetisation.programmes.length === 3
+    && dash.data.monetisation.programmes.every((p) => p.status === 'not_eligible')
+    && dash.data.monetisation.checklist.find((c) => c.key === 'followers').current >= 1
+    && dash.data.monetisation.checklist.find((c) => c.key === 'payment_provider').locked === true);
+  const proPage = await call('POST', '/pages', B, { name: 'প্রো পরীক্ষা পেজ', category: 'সংবাদ' });
+  await call('POST', `/pages/${proPage.data.page.id}/follow`, A, {});
+  const pageDash = await call('GET', `/pro/dashboard?kind=page&page_id=${proPage.data.page.id}&days=7`, B);
+  check('page pro dashboard for owner', pageDash.status === 200 && pageDash.data.identity.kind === 'page'
+    && pageDash.data.audience.followers === 1 && pageDash.data.audience.new_followers === 1);
+  const pageDashDenied = await call('GET', `/pro/dashboard?kind=page&page_id=${proPage.data.page.id}`, A);
+  check('page dashboard denied for non-team', pageDashDenied.status === 403);
+  const proOffAgain = await call('POST', '/pro-mode', B, { on: false });
+  check('pro mode turn off stored', proOffAgain.data.pro_mode === false);
+
   const campaign = await call('POST', '/ads/campaigns', B, { name: 'পরীক্ষা ক্যাম্পেইন', budget: 1000 });
   check('ad campaign create (draft)', campaign.status === 201 && campaign.data.campaign.status === 'draft');
   const activate = await call('PATCH', `/ads/campaigns/${campaign.data.campaign.id}/status`, B, { status: 'active' });
