@@ -1505,3 +1505,33 @@ input[type=range]{accent-color:var(--navy2)}
   padding:14px;font-size:17px;min-height:52px}
 [dir=rtl] .fb-menu-row,[dir=rtl] .fb-menu-accordion>summary,
 [dir=rtl] .fb-menu-profilecard{text-align:right}
+
+/* ===== Settings & privacy = owner Facebook screenshots 2026-12-24 =====
+   Back + centred title + search icon; white page; bold section heading
+   + grey subtitle; outline icon ~28px black, label 17px, no coloured
+   circle, no chevron. Menu Settings accordion rows same design.
+   Only colour difference: our navy/gold (logout/accents). */
+.fb-settings{background:var(--card);min-height:100dvh;padding-bottom:28px}
+.fb-settings-topbar{display:flex;align-items:center;gap:6px;padding:10px 12px;
+  border-bottom:1px solid var(--fb-line,var(--border));position:sticky;top:0;
+  background:var(--card);z-index:5}
+.fb-settings-topbar h2{flex:1;text-align:center;margin:0;font-size:20px;font-weight:700}
+.fb-settings-back{background:none;border:0;color:var(--text);width:42px;height:42px;
+  border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.fb-settings-back:hover{background:var(--btn)}
+.fb-settings-back .svgicon{width:28px;height:28px}
+.fb-settings-topspacer{width:42px;flex:none}
+.fb-setsection{padding:20px 20px 6px}
+.fb-settings .fb-setgroup{font-size:21px;font-weight:800;margin:0 0 4px}
+.fb-setgroup-sub{color:var(--muted);font-size:15px;margin:0 0 8px;line-height:1.45}
+.fb-settings .fb-setrow{display:flex;align-items:center;gap:18px;width:100%;
+  background:none;border:0;color:var(--text);font-size:17px;font-weight:500;
+  padding:13px 0;cursor:pointer;text-align:left;min-height:56px}
+.fb-settings .fb-setrow:hover{background:var(--btn)}
+.fb-settings .fb-setrow>.svgicon{width:28px;height:28px;flex:none}
+.fb-setrow-main{flex:1;min-width:0;overflow-wrap:anywhere}
+.fb-setrow-sub{display:block;color:var(--muted);font-size:14.5px;font-weight:400;
+  margin-top:2px;line-height:1.45}
+.fb-settings .fb-logout{border-radius:10px;padding:14px;font-size:17px;min-height:52px}
+.fb-settings .card{margin:14px 16px}
+[dir=rtl] .fb-settings .fb-setrow{text-align:right}

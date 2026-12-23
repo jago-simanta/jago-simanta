@@ -301,7 +301,7 @@ export default function App() {
           {view === 'notifications' && me && <Notifications go={go} onViewed={() => setUnread(0)} />}
           {view === 'ai' && me && <AiAssistant />}
           {view === 'support' && me && <Support me={me} />}
-          {view === 'settings' && me && <Settings me={me} setMe={setMe} go={go} lang={lang} setLang={applyLanguage} theme={theme} setTheme={setTheme} />}
+          {view === 'settings' && me && <Settings key={viewSub || 'main'} initialSub={viewSub} me={me} setMe={setMe} go={go} lang={lang} setLang={applyLanguage} theme={theme} setTheme={setTheme} />}
           {view === 'language' && <LanguageScreen lang={lang} onPick={applyLanguage} onBack={() => window.history.back()} />}
           {view === 'admin' && me && <Admin me={me} />}
           {view === 'explore' && <ExploreView me={me} go={go} />}
@@ -438,18 +438,27 @@ export default function App() {
               <details className="fb-menu-accordion">
                 <summary><Icon name="gear" size={24} /><span>{t(lang, 'settingsPrivacy')}</span>
                   <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
-                <button className="fb-menu-row sub" onClick={() => needLogin('settings')}>
-                  <Icon name="gear" size={24} /><span>{t(lang, 'settingsPrivacy')}</span></button>
-                <button className="fb-menu-row sub" onClick={() => go('language')}>
-                  <Icon name="globe" size={24} />
-                  <span>{t(lang, 'languageRegion')}
-                    <span className="muted" style={{ display: 'block', fontSize: 13.5, fontWeight: 400 }}>
-                      {languageOption(lang)?.native || lang}</span></span></button>
+                {([['userGear', 'সেটিংস', null], ['lock', 'প্রাইভেসি সেন্টার', 'privacycentre'],
+                  ['clock', 'সময় ব্যবস্থাপনা', 'timemanagement'], ['homeKey', 'ডিভাইস অনুরোধ', 'devicerequests'],
+                  ['monitor', 'আপনার বিজ্ঞাপন কার্যকলাপ', 'adactivity'], ['tag', 'অর্ডার ও পেমেন্ট', 'orderspayments'],
+                  ['link', 'লিংক ইতিহাস', 'linkhistory']] as const).map(([ic, label, subKey]) => (
+                  <button key={label} className="fb-menu-row sub"
+                    onClick={() => me ? go('settings', undefined, subKey || undefined)
+                      : (go('auth'), toast('আগে লগইন করুন'))}>
+                    <Icon name={ic} size={24} /><span>{label}</span></button>))}
                 <div className="fb-menu-row sub">
                   <Icon name="moon" size={24} />
                   <span style={{ flex: 1, minWidth: 0 }}>{t(lang, 'darkMode')}</span>
                   <FbSwitch on={theme === 'dark'} label={t(lang, 'darkMode')}
                     onChange={(v) => setTheme(v ? 'dark' : 'light')} /></div>
+                <button className="fb-menu-row sub" onClick={() => go('language')}>
+                  <Icon name="globe" size={24} /><span>ভাষা</span></button>
+                {([['appicon', 'অ্যাপ আইকন', 'appicon'], ['phone', 'মোবাইল ডেটা ব্যবহার', 'mobiledata']] as const)
+                  .map(([ic, label, subKey]) => (
+                  <button key={label} className="fb-menu-row sub"
+                    onClick={() => me ? go('settings', undefined, subKey)
+                      : (go('auth'), toast('আগে লগইন করুন'))}>
+                    <Icon name={ic} size={24} /><span>{label}</span></button>))}
               </details>
               <details className="fb-menu-accordion">
                 <summary><Icon name="dollar" size={24} /><span>সাবস্ক্রিপশন</span>
@@ -1964,11 +1973,20 @@ const relTimeLabel = (iso: string) => {
   catch { return iso; }
 };
 
-function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
+function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }: any) {
   const [q, setQ] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [f, setF] = useState<any>(me);
   const [pw, setPw] = useState({ current: '', next: '' });
-  const [sub, setSub] = useState<string | null>(null);
+  const [sub, setSub] = useState<string | null>(initialSub || null);
+  const [prefs, setPrefs] = useState<any>(() => {
+    try { return JSON.parse(localStorage.getItem('js_fb_prefs') || '{}'); } catch { return {}; }
+  });
+  const setPref = (k: string, v: boolean) => {
+    const next = { ...prefs, [k]: v }; setPrefs(next);
+    try { localStorage.setItem('js_fb_prefs', JSON.stringify(next)); } catch {}
+    toast('সেভ হয়েছে ✅');
+  };
   const save = async () => {
     try { const r = await api('/profile', 'PUT', { ...f, language: lang }); setMe(r.user); setTheme(f.theme); toast('সেভ হয়েছে ✅'); }
     catch (e) { errMsg(e); }
@@ -1984,108 +2002,304 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
     catch (e) { errMsg(e); }
   };
   const logout = async () => { try { await api('/auth/logout', 'POST', {}); } catch {} setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋'); };
+  /* Owner Facebook screenshots 2026-12-24: outline icon ~28px black,
+     label 17px, no coloured circle, no chevron; section heading bold
+     with a grey subtitle under it. Only colour diff: navy/gold. */
   const row = (icon: string, label: string, subText: string, key: string) => (
     <button key={key} className="fb-setrow" onClick={() => setSub(key)}>
-      <span className="fb-setic"><Icon name={icon} size={20} filled /></span>
-      <span style={{ flex: 1, minWidth: 0 }}>{label}
-        {subText && <span className="muted" style={{ display: 'block', fontSize: 13.5, fontWeight: 400 }}>{subText}</span>}</span>
-      <span className="fb-chev">›</span>
+      <Icon name={icon} size={24} />
+      <span className="fb-setrow-main">{label}
+        {subText && <span className="fb-setrow-sub">{subText}</span>}</span>
     </button>
   );
   const subHead = (title: string) => (
-    <div className="card fb-settings-head">
-      <button className="fb-roundbtn" aria-label="ফিরে যান" onClick={() => setSub(null)}>‹</button>
-      <h2 style={{ margin: 0 }}>{title}</h2>
+    <div className="fb-settings-topbar">
+      <button className="fb-settings-back" aria-label="ফিরে যান" onClick={() => setSub(null)}>
+        <Icon name="back" size={24} /></button>
+      <h2>{title}</h2><span className="fb-settings-topspacer" />
     </div>
   );
-  if (sub === 'language') return (
-    <LanguageScreen lang={lang}
-      onPick={(code) => { setLang(code); setF({ ...f, language: code }); }}
-      onBack={() => setSub(null)} />);
-  if (sub) return <div className="fb-settings">
-    {sub === 'account' && <>{subHead(t(lang, 'preferencesPrivacy'))}
-      <div className="card">
+  const pending = (title: string, body: string, actionLabel?: string, action?: () => void) => (<>
+    {subHead(title)}
+    <div className="card"><p style={{ marginTop: 0 }}>{body}</p>
+      <p className="muted">এই সুবিধাটি এখনো চালু হয়নি — পরে আসবে। ভুয়া কিছু দেখানো হচ্ছে না।</p>
+      {actionLabel && action && <button className="btn" onClick={action}>{actionLabel}</button>}
+    </div></>);
+  const toggleScreen = (title: string, note: string, items: [string, string, string, boolean][]) => (<>
+    {subHead(title)}
+    <div className="card"><p className="muted" style={{ marginTop: 0 }}>{note}</p>
+      {items.map(([k, label, hint, def]) => (
+        <div key={k} className="fb-switchrow">
+          <span style={{ flex: 1, minWidth: 0 }}>{label}
+            <span className="muted" style={{ display: 'block' }}>{hint}</span></span>
+          <FbSwitch on={prefs[k] ?? def} label={label} onChange={(v) => setPref(k, v)} />
+        </div>))}
+    </div></>);
+  const privacyForm = (note: string) => (
+    <div className="card">
+      <p className="muted" style={{ marginTop: 0 }}>{note}</p>
       <label>প্রোফাইল কে দেখতে পারবে</label>
       <select value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value })}>
         <option value="public">🌍 সবাই</option><option value="friends">👥 বন্ধুরা</option><option value="private">🔒 শুধু আমি</option></select>
       <label>নতুন পোস্টের ডিফল্ট দর্শক</label>
       <select value={f.default_audience} onChange={(e) => setF({ ...f, default_audience: e.target.value })}>
         <option value="public">🌍 সবার জন্য</option><option value="friends">👥 বন্ধুদের জন্য</option><option value="private">🔒 শুধু আমি</option></select>
-      <label>{t(lang, 'languageRegion')}</label>
-      <button type="button" className="fb-privacyrow" onClick={() => setSub('language')}>
-        <span className="fb-setic"><Icon name="globe" size={20} filled /></span>
-        <span style={{ flex: 1 }}>{languageOption(lang)?.native || lang}</span>
-        <span className="fb-chev">›</span>
-      </button>
-      <label>থিম</label>
-      <select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })}>
-        <option value="light">☀️ লাইট</option><option value="dark">🌙 ডার্ক</option><option value="system">📱 সিস্টেম অনুযায়ী</option></select>
-      <button className="btn" onClick={save}>সেভ করুন</button></div>
-      <div className="card"><h3>🛡 প্রাইভেসি চেকআপ</h3>
-        <div>{f.visibility === 'public' ? '🌍 আপনার প্রোফাইল সবাই দেখতে পায়' : f.visibility === 'friends' ? '👥 প্রোফাইল শুধু বন্ধুরা দেখে' : '🔒 প্রোফাইল শুধু আপনি দেখেন'}</div>
-        <div>{f.default_audience === 'public' ? '🌍 নতুন পোস্ট সবার জন্য যায়' : f.default_audience === 'friends' ? '👥 নতুন পোস্ট বন্ধুদের জন্য যায়' : '🔒 নতুন পোস্ট শুধু আপনার'}</div>
-        <div className="muted">উপরে বদলে "সেভ করুন" চাপলেই কার্যকর হবে। ফোন নম্বর/OTP যাচাই এখনো যুক্ত হয়নি (config-required)।</div>
-      </div></>}
-    {sub === 'profile' && <>{subHead(t(lang, 'profileAccount'))}
-      <AccountPanel me={me} setMe={setMe} go={go} /></>}
-    {sub === 'security' && <>{subHead(t(lang, 'passwordSecurity'))}
+      <div>{f.visibility === 'public' ? '🌍 আপনার প্রোফাইল সবাই দেখতে পায়' : f.visibility === 'friends' ? '👥 প্রোফাইল শুধু বন্ধুরা দেখে' : '🔒 প্রোফাইল শুধু আপনি দেখেন'}</div>
+      <div>{f.default_audience === 'public' ? '🌍 নতুন পোস্ট সবার জন্য যায়' : f.default_audience === 'friends' ? '👥 নতুন পোস্ট বন্ধুদের জন্য যায়' : '🔒 নতুন পোস্ট শুধু আপনার'}</div>
+      <button className="btn" onClick={save}>সেভ করুন</button>
+    </div>);
+  const legal = (title: string, body: string) => (<>{subHead(title)}
+    <div className="card"><p style={{ marginTop: 0, lineHeight: 1.65 }}>{body}</p></div></>);
+  if (sub === 'language') return (
+    <LanguageScreen lang={lang}
+      onPick={(code) => { setLang(code); setF({ ...f, language: code }); }}
+      onBack={() => setSub(null)} />);
+  if (sub) return <div className="fb-settings">
+    {sub === 'jsaccount' && <>{subHead('JAGO SIMANTA অ্যাকাউন্ট')}
+      <AccountPanel me={me} setMe={setMe} go={go} />
       <SecurityPanel me={me} setMe={setMe} go={go} />
       <div className="card"><h3>🔒 পাসওয়ার্ড বদলান</h3>
         <input type="password" placeholder="বর্তমান পাসওয়ার্ড" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
         <input type="password" placeholder="নতুন পাসওয়ার্ড" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
-        <button className="btn" onClick={changePw}>পাসওয়ার্ড বদলান</button></div></>}
+        <button className="btn" onClick={changePw}>পাসওয়ার্ড বদলান</button>
+        <button className="btn" onClick={deleteAccount}>🗑 অ্যাকাউন্ট মুছুন</button></div></>}
+    {sub === 'one' && pending('JAGO SIMANTA One',
+      'এক সাবস্ক্রিপশনে সব প্রিমিয়াম সুবিধা — পেমেন্ট ব্যবস্থা যুক্ত হলেই চালু হবে।',
+      'ক্রিয়েটর সাবস্ক্রিপশন দেখুন', () => go('creator'))}
+    {sub === 'plus' && pending('JAGO SIMANTA Plus',
+      'ভেরিফিকেশন ও বাড়তি সুরক্ষার প্যাকেজ — পেমেন্ট ব্যবস্থা যুক্ত হলেই চালু হবে।',
+      'প্রফেশনাল ড্যাশবোর্ড দেখুন', () => go('prodash'))}
+    {(sub === 'privacycheckup' || sub === 'privacycentre') && <>{subHead('প্রাইভেসি চেকআপ')}
+      {privacyForm('আপনার প্রোফাইল ও পোস্ট কে দেখতে পায়, এখানে যাচাই করে বদলান।')}</>}
+    {sub === 'familycentre' && <>{subHead('পরিবার কেন্দ্র')}
+      <div className="card"><p style={{ marginTop: 0 }}>পরিবারের সদস্যদের এক জায়গায় রাখুন, পারিবারিক পোস্ট ও স্মৃতি ভাগ করুন।</p>
+        <button className="btn" onClick={() => go('familyvillage')}>পরিবার কেন্দ্রে যান</button></div></>}
+    {sub === 'defaultaudience' && <>{subHead('ডিফল্ট দর্শক সেটিংস')}
+      {privacyForm('নতুন পোস্ট, স্টোরি ও রিল কারা দেখতে পারবে তার ডিফল্ট ঠিক করুন।')}</>}
+    {sub === 'contentprefs' && toggleScreen('কনটেন্ট পছন্দ',
+      'এই ডিভাইসে সেভ হয়। ফিডে কী বেশি/কম দেখবেন তা ঠিক করুন।', [
+        ['pref_suggested', 'প্রস্তাবিত পোস্ট', 'যাদের ফলো করেন না তাদের প্রস্তাবিত পোস্ট দেখান।', true],
+        ['pref_news_first', 'খবর আগে', 'ফিডে খবর আগে দেখান।', false],
+        ['pref_hide_sensitive', 'সংবেদনশীল কনটেন্ট লুকান', 'আপত্তিকর হতে পারে এমন কনটেন্ট ঝাপসা রাখুন।', true]])}
+    {sub === 'reactionprefs' && toggleScreen('রিঅ্যাকশন পছন্দ',
+      'এই ডিভাইসে সেভ হয়।', [
+        ['pref_reaction_counts', 'রিঅ্যাকশনের সংখ্যা দেখান', 'পোস্টে মোট রিঅ্যাকশন সংখ্যা দেখান।', true],
+        ['pref_reaction_sound', 'রিঅ্যাকশনের শব্দ', 'রিঅ্যাকশন দিলে হালকা শব্দ হোক।', false]])}
+    {sub === 'notifications' && <>{subHead('নোটিফিকেশন')}
+      <AccountPanel me={me} setMe={setMe} go={go} /></>}
     {sub === 'access' && <>{subHead(t(lang, 'accessibility'))}
       <AccessibilityPanel /></>}
-    {sub === 'safety' && <>{subHead(t(lang, 'safety'))}
-      <SafetyPanel /></>}
+    {sub === 'tabbar' && toggleScreen('ট্যাব বার',
+      'ট্যাব বারের ক্রম এখন হোম, রিলস, মেসেজ, নোটিফিকেশন, গ্রুপ, মেনু — এই ডিভাইসে পছন্দ সেভ হয়।', [
+        ['pref_tab_labels', 'ট্যাবের নাম দেখান', 'আইকনের নিচে নাম দেখান।', false],
+        ['pref_tab_badges', 'ব্যাজ সংখ্যা দেখান', 'না-পড়া সংখ্যা আইকনের উপরে দেখান।', true]])}
+    {sub === 'media' && toggleScreen('মিডিয়া',
+      'এই ডিভাইসে সেভ হয়।', [
+        ['pref_autoplay', 'ভিডিও নিজে চলুক', 'ফিডে ভিডিও নিজে থেকে চলতে শুরু করুক।', true],
+        ['pref_hd_upload', 'ভালো মানের ছবি আপলোড', 'ছবি বেশি মানে আপলোড হোক, ডেটা বেশি লাগবে।', false]])}
+    {sub === 'offline' && pending('অফলাইন দেখা',
+      'ভিডিও ডাউনলোড করে ইন্টারনেট ছাড়া দেখার ব্যবস্থা আসছে। এখন বইঘরের বই অফলাইনে পড়া যায়।',
+      'বইঘরে যান', () => go('bookhouse'))}
+    {sub === 'timemanagement' && toggleScreen('সময় ব্যবস্থাপনা',
+      'এই ডিভাইসে সেভ হয়। বেশিক্ষণ ব্যবহারে মনে করিয়ে দেওয়া হবে।', [
+        ['pref_time_reminder', 'বিরতির মনে করিয়ে দিন', 'একটানা অনেকক্ষণ ব্যবহার করলে বিরতির কথা বলুন।', false],
+        ['pref_quiet_night', 'রাতে নোটিফিকেশন কমান', 'রাতে নোটিফিকেশনের শব্দ বন্ধ রাখুন।', false]])}
+    {sub === 'browser' && toggleScreen('ব্রাউজার',
+      'এই ডিভাইসে সেভ হয়।', [
+        ['pref_open_in_app', 'লিংক অ্যাপের ভিতরে খুলুন', 'বাইরের লিংক অ্যাপের ভিতরেই খুলুক।', true],
+        ['pref_link_history', 'লিংক ইতিহাস রাখুন', 'খোলা লিংকের ইতিহাস এই ডিভাইসে থাকুক।', true]])}
+    {sub === 'darkmode' && <>{subHead('ডার্ক মোড')}
+      <div className="card"><div className="fb-switchrow">
+        <span style={{ flex: 1, minWidth: 0 }}>ডার্ক মোড
+          <span className="muted" style={{ display: 'block' }}>গাঢ় পর্দায় চোখে আরাম হবে।</span></span>
+        <FbSwitch on={theme === 'dark'} label="ডার্ক মোড"
+          onChange={(v) => { setTheme(v ? 'dark' : 'light'); setF({ ...f, theme: v ? 'dark' : 'light' }); }} />
+      </div></div></>}
+    {sub === 'cameraroll' && pending('ক্যামেরা রোল শেয়ারিং পরামর্শ',
+      'ফোনের ছবি থেকে শেয়ারের পরামর্শ দিতে ফোনের অনুমতি লাগবে — অ্যাপ সংস্করণে আসবে। এখন কম্পোজার থেকে ছবি বেছে পোস্ট করুন।')}
+    {sub === 'earlyaccess' && toggleScreen('নতুন সুবিধা আগে পান',
+      'এই ডিভাইসে সেভ হয়। নতুন সুবিধা এলে আগে জানানো হবে।', [
+        ['pref_early_access', 'আগে পেতে চাই', 'পরীক্ষামূলক নতুন সুবিধা আগে ব্যবহার করুন।', false]])}
+    {sub === 'profilelocking' && <>{subHead('প্রোফাইল লক করা')}
+      {privacyForm('প্রোফাইল লক করলে শুধু বন্ধুরাই আপনার ছবি ও পোস্ট দেখতে পাবেন — নিচে “শুধু বন্ধুরা” বা “শুধু আমি” বেছে সেভ করুন।')}</>}
+    {sub === 'profiledetails' && <>{subHead('প্রোফাইলের বিবরণ')}
+      <div className="card"><p style={{ marginTop: 0 }}>{me.name}{me.username ? ' · @' + me.username : ''}</p>
+        <p className="muted">{me.email}</p>
+        <button className="btn" onClick={() => go('profile', me.id)}>প্রোফাইলে যান</button></div>
+      <AccountPanel me={me} setMe={setMe} go={go} /></>}
+    {sub === 'promode' && <>{subHead('প্রফেশনাল মোড চালু করুন')}
+      {me.pro_mode
+        ? <div className="card"><p style={{ marginTop: 0 }}>✅ প্রফেশনাল মোড চালু আছে।</p>
+            <button className="btn" onClick={() => go('prodash')}>প্রফেশনাল ড্যাশবোর্ডে যান</button></div>
+        : <div className="card"><p style={{ marginTop: 0 }}>প্রোফাইলটাই ক্রিয়েটর প্রোফাইল হবে — ফলো, ইনসাইট ও আর্নিংয়ের সুযোগ আসবে।</p>
+            <button className="btn" onClick={async () => {
+              try { const r = await api('/pro-mode', 'POST', { on: true });
+                toast(r.note || 'প্রফেশনাল মোড চালু হয়েছে ✅'); setMe({ ...me, pro_mode: true }); }
+              catch (e) { errMsg(e); } }}>চালু করুন</button></div>}</>}
+    {sub === 'findcontact' && <>{subHead('মানুষ কীভাবে খুঁজবে ও যোগাযোগ করবে')}
+      {privacyForm('প্রোফাইল সবাই দেখতে পেলে মানুষ নাম/ইউজারনেম দিয়ে আপনাকে খুঁজে পাবে।')}</>}
+    {(sub === 'posts' || sub === 'stories' || sub === 'reels') && <>
+      {subHead(sub === 'posts' ? 'পোস্ট' : sub === 'stories' ? 'স্টোরি' : 'রিলস')}
+      {privacyForm('নতুন ' + (sub === 'posts' ? 'পোস্ট' : sub === 'stories' ? 'স্টোরি' : 'রিল') +
+        ' কারা দেখতে পারবে তার ডিফল্ট ঠিক করুন। প্রতিটা পোস্টের সময় আলাদা দর্শকও বাছা যায়।')}</>}
+    {sub === 'followers' && <>{subHead('ফলোয়ার ও পাবলিক কনটেন্ট')}
+      {privacyForm('প্রোফাইল পাবলিক থাকলে মানুষ ফলো করে আপনার পাবলিক পোস্ট পাবে।')}</>}
+    {sub === 'tagging' && <>{subHead('প্রোফাইল ও ট্যাগিং')}
+      <SafetyPanel />
+      {privacyForm('ট্যাগ করা পোস্ট কারা দেখতে পারবে তা প্রোফাইলের দৃশ্যমানতা দিয়ে ঠিক হয়।')}</>}
+    {sub === 'blocking' && <>{subHead('ব্লক করা')}
+      <SafetyPanel />
+      <div className="card"><p className="muted" style={{ marginTop: 0 }}>
+        কাউকে ব্লক করতে তার প্রোফাইলে গিয়ে … মেনু থেকে “ব্লক করুন” চাপুন।</p></div></>}
+    {sub === 'activestatus' && toggleScreen('সক্রিয় অবস্থা',
+      'এই ডিভাইসে সেভ হয়।', [
+        ['pref_active_status', 'অনলাইন দেখান', 'বন্ধুরা দেখতে পাবেন আপনি এখন সক্রিয় আছেন।', true]])}
+    {sub === 'adspayments' && pending('বিজ্ঞাপনের পেমেন্ট',
+      'বিজ্ঞাপনের টাকা দেওয়ার ব্যবস্থা (মার্চেন্ট ও KYC) যুক্ত হলেই চালু হবে। এখন কোনো টাকা নেওয়া হয় না।',
+      'অ্যাডস ম্যানেজারে যান', () => go('ads'))}
+    {sub === 'activitylog' && <>{subHead('কার্যকলাপের লগ')}
+      <div className="card"><p style={{ marginTop: 0 }}>আপনার পোস্ট, মন্তব্য ও লগইন কার্যকলাপ এখানে দেখুন।</p>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <button className="btn small" onClick={() => go('profile', me.id)}>আমার পোস্ট</button>
+          <button className="btn small grey" onClick={() => setSub('recycle')}>রিসাইকেল বিন</button>
+        </div></div>
+      <AccountPanel me={me} setMe={setMe} go={go} /></>}
     {sub === 'recycle' && <>{subHead(t(lang, 'recycleBin'))}
       <div className="card"><RecycleBin /></div></>}
+    {(sub === 'devicepermissions' || sub === 'devicerequests') && <>
+      {subHead(sub === 'devicepermissions' ? 'ডিভাইসের অনুমতি' : 'ডিভাইস অনুরোধ')}
+      <SecurityPanel me={me} setMe={setMe} go={go} /></>}
+    {sub === 'appswebsites' && pending('অ্যাপ ও ওয়েবসাইট',
+      'অন্য অ্যাপ/ওয়েবসাইট দিয়ে লগইন (Google/Apple) এখনো যুক্ত হয়নি — সার্ভার কনফিগারেশন লাগবে।')}
+    {sub === 'businessintegrations' && pending('ব্যবসায়িক সংযোগ',
+      'ব্যবসার পেজ ও বিজ্ঞাপন অ্যাকাউন্ট সংযোগের ব্যবস্থা আসছে।',
+      'ব্যবসা পর্দায় যান', () => go('business'))}
+    {sub === 'learninfo' && <>{subHead('আপনার তথ্য কীভাবে সামলাবেন')}
+      <div className="card"><p style={{ marginTop: 0 }}>
+        নিজের তথ্য ডাউনলোড, অ্যাকাউন্ট নিষ্ক্রিয় বা মুছে ফেলার ব্যবস্থা JAGO SIMANTA অ্যাকাউন্ট পর্দায় আছে।</p>
+        <button className="btn" onClick={() => setSub('jsaccount')}>JAGO SIMANTA অ্যাকাউন্টে যান</button></div></>}
+    {sub === 'terms' && legal('শর্তাবলী',
+      'JAGO SIMANTA ব্যবহার করে আপনি সম্মত হচ্ছেন: সত্য ও যাচাই করা তথ্য প্রকাশ করবেন, অন্যের ক্ষতি, হয়রানি, ভুয়া খবর ও অবৈধ কনটেন্ট প্রকাশ করবেন না। নিয়ম ভাঙলে পোস্ট সরানো বা অ্যাকাউন্ট সীমিত করা হতে পারে। সেবা বিনামূল্যে দেওয়া হয়; সার্ভার সমস্যায় সাময়িক বিঘ্ন ঘটতে পারে।')}
+    {sub === 'privacypolicy' && legal('গোপনীয়তা নীতি',
+      'আপনার নাম, ইমেইল ও প্রকাশ করা কনটেন্ট অ্যাকাউন্ট চালানোর জন্য সংরক্ষণ করা হয়। পাসওয়ার্ড হ্যাশ আকারে থাকে, কেউ দেখতে পায় না। আপনার তথ্য বিক্রি করা হয় না। নিজের তথ্য ডাউনলোড ও অ্যাকাউন্ট নিষ্ক্রিয় করার ব্যবস্থা JAGO SIMANTA অ্যাকাউন্ট পর্দায় আছে।')}
+    {sub === 'cookies' && legal('কুকিজ নীতি',
+      'লগইন মনে রাখা, ভাষা ও থিমের পছন্দ রাখার জন্য এই ডিভাইসে ছোট তথ্য (কুকি/লোকাল স্টোরেজ) রাখা হয়। বিজ্ঞাপনের জন্য আপনার তথ্য বিক্রি করা হয় না। ব্রাউজারের সেটিংস থেকে এগুলো মুছে ফেলা যায়, তখন আবার লগইন করতে হবে।')}
+    {sub === 'standards' && legal('কমিউনিটি মানদণ্ড',
+      'ঘৃণামূলক বক্তব্য, সহিংসতায় উসকানি, প্রতারণা, স্প্যাম ও অন্যের ব্যক্তিগত তথ্য প্রকাশ নিষিদ্ধ। অভিযোগ এলে যাচাই করে ব্যবস্থা নেওয়া হয়; সিদ্ধান্তের বিরুদ্ধে আপিল করা যায়।')}
+    {sub === 'about' && <>{subHead('সম্পর্কে')}
+      <div className="card" style={{ textAlign: 'center' }}>
+        <img src="/logo.jpg?v=js2" alt="JAGO SIMANTA" style={{ width: 84, height: 84, borderRadius: '50%' }} />
+        <h3 style={{ margin: '10px 0 4px' }}>JAGO SIMANTA</h3>
+        <p className="muted" style={{ margin: 0 }}>সত্যের সন্ধানে, মানুষের পাশে।</p>
+        <p className="muted">খবর, ভিডিও, রিলস, স্টোরি, সেবা ঘর আর বইঘর — সব এক জায়গায়।</p>
+      </div></>}
+    {sub === 'adactivity' && <>{subHead('আপনার বিজ্ঞাপন কার্যকলাপ')}
+      <div className="card"><p style={{ marginTop: 0 }}>আপনার চালানো বিজ্ঞাপন ও তার ফলাফল অ্যাডস ম্যানেজারে দেখুন।</p>
+        <button className="btn" onClick={() => go('ads')}>অ্যাডস ম্যানেজারে যান</button></div></>}
+    {sub === 'orderspayments' && <>{subHead('অর্ডার ও পেমেন্ট')}
+      <div className="card"><p style={{ marginTop: 0 }}>মার্কেটপ্লেসের অর্ডার এখানে দেখুন। অনলাইন পেমেন্ট এখনো যুক্ত হয়নি।</p>
+        <button className="btn" onClick={() => go('orders')}>আমার অর্ডারে যান</button></div></>}
+    {sub === 'linkhistory' && toggleScreen('লিংক ইতিহাস',
+      'এই ডিভাইসে সেভ হয়।', [
+        ['pref_link_history', 'লিংক ইতিহাস রাখুন', 'খোলা লিংকের ইতিহাস এই ডিভাইসে থাকুক।', true]])}
+    {sub === 'appicon' && <>{subHead('অ্যাপ আইকন')}
+      <div className="card" style={{ textAlign: 'center' }}>
+        <img src="/logo.jpg?v=js2" alt="JAGO SIMANTA" style={{ width: 96, height: 96, borderRadius: 22 }} />
+        <p className="muted">JAGO SIMANTA-এর আইকন এটাই — ঈগল ও JS। ফোনের হোম স্ক্রিনে যোগ করলে এই আইকনই দেখাবে।</p>
+        <InstallButton />
+      </div></>}
+    {sub === 'mobiledata' && <>{subHead('মোবাইল ডেটা ব্যবহার')}
+      <AccessibilityPanel /></>}
   </div>;
-  const groups: [string, [string, string, string, string][]][] = [
-    // Facebook order: Account, Preferences, Audience & visibility,
-    // Permissions, Your activity, Community standards / safety.
-    [t(lang, 'account'), [
-      ['user', t(lang, 'profileAccount'), 'ব্যক্তিগত তথ্য, ইউজারনেম, যোগাযোগ', 'profile'],
-      ['lock', t(lang, 'passwordSecurity'), 'পাসওয়ার্ড, 2FA, লগইন সেশন', 'security'],
+  /* Exact section/row order from the owner's Facebook screenshots. */
+  const sections: [string, string, [string, string, string, string][]][] = [
+    ['আপনার অ্যাকাউন্ট', '', [
+      ['infinity', 'JAGO SIMANTA অ্যাকাউন্ট',
+        'পাসওয়ার্ড, নিরাপত্তা, ব্যক্তিগত তথ্য, বিজ্ঞাপন পছন্দ, যাচাইকরণ', 'jsaccount'],
     ]],
-    ['পছন্দ', [
-      ['globe', t(lang, 'languageRegion'), languageOption(lang)?.native || lang, 'language'],
-      ['access', t(lang, 'accessibility'), 'লেখার আকার, ডেটা সাশ্রয়, ডার্ক মোড', 'access'],
+    ['সাবস্ক্রিপশন', '', [
+      ['one', 'JAGO SIMANTA One', '', 'one'],
+      ['diamond', 'JAGO SIMANTA Plus', '', 'plus'],
     ]],
-    ['দর্শক ও দৃশ্যমানতা', [
-      ['shield', t(lang, 'preferencesPrivacy'), 'প্রোফাইল ও পোস্ট কে দেখতে পারবে, থিম', 'account'],
-      ['shield', t(lang, 'safety'), 'ব্লক, রিপোর্ট, সুরক্ষা সেটিংস', 'safety'],
+    ['টুলস ও রিসোর্স', 'আমাদের টুলস আপনার প্রাইভেসি নিয়ন্ত্রণ ও সামলাতে সাহায্য করে।', [
+      ['lock', 'প্রাইভেসি চেকআপ', '', 'privacycheckup'],
+      ['family', 'পরিবার কেন্দ্র', '', 'familycentre'],
+      ['gear', 'ডিফল্ট দর্শক সেটিংস', '', 'defaultaudience'],
     ]],
-    ['আপনার কার্যকলাপ', [
-      ['trash', t(lang, 'recycleBin'), 'মুছে ফেলা পোস্ট ফেরত আনুন', 'recycle'],
+    ['পছন্দ', 'JAGO SIMANTA-তে আপনার অভিজ্ঞতা নিজের মতো সাজান।', [
+      ['sliders', 'কনটেন্ট পছন্দ', '', 'contentprefs'],
+      ['reaction', 'রিঅ্যাকশন পছন্দ', '', 'reactionprefs'],
+      ['bell', 'নোটিফিকেশন', '', 'notifications'],
+      ['access', t(lang, 'accessibility'), '', 'access'],
+      ['pin', 'ট্যাব বার', '', 'tabbar'],
+      ['globe', t(lang, 'languageRegion'), '', 'language'],
+      ['media', 'মিডিয়া', '', 'media'],
+      ['download', 'অফলাইন দেখা', '', 'offline'],
+      ['clock', 'সময় ব্যবস্থাপনা', '', 'timemanagement'],
+      ['browser', 'ব্রাউজার', '', 'browser'],
+      ['moon', 'ডার্ক মোড', '', 'darkmode'],
+      ['camera', 'ক্যামেরা রোল শেয়ারিং পরামর্শ', '', 'cameraroll'],
+      ['flask', 'নতুন সুবিধা আগে পান', '', 'earlyaccess'],
+    ]],
+    ['দর্শক ও দৃশ্যমানতা', 'JAGO SIMANTA-তে আপনি যা শেয়ার করেন তা কে দেখতে পারবে, নিয়ন্ত্রণ করুন।', [
+      ['shield', 'প্রোফাইল লক করা', '', 'profilelocking'],
+      ['user', 'প্রোফাইলের বিবরণ', '', 'profiledetails'],
+      ['promode', 'প্রফেশনাল মোড চালু করুন', '', 'promode'],
+      ['findContact', 'মানুষ কীভাবে খুঁজবে ও যোগাযোগ করবে', '', 'findcontact'],
+      ['postcard', 'পোস্ট', '', 'posts'],
+      ['storiesPlus', 'স্টোরি', '', 'stories'],
+      ['reels', 'রিলস', '', 'reels'],
+      ['followers', 'ফলোয়ার ও পাবলিক কনটেন্ট', '', 'followers'],
+      ['tag', 'প্রোফাইল ও ট্যাগিং', '', 'tagging'],
+      ['block', 'ব্লক করা', '', 'blocking'],
+      ['active', 'সক্রিয় অবস্থা', '', 'activestatus'],
+    ]],
+    ['পেমেন্ট', 'আপনার পেমেন্ট তথ্য ও কার্যকলাপ সামলান।', [
+      ['paycard', 'বিজ্ঞাপনের পেমেন্ট', '', 'adspayments'],
+    ]],
+    ['আপনার কার্যকলাপ', 'আপনার কার্যকলাপ ও যেখানে ট্যাগ করা হয়েছে সেই কনটেন্ট দেখুন।', [
+      ['activity', 'কার্যকলাপের লগ', '', 'activitylog'],
+      ['phone', 'ডিভাইসের অনুমতি', '', 'devicepermissions'],
+      ['cube', 'অ্যাপ ও ওয়েবসাইট', '', 'appswebsites'],
+      ['briefcase', 'ব্যবসায়িক সংযোগ', '', 'businessintegrations'],
+      ['help', 'আপনার তথ্য কীভাবে সামলাবেন', '', 'learninfo'],
+    ]],
+    ['কমিউনিটি মানদণ্ড ও আইনি নীতি', '', [
+      ['terms', 'শর্তাবলী', '', 'terms'],
+      ['lock', 'গোপনীয়তা নীতি', '', 'privacypolicy'],
+      ['cookies', 'কুকিজ নীতি', '', 'cookies'],
+      ['standards', 'কমিউনিটি মানদণ্ড', '', 'standards'],
+      ['appicon', 'সম্পর্কে', '', 'about'],
     ]],
   ];
-  const shownGroups = groups
-    .map(([g, rows]) => [g, rows.filter(([, label, subText]) =>
-      !q || (label + ' ' + subText).toLowerCase().includes(q.toLowerCase()))] as typeof groups[number])
-    .filter(([, rows]) => rows.length > 0);
+  const shown = sections
+    .map(([g, subText, rows]) => [g, subText, rows.filter(([, label, rs]) =>
+      !q || (label + ' ' + rs + ' ' + g).toLowerCase().includes(q.toLowerCase()))] as typeof sections[number])
+    .filter(([, , rows]) => rows.length > 0);
   return <div className="fb-settings">
-    <div className="fb-screen-head">
-      <button className="fb-search-back" aria-label="ফিরে যান" onClick={() => window.history.back()}>
-        <Icon name="back" size={26} /></button>
-      <h2 style={{ margin: 0 }}>{t(lang, 'settingsPrivacy')}</h2>
+    <div className="fb-settings-topbar">
+      <button className="fb-settings-back" aria-label="ফিরে যান" onClick={() => window.history.back()}>
+        <Icon name="back" size={24} /></button>
+      <h2>{t(lang, 'settingsPrivacy')}</h2>
+      <button className="fb-settings-back" aria-label="সেটিংস খুঁজুন"
+        onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" size={24} /></button>
     </div>
-    <label className="fb-search-field fb-settings-search">
+    {searchOpen && <label className="fb-search-field fb-settings-search">
       <Icon name="search" size={20} />
-      <input placeholder="সেটিংস খুঁজুন" value={q} onChange={(e) => setQ(e.target.value)}
+      <input autoFocus placeholder="সেটিংস খুঁজুন" value={q} onChange={(e) => setQ(e.target.value)}
         aria-label="সেটিংস খুঁজুন" />
       {q && <button type="button" className="fb-search-clear" aria-label="মুছুন"
         onClick={() => setQ('')}>✕</button>}
-    </label>
-    {shownGroups.length === 0 && <Empty text="খুঁজে কোনো সেটিংস পাওয়া যায়নি।" />}
-    {shownGroups.map(([g, rows]) => (
-      <div key={g} className="card fb-settings-list">
+    </label>}
+    {shown.length === 0 && <Empty text="খুঁজে কোনো সেটিংস পাওয়া যায়নি।" />}
+    {shown.map(([g, subText, rows]) => (
+      <section key={g} className="fb-setsection">
         <h3 className="fb-setgroup">{g}</h3>
-        {rows.map(([icon, label, subText, key]) => row(icon, label, subText, key))}
-      </div>))}
-    <div className="card">
-      <button className="fb-logout" onClick={logout}>👋 {t(lang, 'logout')}</button>
-      <button className="btn" onClick={deleteAccount}>🗑 অ্যাকাউন্ট মুছুন</button>
+        {subText && <p className="fb-setgroup-sub">{subText}</p>}
+        {rows.map(([icon, label, rs, key]) => row(icon, label, rs, key))}
+      </section>))}
+    <div className="fb-setsection">
+      <button className="fb-logout" onClick={logout}>{t(lang, 'logout')}</button>
     </div></div>;
 }
 

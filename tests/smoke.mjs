@@ -3175,12 +3175,10 @@ try {
     && compSrc.includes('<Icon name="share" size={22} filled />')
     && compSrc.includes('<Icon name="bookmark" size={22} filled />')
     && compSrc.includes("aria-pressed={!!p.saved}"));
-  check('settings icons one grey-circle SVG set (no emoji)',
-    appSrc.includes('<Icon name={icon} size={20} filled />')
-    && appSrc.includes("['user', t(lang, 'profileAccount')")
-    && appSrc.includes("['lock', t(lang, 'passwordSecurity')")
-    && appSrc.includes("['trash', t(lang, 'recycleBin')")
-    && cssSrc.includes('.fb-setic{width:40px;height:40px;background:var(--btn)'));
+  check('settings icons outline SVG set (no emoji, no coloured circle)',
+    appSrc.includes('<Icon name={icon} size={24} />')
+    && appSrc.includes("'JAGO SIMANTA অ্যাকাউন্ট'")
+    && cssSrc.includes('.fb-settings .fb-setrow>.svgicon{width:28px;height:28px'));
   const phase3Src = fs.readFileSync(new URL('../src/phase3.tsx', import.meta.url), 'utf8');
   const phase4Src = fs.readFileSync(new URL('../src/phase4.tsx', import.meta.url), 'utf8');
   const phase5Src = fs.readFileSync(new URL('../src/phase5.tsx', import.meta.url), 'utf8');
@@ -3218,6 +3216,50 @@ try {
     enDict['আপনার শর্টকাট'] === 'Your shortcuts'
     && enDict['সাবস্ক্রিপশন'] === 'Subscriptions'
     && enDict['JAGO SIMANTA থেকে আরও'] === 'Also from JAGO SIMANTA');
+
+  // Settings & privacy = owner Facebook screenshots 2026-12-24: exact
+  // section/row order, back+centred title+search, outline 28px icons.
+  const setOrder = ['আপনার অ্যাকাউন্ট', 'JAGO SIMANTA অ্যাকাউন্ট', 'সাবস্ক্রিপশন',
+    'JAGO SIMANTA One', 'JAGO SIMANTA Plus', 'টুলস ও রিসোর্স', 'প্রাইভেসি চেকআপ',
+    'পরিবার কেন্দ্র', 'ডিফল্ট দর্শক সেটিংস', 'কনটেন্ট পছন্দ', 'রিঅ্যাকশন পছন্দ',
+    'ট্যাব বার', 'অফলাইন দেখা', 'সময় ব্যবস্থাপনা', 'ব্রাউজার', 'ডার্ক মোড',
+    'ক্যামেরা রোল শেয়ারিং পরামর্শ', 'নতুন সুবিধা আগে পান', 'দর্শক ও দৃশ্যমানতা',
+    'প্রোফাইল লক করা', 'প্রোফাইলের বিবরণ', 'প্রফেশনাল মোড চালু করুন',
+    'মানুষ কীভাবে খুঁজবে ও যোগাযোগ করবে', 'ফলোয়ার ও পাবলিক কনটেন্ট',
+    'প্রোফাইল ও ট্যাগিং', 'ব্লক করা', 'সক্রিয় অবস্থা', 'বিজ্ঞাপনের পেমেন্ট',
+    'কার্যকলাপের লগ', 'ডিভাইসের অনুমতি', 'অ্যাপ ও ওয়েবসাইট', 'ব্যবসায়িক সংযোগ',
+    'আপনার তথ্য কীভাবে সামলাবেন', 'কমিউনিটি মানদণ্ড ও আইনি নীতি', 'শর্তাবলী',
+    'গোপনীয়তা নীতি', 'কুকিজ নীতি', "'standards', 'কমিউনিটি মানদণ্ড'", "'appicon', 'সম্পর্কে'"];
+  const setIdx = setOrder.map((x) => appSrc.indexOf(x, appSrc.indexOf('const sections')));
+  check('settings sections/rows exact Facebook screenshot order',
+    setIdx.every((v, i) => v >= 0 && (i === 0 || v > setIdx[i - 1])));
+  check('settings back+centred title+search icon, section subtitles',
+    appSrc.includes('fb-settings-topbar') && appSrc.includes('fb-setgroup-sub')
+    && appSrc.includes('আমাদের টুলস আপনার প্রাইভেসি নিয়ন্ত্রণ')
+    && cssSrc.includes('.fb-settings-topbar h2{flex:1;text-align:center'));
+  check('settings every row opens real screen or honest pending',
+    appSrc.includes("sub === 'jsaccount'") && appSrc.includes("sub === 'promode'")
+    && appSrc.includes('এই সুবিধাটি এখনো চালু হয়নি')
+    && appSrc.includes("go('familyvillage')") && appSrc.includes("go('orders')")
+    && appSrc.includes('initialSub={viewSub}'));
+  check('menu Settings accordion screenshot rows in order',
+    ['প্রাইভেসি সেন্টার', 'ডিভাইস অনুরোধ', 'আপনার বিজ্ঞাপন কার্যকলাপ',
+     'অর্ডার ও পেমেন্ট', 'লিংক ইতিহাস', 'অ্যাপ আইকন', 'মোবাইল ডেটা ব্যবহার']
+      .every((x) => appSrc.includes(x))
+    && appSrc.includes("go('settings', undefined, subKey"));
+  check('settings new outline icons present',
+    ['infinity:', 'sliders:', 'reaction:', 'pin:', 'media:', 'download:',
+     'browser:', 'flask:', 'promode:', 'findContact:', 'storiesPlus:',
+     'followers:', 'tag:', 'block:', 'paycard:', 'activity:', 'cube:',
+     'briefcase:', 'terms:', 'cookies:', 'standards:', 'userGear:',
+     'homeKey:', 'monitor:', 'link:', 'appicon:', 'phone:']
+      .every((x) => iconsSrc.includes(x)));
+  check('settings labels translated in dicts',
+    enDict['আপনার অ্যাকাউন্ট'] === 'Your account'
+    && enDict['টুলস ও রিসোর্স'] === 'Tools and resources'
+    && enDict['দর্শক ও দৃশ্যমানতা'] === 'Audience and visibility'
+    && enDict['কমিউনিটি মানদণ্ড ও আইনি নীতি'] === 'Community Standards and legal policies'
+    && enDict['মোবাইল ডেটা ব্যবহার'] === 'Mobile data usage');
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
