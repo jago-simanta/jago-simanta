@@ -1,0 +1,1450 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { api, setToken, getToken, uploadFile, User, Post } from './api';
+import { PostCard, Composer, Avatar, Empty, toast, errMsg } from './components';
+import { AccountPanel, StoriesExtra, WatchExtra, MessengerExtra, MessageActions, FriendsExtra, GroupExtra, PageExtra,
+  MarketExtra, ProductActions, EventExtra, GamesExtra, CreatorExtra, AdsExtra, FeedAds, BusinessExtra,
+  SearchExtra, SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES } from './phase3';
+import { ExploreView, LiveView, FundraisersView, FavoritesView, ContactsRail, ShopView, OrdersView,
+  SecurityPanel, RecoverForm, StoryComposer4, StoryCard4, WatchTrending, MessengerTools, MessageBody4,
+  MessageForward, MessageRequests, MarketLocationFilter, ProductCard4, AdFields4, AdsPacingInvoice,
+  CreatorPhase4, BusinessInsights, RecommendationsSection, InstallButton, useKeyboardShortcuts,
+  ShortcutsHelp, FavoriteButton } from './phase4';
+
+import { NewsView, ServicesView, CallProvider, CallHistoryView, CallStartButtons,
+  AccessibilityPanel, SafetyPanel, CreatorPanel5, BusinessPanel5, SearchPanel5, ShareCard,
+  AdminPanel5, initAccessibility, isDataSaver } from './phase5';
+import { AudioView, TvRadioView, BookhouseView, EpaperView, TipsView, ReporterView,
+  EditorView, QaForumView, InfoView, CalendarNotesView, QuizView } from './phase6';
+import { JagoChatView, SebagharView, IslamicView, EducationView, HelpLocalView,
+  NearbyView, MoneyView, FactcheckView, TranslateButton } from './phase7';
+import { ToolsView, SportsView, MosqueView, EmergencyView, PropertyView, BiodataView,
+  TideTravelView, OrgView, PointsView, ContestView, MusicView } from './phase8';
+import { Business9View, SchoolExamView, TournamentGamesView, WatchPartyView,
+  Creative9View, HealthVaultView, FamilyVillageView } from './phase9';
+import { Calendar10View, CardsScan10View, Tools10View, Life10View, Accounts10View,
+  Bazaar10View, PlayRead10View, More10View } from './phase10';
+import { Studio11View, Design11View, Docs11View, Deen11View, Qurbani11View,
+  FoodHealth11View, SosIssues11View, Fish11View, MusicVoice11View, Work11View,
+  Access11View } from './phase11';
+import { t, LANG_DIR, I18nKey } from './i18n';
+import { Icon } from './icons';
+
+type View = string;
+export type Platform = { site_name?: string; tagline?: string; registration_open?: boolean;
+  maintenance_mode?: boolean; announcement?: string };
+
+export default function App() {
+  const [me, setMe] = useState<User | null>(null);
+  const [view, setView] = useState<View>('home');
+  const [viewId, setViewId] = useState<number | undefined>();
+  const [toastMsg, setToastMsg] = useState('');
+  const [unread, setUnread] = useState(0);
+  const [lang, setLang] = useState(localStorage.getItem('js_lang') || 'bn');
+  const [theme, setTheme] = useState(localStorage.getItem('js_theme') || 'light');
+  const L = { dir: LANG_DIR[lang] || 'ltr', home: t(lang, 'home'), news: t(lang, 'news'), reels: t(lang, 'reels'), watch: t(lang, 'watch'), menu: t(lang, 'menu') };
+  const [platform, setPlatform] = useState<Platform | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [msgUnread, setMsgUnread] = useState(0);
+  const [createKind, setCreateKind] = useState<string | null>(null);
+
+  useEffect(() => {
+    const h = (e: any) => { setToastMsg(e.detail); setTimeout(() => setToastMsg(''), 3200); };
+    window.addEventListener('js-toast', h);
+    if (getToken()) api('/me').then((r) => setMe(r.user)).catch(() => setToken(''));
+    api('/platform').then(setPlatform).catch(() => setPlatform(null));
+    initAccessibility(null);
+    const um = window.location.pathname.match(/^\/@(.+)$/);
+    if (um) api('/users/by-username/' + encodeURIComponent(decodeURIComponent(um[1])))
+      .then((r) => { setView('profile'); setViewId(r.user.id); }).catch(() => {});
+    return () => window.removeEventListener('js-toast', h);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dir = L.dir;
+    document.documentElement.lang = lang;
+    document.documentElement.dataset.theme = theme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;
+    localStorage.setItem('js_lang', lang); localStorage.setItem('js_theme', theme);
+  }, [lang, theme]);
+  useEffect(() => { if (me) initAccessibility(me); }, [me]);
+  useEffect(() => {
+    if (!me) return;
+    const load = () => { api('/notifications').then((r) => setUnread(r.unread)).catch(() => {});
+      api('/conversations').then((r) => setMsgUnread(r.unread_total ?? (r.conversations || []).reduce((a: number, c: any) => a + (c.unread_count || 0), 0))).catch(() => {}); };
+    load(); const t = setInterval(load, 30000); return () => clearInterval(t);
+  }, [me, view]);
+
+  const go = (v: View, id?: number) => { setView(v); setViewId(id); window.scrollTo(0, 0); };
+  useKeyboardShortcuts(go, () => setHelpOpen(true));
+  const needLogin = (v: View) => { if (!me) { go('auth'); toast('আগে লগইন করুন'); } else go(v); };
+
+  const menuDefs: [string, string, I18nKey][] = [
+    ['home', '🏠', 'home'], ['news', '📰', 'news'], ['reels', '🎬', 'reels'], ['watch', '📺', 'watch'],
+    ['photos', '🖼', 'photos'], ['stories', '⭕', 'stories'], ['friends', '👥', 'friends'],
+    ['messenger', '💬', 'messenger'], ['callhistory', '📞', 'callHistory'],
+    ['groups', '👨‍👩‍👧', 'groups'], ['pages', '🚩', 'pages'],
+    ['market', '🛒', 'market'], ['events', '📅', 'events'], ['games', '🎮', 'games'],
+    ['creator', '⭐', 'creator'], ['ads', '📣', 'ads'], ['business', '💼', 'business'],
+    ['services', '🛎', 'services'], ['blood', '🩸', 'blood'], ['jobs', '🧑‍💼', 'jobs'],
+    ['directory', '🏪', 'directory'],
+    ['explore', '🧭', 'explore'], ['live', '🔴', 'live'], ['favorites', '⭐', 'favorites'],
+    ['fundraisers', '💝', 'fundraisers'], ['orders', '📦', 'orders'],
+    ['saved', '🔖', 'saved'], ['memories', '🕰', 'memories'], ['search', '🔍', 'search'],
+    ['ai', '🤖', 'ai'], ['support', '🆘', 'support'], ['settings', '⚙️', 'settings'],
+  ];
+  const menu: [string, string, string][] = menuDefs.map(([v, ic, k]) => [v, ic, t(lang, k)]);
+  // Phase 6 menu entries (Bengali labels)
+  menu.push(
+    ['audio', '🎙', 'অডিও রুম'], ['podcasts', '🎧', 'পডকাস্ট'],
+    ['tvradio', '📺', 'লাইভ টিভি ও রেডিও'], ['bookhouse', '📚', 'জাগো সীমান্ত বইঘর'],
+    ['epaper', '🗞', 'ই-পেপার'], ['tips', '🕵️', 'গোপন খবর পাঠান'],
+    ['reporter', '🧑‍💼', 'সাংবাদিক ডেস্ক'], ['editor', '🎨', 'ছবি-ভিডিও এডিটর'],
+    ['qa', '❓', 'প্রশ্ন-উত্তর'], ['forum', '🗣', 'ফোরাম'],
+    ['info', 'ℹ️', 'দরকারি তথ্য'], ['calendar', '🗓', 'ক্যালেন্ডার'],
+    ['notes', '📝', 'আমার নোট'], ['quiz', '🧠', 'কুইজ'],
+  );
+  // Phase 7 menu entries (Bengali labels)
+  menu.push(
+    ['jagochat', '🤖', 'জাগো সীমান্ত চ্যাট'], ['sebaghar', '🏛', 'সেবা ঘর'],
+    ['islamic', '🕌', 'ইসলামিক'], ['education', '🎓', 'শিক্ষা'],
+    ['helplocal', '🏥', 'সাহায্য ও এলাকা'], ['nearby', '🗺', 'কাছের জায়গা'],
+    ['money', '💰', 'টাকার হিসাব'], ['factcheck', '📰', 'ফ্যাক্ট-চেক'],
+  );
+  // Phase 8 menu entries (Bengali labels)
+  menu.push(
+    ['tools', '🧰', 'টুলস ও পোস্টার'], ['sports', '🏏', 'খেলার মাঠ'],
+    ['mosque', '🕌', 'মসজিদ ও জামাত'], ['emergency', '🚑', 'জরুরি নম্বর'],
+    ['property', '🏠', 'ভাড়া-জমি-গাড়ি'], ['biodata', '💍', 'বিয়ের বায়োডাটা'],
+    ['tidetravel', '🏖', 'জোয়ার ও ভ্রমণ'], ['org', '🤝', 'এনজিও ও ইউনিয়ন'],
+    ['points', '🏅', 'পয়েন্ট ও ব্যাজ'], ['contest', '📸', 'প্রতিযোগিতা'],
+    ['music', '🎵', 'গান'],
+  );
+  // Phase 9 menu entries (Bengali labels)
+  menu.push(
+    ['business9', '🧾', 'দোকান ও কাজ'], ['schoolexam', '🏫', 'স্কুল ও পরীক্ষা'],
+    ['tournament', '🏆', 'টুর্নামেন্ট ও খেলা'], ['watchparty', '🎬', 'ওয়াচ পার্টি'],
+    ['creative9', '💌', 'কার্ড ও সার্টিফিকেট'], ['healthvault', '💊', 'স্বাস্থ্য ও ভল্ট'],
+    ['familyvillage', '👨‍👩‍👧', 'পরিবার ও গ্রাম'],
+  );
+  // Phase 10 menu entries (Bengali labels)
+  menu.push(
+    ['calendar10', '🗓', 'বাংলা-হিজরি ক্যালেন্ডার'], ['cards10', '💌', 'কার্ড ও স্ক্যানার'],
+    ['tools10', '🧮', 'টুলস ও শিট'], ['life10', '✅', 'কাজ ও স্বাস্থ্য'],
+    ['accounts10', '🕌', 'হিসাব ও ব্যবসা'], ['bazaar10', '🔨', 'নিলাম ও অফার'],
+    ['playread10', '🧩', 'খেলা ও বই'], ['more10', '🌍', 'চাকরি ও অফলাইন'],
+  );
+  // Phase 11 menu entries (Bengali labels)
+  menu.push(
+    ['studio11', '🎬', 'নিউজ স্টুডিও'], ['design11', '🖼', 'ডিজাইন'],
+    ['docs11', '✉️', 'চিঠি ও চুক্তি'], ['deen11', '🕌', 'দ্বীন'],
+    ['qurbani11', '🐄', 'কোরবানি ও হজ'], ['foodhealth11', '🍽', 'খাবার ও স্বাস্থ্য'],
+    ['sos11', '🚨', 'জরুরি ও এলাকা'], ['fish11', '🐟', 'মাছ ও নৌকা'],
+    ['musicvoice11', '🎹', 'গান ও কণ্ঠ'], ['work11', '🧠', 'কাজের বোর্ড'],
+    ['access11', '♿', 'সবার জন্য'],
+  );
+  if (me && (me.role !== 'user' || me.admin_role)) menu.push(['admin', '🛡', t(lang, 'admin')]);
+  // Views anyone can open without login (money needs login — personal data).
+  const PUBLIC_VIEWS = ['home', 'news', 'reels', 'watch', 'photos', 'stories', 'search', 'games',
+    'explore', 'live', 'fundraisers', 'market', 'services', 'blood', 'jobs', 'directory',
+    'tvradio', 'bookhouse', 'epaper', 'tips', 'qa', 'forum', 'info',
+    'jagochat', 'sebaghar', 'islamic', 'education', 'helplocal', 'nearby', 'factcheck',
+    'tools', 'sports', 'mosque', 'emergency', 'property', 'tidetravel', 'org', 'contest', 'music',
+    'tournament', 'creative9', 'healthvault', 'familyvillage',
+    'calendar10', 'cards10', 'tools10', 'bazaar10', 'playread10', 'more10',
+    'studio11', 'design11', 'docs11', 'deen11', 'qurbani11', 'foodhealth11',
+    'sos11', 'fish11', 'musicvoice11', 'access11'];
+
+  return (
+    <div>
+      <header className="topbar fb-topbar">
+        <button className="topicon mobile-only" title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="menu" size={27} /></button>
+        <img className="logo desktop-only" src="/logo.jpg" alt="জাগো সীমান্ত" onClick={() => go('home')} style={{ cursor: 'pointer' }} />
+        <div className="brandwrap" onClick={() => go('home')} style={{ cursor: 'pointer' }}>
+          <div className="brand">{platform?.site_name && platform.site_name !== 'জাগো সীমান্ত'
+            ? platform.site_name : 'জাগো সীমান্ত'}</div>
+          <div className="tagline desktop-only">{platform?.tagline || 'সত্যের সন্ধানে, মানুষের পাশে।'}</div>
+        </div>
+        <nav className="centernav desktop-only">
+          {([['home','home','হোম'],['friends','friends','বন্ধু'],['watch','video','ভিডিও'],['market','store','মার্কেট'],['groups','friends','গ্রুপ'],['reels','reels','রিলস']] as const).map(([v,ic,label])=>(
+            <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','watch','reels','market'].includes(v)?go(v):needLogin(v)}><Icon name={ic} size={25} /></button>))}
+        </nav>
+        <div className="spacer" />
+        <select className="desktop-only" style={{ width: 92 }} value={lang} aria-label={t(lang, 'language')} onChange={(e) => setLang(e.target.value)}>
+          <option value="bn">বাংলা</option><option value="en">English</option><option value="ar">العربية</option>
+        </select>
+        <button className="iconbtn desktop-only" title={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} aria-label={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
+        <button className="topicon" title="তৈরি করুন" aria-label="তৈরি করুন" onClick={() => me ? setCreateKind('post') : go('auth')}><Icon name="plusSquare" size={27} /></button>
+        <button className="topicon" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={27} /></button>
+        {me ? <>
+          <button className="topicon desktop-only" title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} onClick={() => go('notifications')}><Icon name="bell" size={25} />{unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</button>
+          <button className="topicon" title={t(lang, 'messenger')} aria-label={t(lang, 'messenger')} onClick={() => needLogin('messenger')}><Icon name="chat" size={27} />{msgUnread > 0 && <span className="badge">{msgUnread > 9 ? '9+' : msgUnread}</span>}</button>
+          <span className="desktop-only" onClick={() => go('profile', me.id)} style={{ cursor: 'pointer' }}><Avatar user={me} size={38} /></span>
+        </> : <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>}
+      </header>
+      {platform?.announcement && <div className="announcebar" role="status">📣 {platform.announcement}</div>}
+      {platform?.maintenance_mode && me?.role !== 'admin' &&
+        <div className="maintainbar" role="alert">🔧 সাইটে মেরামতের কাজ চলছে — কিছু সুবিধা এখন কাজ নাও করতে পারে। একটু পরে আবার আসুন।</div>}
+
+      <div className="layout">
+        <aside className="leftcol">
+          <nav className="menu">
+            {me && <button onClick={() => go('profile', me.id)}><Avatar user={me} size={30} /> {me.name}</button>}
+            {menu.map(([v, ic, label]) => (
+              <button key={v} className={view === v ? 'active' : ''} onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
+                <span>{ic}</span> {label}
+              </button>
+            ))}
+            <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">👍 জাগো সীমান্ত ফেসবুক ফলো করুন</a>
+          </nav>
+        </aside>
+
+        <main>
+          {view === 'auth' && <Auth platform={platform} onLogin={(u) => { setMe(u); go('home'); }} />}
+          {view === 'home' && <Home me={me} go={go} />}
+          {view === 'news' && <NewsView me={me} go={go} />}
+          {view === 'services' && <ServicesView me={me} go={go} initialTab="info" />}
+          {view === 'blood' && <ServicesView me={me} go={go} initialTab="blood" />}
+          {view === 'jobs' && <ServicesView me={me} go={go} initialTab="jobs" />}
+          {view === 'directory' && <ServicesView me={me} go={go} initialTab="directory" />}
+          {view === 'callhistory' && me && <CallHistoryView />}
+          {view === 'watch' && <Section me={me} go={go} type="video" title="📺 ভিডিও" empty="এখনো কোনো ভিডিও আপলোড হয়নি।" composer="video" />}
+          {view === 'photos' && <Section me={me} go={go} type="photo" title="🖼 ছবি" empty="এখনো কোনো ছবি আপলোড হয়নি।" composer="photo" />}
+          {view === 'reels' && <Reels me={me} go={go} />}
+          {view === 'stories' && <Stories me={me} go={go} />}
+          {view === 'profile' && viewId && <Profile me={me} userId={viewId} go={go} setMe={setMe} />}
+          {view === 'friends' && me && <Friends go={go} />}
+          {view === 'messenger' && me && <Messenger me={me} initialUser={viewId} />}
+          {view === 'groups' && me && <Groups me={me} go={go} groupId={viewId} />}
+          {view === 'pages' && me && <Pages me={me} go={go} pageId={viewId} />}
+          {view === 'market' && <Market me={me} go={go} />}
+          {view === 'events' && <Events me={me} />}
+          {view === 'games' && <Games me={me} />}
+          {view === 'creator' && me && <Creator />}
+          {view === 'ads' && me && <Ads />}
+          {view === 'business' && me && <Business go={go} />}
+          {view === 'saved' && me && <PostList me={me} go={go} path="/saved" title="🔖 সেভ করা পোস্ট" empty="কিছু সেভ করা নেই।" />}
+          {view === 'memories' && me && <PostList me={me} go={go} path="/memories" title="🕰 আপনার স্মৃতি (পুরনো পোস্ট)" empty="এখনো পুরনো পোস্ট নেই।" />}
+          {view === 'search' && <Search me={me} go={go} />}
+          {view === 'notifications' && me && <Notifications go={go} />}
+          {view === 'ai' && me && <AiAssistant />}
+          {view === 'support' && me && <Support me={me} />}
+          {view === 'settings' && me && <Settings me={me} setMe={setMe} go={go} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} />}
+          {view === 'admin' && me && <Admin me={me} />}
+          {view === 'explore' && <ExploreView me={me} go={go} />}
+          {view === 'live' && <LiveView me={me} go={go} />}
+          {view === 'favorites' && me && <FavoritesView me={me} go={go} />}
+          {view === 'fundraisers' && <FundraisersView me={me} go={go} />}
+          {view === 'shop' && <ShopView me={me} go={go} sellerId={viewId} />}
+          {view === 'orders' && me && <OrdersView me={me} go={go} />}
+          {view === 'audio' && me && <AudioView me={me} go={go} />}
+          {view === 'podcasts' && me && <AudioView me={me} go={go} initialTab="podcasts" />}
+          {view === 'tvradio' && <TvRadioView me={me} go={go} />}
+          {view === 'bookhouse' && <BookhouseView me={me} go={go} />}
+          {view === 'epaper' && <EpaperView me={me} go={go} />}
+          {view === 'tips' && <TipsView me={me} go={go} />}
+          {view === 'reporter' && me && <ReporterView me={me} go={go} />}
+          {view === 'editor' && me && <EditorView me={me} go={go} />}
+          {view === 'qa' && <QaForumView me={me} go={go} />}
+          {view === 'forum' && <QaForumView me={me} go={go} initialTab="forum" />}
+          {view === 'info' && <InfoView me={me} go={go} />}
+          {view === 'calendar' && me && <CalendarNotesView me={me} go={go} />}
+          {view === 'notes' && me && <CalendarNotesView me={me} go={go} initialTab="notes" />}
+          {view === 'quiz' && me && <QuizView me={me} go={go} />}
+          {view === 'jagochat' && <JagoChatView me={me} go={go} />}
+          {view === 'sebaghar' && <SebagharView me={me} go={go} />}
+          {view === 'islamic' && <IslamicView me={me} go={go} />}
+          {view === 'education' && <EducationView me={me} go={go} />}
+          {view === 'helplocal' && <HelpLocalView me={me} go={go} />}
+          {view === 'nearby' && <NearbyView me={me} go={go} />}
+          {view === 'money' && <MoneyView me={me} go={go} />}
+          {view === 'factcheck' && <FactcheckView me={me} go={go} />}
+          {view === 'tools' && <ToolsView me={me} go={go} />}
+          {view === 'sports' && <SportsView me={me} go={go} />}
+          {view === 'mosque' && <MosqueView me={me} go={go} />}
+          {view === 'emergency' && <EmergencyView me={me} go={go} />}
+          {view === 'property' && <PropertyView me={me} go={go} />}
+          {view === 'biodata' && me && <BiodataView me={me} go={go} />}
+          {view === 'tidetravel' && <TideTravelView me={me} go={go} />}
+          {view === 'org' && <OrgView me={me} go={go} />}
+          {view === 'points' && me && <PointsView me={me} go={go} />}
+          {view === 'contest' && <ContestView me={me} go={go} />}
+          {view === 'music' && <MusicView me={me} go={go} />}
+          {view === 'business9' && me && <Business9View me={me} go={go} />}
+          {view === 'schoolexam' && me && <SchoolExamView me={me} go={go} />}
+          {view === 'tournament' && <TournamentGamesView me={me} go={go} />}
+          {view === 'watchparty' && me && <WatchPartyView me={me} go={go} />}
+          {view === 'creative9' && <Creative9View me={me} go={go} />}
+          {view === 'healthvault' && <HealthVaultView me={me} go={go} />}
+          {view === 'familyvillage' && <FamilyVillageView me={me} go={go} />}
+          {view === 'calendar10' && <Calendar10View me={me} go={go} />}
+          {view === 'cards10' && <CardsScan10View me={me} go={go} />}
+          {view === 'tools10' && <Tools10View me={me} go={go} />}
+          {view === 'life10' && me && <Life10View me={me} go={go} />}
+          {view === 'accounts10' && me && <Accounts10View me={me} go={go} />}
+          {view === 'bazaar10' && <Bazaar10View me={me} go={go} />}
+          {view === 'playread10' && <PlayRead10View me={me} go={go} />}
+          {view === 'more10' && <More10View me={me} go={go} />}
+          {view === 'studio11' && <Studio11View me={me} go={go} />}
+          {view === 'design11' && <Design11View me={me} go={go} />}
+          {view === 'docs11' && <Docs11View me={me} go={go} />}
+          {view === 'deen11' && <Deen11View me={me} go={go} />}
+          {view === 'qurbani11' && <Qurbani11View me={me} go={go} />}
+          {view === 'foodhealth11' && <FoodHealth11View me={me} go={go} />}
+          {view === 'sos11' && <SosIssues11View me={me} go={go} />}
+          {view === 'fish11' && <Fish11View me={me} go={go} />}
+          {view === 'musicvoice11' && <MusicVoice11View me={me} go={go} />}
+          {view === 'work11' && me && <Work11View me={me} go={go} />}
+          {view === 'access11' && <Access11View me={me} go={go} />}
+          {view === 'menu' && <div className="card"><h2>☰ {L.menu}</h2>
+            <div className="menugrid">{menu.map(([v, ic, label]) => (
+              <button key={v} className="btn grey" onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>{ic} {label}</button>))}
+              <a className="btn grey" href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">👍 ফেসবুক ফলো করুন</a>
+              <button className="btn grey" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀️ ' + t(lang, 'lightMode') : '🌙 ' + t(lang, 'darkMode')}</button>
+              <button className="btn grey" onClick={() => setHelpOpen(true)}>⌨️ কিবোর্ড শর্টকাট (?)</button>
+            </div>
+            <div style={{ marginTop: 12 }}><InstallButton /></div>
+            <label className="muted">ভাষা / Language / اللغة</label>
+            <select value={lang} onChange={(e) => setLang(e.target.value)}>
+              <option value="bn">বাংলা</option><option value="en">English</option><option value="ar">العربية</option>
+            </select>
+          </div>}
+        </main>
+
+        <aside className="rightcol">
+          <div className="card"><h3>জাগো সীমান্ত</h3>
+            <p className="muted">সত্যের সন্ধানে, মানুষের পাশে।<br />সীমান্তের মানুষের নিজের প্ল্যাটফর্ম — খবর, ভিডিও, রিলস, গ্রুপ, পেজ, মার্কেটপ্লেস সব একসাথে।</p>
+            <div className="row">
+              <button className="btn small green" onClick={() => go('sebaghar')}>🏛 সেবা ঘর</button>
+              <button className="btn small" onClick={() => go('bookhouse')}>📚 বইঘর</button>
+            </div>
+          </div>
+          <ContactsRail me={me} go={go} />
+          <RightRail me={me} go={go} />
+          <div className="card"><h3>👍 ফেসবুকে ফলো করুন</h3>
+            <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">facebook.com/JagoSimanto</a>
+          </div>
+        </aside>
+      </div>
+
+      {createKind && me && <div className="modalback" onClick={() => setCreateKind(null)}>
+        <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="তৈরি করুন">
+          <div className="sheethead"><b>তৈরি করুন</b>
+            <button className="topicon" aria-label="বন্ধ করুন" onClick={() => setCreateKind(null)}><Icon name="close" size={22} /></button></div>
+          <div className="chips">
+            {([['post', 'পোস্ট'], ['photo', 'ছবি'], ['video', 'ভিডিও'], ['reel', 'রিল'], ['news', 'খবর']] as const).map(([k, label]) => (
+              <button key={k} className={'chip' + (createKind === k ? ' active' : '')} onClick={() => setCreateKind(k)}>{label}</button>))}
+            <button className="chip" onClick={() => { setCreateKind(null); go('stories'); }}>স্টোরি</button>
+            <button className="chip" onClick={() => { setCreateKind(null); go('live'); }}>লাইভ</button>
+          </div>
+          <Composer kind={createKind as any} onDone={() => { const k = createKind; setCreateKind(null);
+            go(k === 'news' ? 'news' : k === 'reel' ? 'reels' : k === 'video' ? 'watch' : k === 'photo' ? 'photos' : 'home'); }} />
+        </div></div>}
+      <nav className="bottomnav fb-bottomnav" aria-label="প্রধান মেনু">
+        {([['reels', 'reels', L.reels], ['home', 'home', L.home], ['news', 'news', L.news], ['menu', 'menu', L.menu]] as const).map(([v, ic, label]) => (
+          <button key={v} title={label} aria-label={label} className={view === v ? 'active' : ''} onClick={() => go(v)}><Icon name={ic} size={27} /></button>
+        ))}
+        <button title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} className={view === 'notifications' ? 'active' : ''}
+          onClick={() => me ? go('notifications') : go('auth')}><span className="naviconwrap"><Icon name="bell" size={27} />{me && unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</span></button>
+        <button title={t(lang, 'profile')} aria-label={t(lang, 'profile')} className={view === 'profile' ? 'active' : ''}
+          onClick={() => me ? go('profile', me.id) : go('auth')}>{me ? <Avatar user={me} size={29} /> : <Icon name="friends" size={27} />}</button>
+      </nav>
+      {me && <CallProvider me={me} />}
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+      {toastMsg && <div className="toast">{toastMsg}</div>}
+    </div>
+  );
+}
+
+function usePosts(path: string) {
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const load = () => api(path).then((r) => setPosts(r.posts)).catch((e) => { errMsg(e); setPosts([]); });
+  useEffect(() => { load(); }, [path]);
+  return { posts, load };
+}
+
+function Auth({ onLogin, platform }: { onLogin: (u: User) => void; platform?: Platform | null }) {
+  const [mode, setMode] = useState<'login' | 'register' | 'recover'>('login');
+  const [f, setF] = useState({ name: '', email: '', password: '', totp_code: '' });
+  const registrationClosed = platform?.registration_open === false;
+  const submit = async () => {
+    try {
+      const res = await fetch('/api/auth/' + mode, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(f),
+      });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(r.error || 'সমস্যা হয়েছে');
+      setToken(r.token);
+      toast(mode === 'register' ? 'অ্যাকাউন্ট তৈরি হয়েছে 🎉' : 'স্বাগতম 🌸');
+      if (r.first_user_admin) toast('আপনি প্রথম ব্যবহারকারী — আপনি অ্যাডমিন 👑');
+      onLogin(r.user);
+    } catch (e) { errMsg(e); }
+  };
+  return <div className="authwrap"><div className="card" style={{ textAlign: 'center' }}>
+    <img src="/logo.jpg" alt="" style={{ width: 90, height: 90, borderRadius: '50%', objectFit: 'cover' }} />
+    <h2>জাগো <span style={{ color: 'var(--accent)' }}>সীমান্ত</span></h2>
+    <p className="muted">সত্যের সন্ধানে, মানুষের পাশে।</p>
+    {mode === 'recover' && <RecoverForm onDone={() => setMode('login')} />}
+    {mode !== 'recover' && <>
+    {mode === 'register' && <input placeholder="আপনার নাম" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}
+    <input placeholder="ইমেইল" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+    <input placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" type="password" value={f.password}
+      onChange={(e) => setF({ ...f, password: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && submit()} />
+    {mode === 'login' && <input placeholder="দুই ধাপ যাচাই কোড (2FA চালু থাকলে)" inputMode="numeric" value={f.totp_code}
+      onChange={(e) => setF({ ...f, totp_code: e.target.value })} />}
+    {registrationClosed && mode === 'register' &&
+      <p className="muted">🔒 এখন নতুন অ্যাকাউন্ট খোলা বন্ধ আছে। যাদের অ্যাকাউন্ট আছে, তারা লগইন করতে পারবেন।</p>}
+    <button className="btn" style={{ width: '100%', marginTop: 8 }} disabled={mode === 'register' && registrationClosed}
+      onClick={submit}>{mode === 'login' ? 'লগইন করুন' : 'অ্যাকাউন্ট খুলুন'}</button>
+    <p className="muted">ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
+    </>}
+    {mode === 'login' && <p><a href="#" onClick={(e) => { e.preventDefault(); setMode('recover'); }}>🔑 পাসওয়ার্ড ভুলে গেছেন?</a></p>}
+    <p className="muted">{mode === 'login' ? 'অ্যাকাউন্ট নেই?' : 'অ্যাকাউন্ট আছে?'}{' '}
+      <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === 'login' ? 'register' : 'login'); }}>
+        {mode === 'login' ? 'নতুন অ্যাকাউন্ট খুলুন' : 'লগইন করুন'}</a></p>
+  </div></div>;
+}
+
+function Home({ me, go }: { me: User | null; go: any }) {
+  const [tab, setTab] = useState('all');
+  const [rank, setRank] = useState('latest');
+  const [composerOpen, setComposerOpen] = useState(false);
+  const { posts, load } = usePosts('/feed?tab=' + tab + (rank === 'recommended' ? '&rank=recommended' : ''));
+  const [stories, setStories] = useState<any[]>([]);
+  useEffect(() => { api('/stories').then((r) => setStories(r.stories)).catch(() => {}); }, []);
+  const openComposer = () => me ? setComposerOpen(true) : go('auth');
+  return <div className="fb-feed">
+    <div className="fb-composer-row">
+      <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
+        {me ? <Avatar user={me} size={42} /> : <img className="avatar" style={{ width: 42, height: 42 }} src="/logo.jpg" alt="" />}</span>
+      <button className="fb-composer-pill" onClick={openComposer}>কী ভাবছেন?</button>
+      <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={openComposer}><Icon name="photo" size={27} /></button>
+    </div>
+    <div className="fb-stories" aria-label="স্টোরি">
+      <button className="fb-story fb-story-create" onClick={() => me ? go('stories') : go('auth')}>
+        <span className="fb-story-create-photo">
+          {me?.avatar_url ? <img src={me.avatar_url} alt="" /> : <img src="/logo.jpg" alt="" />}
+        </span>
+        <span className="fb-story-plus">+</span>
+        <span className="fb-story-create-label">স্টোরি দিন</span>
+      </button>
+      {stories.map((st) => (
+        <button key={st.id} className="fb-story" onClick={() => go('stories')}
+          style={st.bg_color ? { background: st.bg_color } : undefined}>
+          {st.media_url && (String(st.media_url).match(/\.(mp4|webm|mov)$/)
+            ? <video src={st.media_url} muted playsInline preload="metadata" />
+            : <img loading="lazy" src={st.media_url} alt="" />)}
+          {!st.media_url && <span className="fb-story-text">{st.body}</span>}
+          <span className="fb-story-avatar">{st.author_avatar
+            ? <img src={st.author_avatar} alt="" />
+            : <span>{(st.author_name || '?').slice(0, 1)}</span>}</span>
+          <span className="fb-story-name">{st.author_name}</span>
+        </button>))}
+    </div>
+    {composerOpen && me && <div className="modalback" onClick={() => setComposerOpen(false)}>
+      <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="পোস্ট তৈরি করুন">
+        <div className="sheethead"><b>পোস্ট তৈরি করুন</b>
+          <button className="topicon" aria-label="বন্ধ করুন" onClick={() => setComposerOpen(false)}><Icon name="close" size={22} /></button></div>
+        <Composer kind="post" onDone={() => { setComposerOpen(false); load(); }} />
+      </div></div>}
+    {me && <div className="fb-chips" role="tablist" aria-label="ফিড">
+      {([['all', 'সব'], ['friends', 'বন্ধু'], ['following', 'ফলো'], ['latest', 'সর্বশেষ']] as const).map(([tb, label]) => (
+        <button key={tb} className={'fb-chip' + (tab === tb ? ' active' : '')} onClick={() => setTab(tb)}>{label}</button>))}
+      <span className="fb-chip-sep" />
+      <button className={'fb-chip' + (rank === 'latest' ? ' active' : '')} onClick={() => setRank('latest')}>সর্বশেষ আগে</button>
+      <button className={'fb-chip' + (rank === 'recommended' ? ' active' : '')} onClick={() => setRank('recommended')}>প্রস্তাবিত</button>
+    </div>}
+    {posts === null && <Empty text="লোড হচ্ছে…" />}
+    {posts?.length === 0 && <Empty text="এখনো কোনো পোস্ট নেই। প্রথম পোস্টটি আপনিই করুন!" />}
+    {posts?.map((post) => <React.Fragment key={post.id}>
+      <PostCard post={post} me={me} go={go} onChange={load} />
+    </React.Fragment>)}
+    <FeedAds />
+    {me && <RecommendationsSection go={go} />}
+  </div>;
+}
+
+function Section({ me, go, type, title, empty, composer }: any) {
+  const { posts, load } = usePosts('/feed?type=' + type);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const shown = (posts || []).filter((p: Post) => !q || JSON.stringify([p.headline, p.title, p.body, p.description, p.hashtags, p.category, p.place, p.author?.name]).toLowerCase().includes(q.toLowerCase()));
+  return <div><div className="card"><h2>{title}</h2>
+    <div className="uploadbar">
+      <input placeholder="এই বিভাগে খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {me ? <button className="btn" onClick={() => setOpen(!open)}>{open ? '✖ বন্ধ করুন' : '➕ আপলোড'}</button>
+        : <button className="btn" onClick={() => go('auth')}>➕ আপলোড</button>}
+    </div></div>
+    {open && me && <Composer kind={composer} onDone={() => { setOpen(false); load(); }} />}
+    {posts === null && <Empty text="লোড হচ্ছে…" />}
+    {posts?.length === 0 && <Empty text={empty} />}
+    {posts && posts.length > 0 && shown.length === 0 && <Empty text="এই বিভাগে খুঁজে কিছু পাওয়া যায়নি।" />}
+    {type === 'video' && <WatchTrending me={me} go={go} />}
+    {type === 'video' && me && <WatchExtra me={me} />}
+    {shown.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={load} />)}
+  </div>;
+}
+
+function Reels({ me, go }: any) {
+  const { posts, load } = usePosts('/feed?type=reel');
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const shown = (posts || []).filter((p: Post) => !q || JSON.stringify([p.title, p.description, p.hashtags, p.author?.name]).toLowerCase().includes(q.toLowerCase()));
+  return <div><div className="card"><h2>🎬 রিলস</h2><p className="muted">এখানে শুধু রিল ভিডিওই দেখায়।</p>
+    <div className="uploadbar">
+      <input placeholder="রিলসে খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {me ? <button className="btn" onClick={() => setOpen(!open)}>{open ? '✖ বন্ধ করুন' : '➕ রিল আপলোড'}</button>
+        : <button className="btn" onClick={() => go('auth')}>➕ রিল আপলোড</button>}
+    </div></div>
+    {open && me && <Composer kind="reel" onDone={() => { setOpen(false); load(); }} />}
+    {posts?.length === 0 && <Empty text="এখনো কোনো রিল আপলোড হয়নি।" />}
+    {posts && posts.length > 0 && shown.length === 0 && <Empty text="রিলসে খুঁজে কিছু পাওয়া যায়নি।" />}
+    <div className="reel-wrap">{shown.map((p) => (
+      <div key={p.id} className="reel">
+        <video src={p.media_url} controls playsInline loop preload={isDataSaver() ? 'none' : 'metadata'}
+          onTimeUpdate={(e: any) => { const v = e.target; if (me && v.duration) api('/watch/progress', 'POST', { post_id: p.id, progress: v.currentTime / v.duration }).catch(() => {}); }} />
+        <div className="row" style={{ padding: 8 }}>
+          <select style={{ width: 110 }} defaultValue="1" onChange={(e) => {
+            const v = (e.target.closest('.reel') as any)?.querySelector('video'); if (v) v.playbackRate = Number(e.target.value);
+          }}><option value="0.5">0.5x গতি</option><option value="1">1x গতি</option><option value="1.5">1.5x গতি</option><option value="2">2x গতি</option></select>
+          {me && p.author_id !== me.id && <button className="btn small green" onClick={async () => {
+            try { const r = await api('/follow', 'POST', { user_id: p.author_id }); toast(r.following ? 'ফলো করেছেন ✅' : 'আনফলো'); } catch (err) { errMsg(err); }
+          }}>ফলো করুন</button>}
+        </div>
+        <div className="overlay"><b>{p.author?.name}</b> {p.title && <div>{p.title}</div>}
+          <div>{p.hashtags}</div>
+          <div className="muted" style={{ color: '#ddd' }}>❤️ {p.reaction_total} · 💬 {p.comment_count}</div>
+        </div>
+      </div>))}</div>
+    {shown.length > 0 && shown.map((p) => <PostCard key={'c' + p.id} post={p} me={me} go={go} onChange={load} />)}
+  </div>;
+}
+
+function Stories({ me }: any) {
+  const [stories, setStories] = useState<any[]>([]);
+  const [body, setBody] = useState('');
+  const [media, setMedia] = useState('');
+  const [aud, setAud] = useState('public');
+  const load = () => api('/stories').then((r) => setStories(r.stories)).catch(errMsg);
+  useEffect(() => { load(); }, []);
+  const pick = async (file?: File) => { if (file) { try { setMedia((await uploadFile(file)).url); toast('আপলোড হয়েছে'); } catch (e) { errMsg(e); } } };
+  const submit = async () => {
+    try { await api('/stories', 'POST', { body, media_url: media, audience: aud }); setBody(''); setMedia(''); toast('স্টোরি দেওয়া হয়েছে (২৪ ঘণ্টা থাকবে)'); load(); }
+    catch (e) { errMsg(e); }
+  };
+  const [open, setOpen] = useState(false);
+  return <div><div className="card"><h2>⭕ স্টোরি</h2><p className="muted">স্টোরি ২৪ ঘণ্টা পর নিজে থেকে মুছে যায়।</p>
+    {me && <button className="btn" onClick={() => setOpen(!open)}>{open ? '✖ বন্ধ করুন' : '➕ স্টোরি দিন'}</button>}
+    {open && me && <><input placeholder="স্টোরিতে লিখুন…" value={body} onChange={(e) => setBody(e.target.value)} />
+      <select value={aud} onChange={(e) => setAud(e.target.value)}>
+        <option value="public">🌍 সবার জন্য</option><option value="friends">👥 বন্ধুদের জন্য</option><option value="close">💚 ঘনিষ্ঠ বন্ধু (Close friends)</option></select>
+      <div className="row"><label className="btn grey">🖼 ছবি/ভিডিও<input type="file" accept="image/*,video/*" style={{ display: 'none' }} onChange={(e) => pick(e.target.files?.[0])} /></label>
+      <button className="btn" onClick={submit}>স্টোরি দিন</button></div></>}
+  </div>
+    {me && <StoryComposer4 me={me} reload={load} />}
+    {stories.length === 0 && <Empty text="এখন কোনো স্টোরি নেই।" />}
+    {me && <StoriesExtra me={me} go={() => {}} />}
+    <div className="grid2">{stories.map((s) => <div key={s.id} className="card" onClick={() => me && api(`/stories/${s.id}/view`, 'POST', {}).catch(() => {})}>
+      <b>{s.author_name}</b><div className="muted">{new Date(s.created_at + 'Z').toLocaleString('bn-BD')}</div>
+      {s.media_url && (s.media_url.match(/\.(mp4|webm|mov)$/) ? <video className="post-media" src={s.media_url} controls /> : <img className="post-media" loading="lazy" src={s.media_url} alt="" />)}
+      {!s.bg_color && <p>{s.body}</p>}
+      <StoryCard4 story={s} me={me} reload={load} /></div>)}</div>
+  </div>;
+}
+
+function PostList({ me, go, path, title, empty }: any) {
+  const { posts, load } = usePosts(path);
+  return <div><div className="card"><h2>{title}</h2></div>
+    {me && <SavedExtra me={me} go={go} />}
+    {posts?.length === 0 && <Empty text={empty} />}
+    {posts?.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={load} />)}</div>;
+}
+
+function Profile({ me, userId, go, setMe }: any) {
+  const [data, setData] = useState<any>(null);
+  const [edit, setEdit] = useState(false);
+  const [tab, setTab] = useState('all');
+  const [f, setF] = useState<any>({});
+  const load = () => api('/users/' + userId).then((r) => { setData(r); setF(r.user); }).catch(errMsg);
+  useEffect(() => { load(); }, [userId]);
+  if (!data) return <Empty text="লোড হচ্ছে…" />;
+  const u: User = data.user; const rel = data.relation || {};
+  const own = me && me.id === u.id;
+  const act = async (fn: () => Promise<any>, msg?: string) => { try { const r = await fn(); if (msg) toast(msg); load(); return r; } catch (e) { errMsg(e); } };
+  const pick = async (field: string, file?: File) => {
+    if (!file) return;
+    try { const r = await uploadFile(file); await api('/profile', 'PUT', { [field]: r.url }); toast('ছবি বদল হয়েছে ✅'); load(); if (own) setMe({ ...me, [field]: r.url }); }
+    catch (e) { errMsg(e); }
+  };
+  const save = async () => {
+    try { const r = await api('/profile', 'PUT', f); setMe(r.user); setEdit(false); toast('সেভ হয়েছে ✅'); load(); }
+    catch (e) { errMsg(e); }
+  };
+  return <div>
+    <div className="card">
+      {u.cover_url ? <img loading="lazy" className="cover" src={u.cover_url} alt="" /> : <div className="cover" />}
+      {u.avatar_url ? <img loading="lazy" className="bigavatar" src={u.avatar_url} alt="" /> : <span className="bigavatar avatar" style={{ fontSize: 44 }}>{u.name.slice(0, 1)}</span>}
+      <h2>{u.name} {u.verified && <span title="যাচাই করা">✔️</span>} {u.role === 'admin' && '👑'}{u.role === 'moderator' && '🛡'}</h2>
+      {u.username && <div className="muted">@{u.username} · {u.profile_url}</div>}
+      <div className="muted">
+        {u.education && <div>🎓 {u.education}</div>}{u.workplace && <div>💼 {u.workplace}</div>}
+        {u.city && <div>🏙 বর্তমান শহর: {u.city}</div>}{u.hometown && <div>🏡 নিজের এলাকা: {u.hometown}</div>}
+        {u.website && <div>🔗 <a href={u.website} target="_blank" rel="noreferrer">{u.website}</a></div>}
+        {(u as any).dob && <div>🎂 জন্মতারিখ: {new Date((u as any).dob).toLocaleDateString('bn-BD')}</div>}
+      </div>
+      {u.bio && <p>{u.bio}</p>}
+      <div className="muted">{u.location && '📍' + u.location + ' · '}{u.friends} বন্ধু · {u.followers} ফলোয়ার · {u.following} ফলো করছেন</div>
+      <div className="row" style={{ marginTop: 10 }}>
+        {own && <>
+          <button className="btn small green" onClick={() => go('stories')}>➕ স্টোরি দিন</button>
+          <button className="btn small" onClick={() => setEdit(!edit)}>✏️ প্রোফাইল বদলান</button>
+          <label className="btn small grey">🖼 প্রোফাইল ছবি<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => pick('avatar_url', e.target.files?.[0])} /></label>
+          <label className="btn small grey">🌄 কভার ছবি<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => pick('cover_url', e.target.files?.[0])} /></label>
+        </>}
+        {me && !own && <>
+          {!rel.is_friend && !rel.request_sent && !rel.request_received &&
+            <button className="btn small" onClick={() => act(() => api('/friends/request', 'POST', { user_id: u.id }), 'বন্ধু অনুরোধ পাঠানো হয়েছে')}>➕ বন্ধু হোন</button>}
+          {rel.request_sent && <span className="pill">অনুরোধ পাঠানো হয়েছে</span>}
+          {rel.is_friend && <span className="pill">✅ বন্ধু</span>}
+          <button className="btn small green" onClick={() => act(() => api('/follow', 'POST', { user_id: u.id }))}>{rel.following ? 'আনফলো' : 'ফলো করুন'}</button>
+          <button className="btn small grey" onClick={() => go('messenger', u.id)}>💬 বার্তা</button>
+          <CallStartButtons user={{ id: u.id, name: u.name }} />
+          <button className="btn small grey" onClick={() => act(() => api('/block', 'POST', { user_id: u.id }))}>{rel.blocked ? 'ব্লক খুলুন' : '🚫 ব্লক'}</button>
+          <FavoriteButton type="user" refId={u.id} />
+          <button className="btn small grey" onClick={() => { const r = prompt('রিপোর্টের কারণ'); if (r) act(() => api('/reports', 'POST', { target_type: 'user', target_id: u.id, reason: r }), 'রিপোর্ট পাঠানো হয়েছে'); }}>🚩 রিপোর্ট</button>
+        </>}
+      </div>
+      {edit && own && <div style={{ marginTop: 12 }}>
+        <input placeholder="নাম" value={f.name || ''} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <input placeholder="ইউজারনেম" value={f.username || ''} onChange={(e) => setF({ ...f, username: e.target.value })} />
+        <textarea placeholder="নিজের সম্পর্কে (Bio)" value={f.bio || ''} onChange={(e) => setF({ ...f, bio: e.target.value })} />
+        <input placeholder="এলাকা/ঠিকানা" value={f.location || ''} onChange={(e) => setF({ ...f, location: e.target.value })} />
+        <input placeholder="ওয়েবসাইট" value={f.website || ''} onChange={(e) => setF({ ...f, website: e.target.value })} />
+        <div className="grid2">
+          <input placeholder="শিক্ষা (Education)" value={f.education || ''} onChange={(e) => setF({ ...f, education: e.target.value })} />
+          <input placeholder="কর্মস্থল (Workplace)" value={f.workplace || ''} onChange={(e) => setF({ ...f, workplace: e.target.value })} />
+          <input placeholder="বর্তমান শহর" value={f.city || ''} onChange={(e) => setF({ ...f, city: e.target.value })} />
+          <input placeholder="নিজের এলাকা (Hometown)" value={f.hometown || ''} onChange={(e) => setF({ ...f, hometown: e.target.value })} />
+        </div>
+        <div className="grid2">
+          <label className="muted">🎂 জন্মতারিখ<input type="date" value={f.dob || ''} onChange={(e) => setF({ ...f, dob: e.target.value })} /></label>
+          <label className="muted">লিঙ্গ<select value={f.gender || ''} onChange={(e) => setF({ ...f, gender: e.target.value })}>
+            <option value="">বেছে নিন (ঐচ্ছিক)</option><option value="male">পুরুষ</option>
+            <option value="female">মহিলা</option><option value="other">অন্যান্য</option>
+            <option value="prefer_not_say">বলতে চাই না</option></select></label>
+        </div>
+        <button className="btn" onClick={save}>সেভ করুন</button>
+      </div>}
+    </div>
+    <ShareCard userId={u.id} />
+    <div className="tabs">
+      {([['all', 'সব পোস্ট'], ['photo', '🖼 ছবি'], ['reel', '🎬 রিলস'], ['video', '📺 ভিডিও'], ['news', '📰 খবর']] as const).map(([t, label]) => (
+        <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{label}</button>))}
+    </div>
+    {data.posts.filter((p: Post) => tab === 'all' || p.type === tab).length === 0 &&
+      <Empty text={tab === 'all' ? 'এখনো কোনো পোস্ট নেই।' : 'এই বিভাগে এখনো কিছু নেই।'} />}
+    {data.posts.filter((p: Post) => tab === 'all' || p.type === tab).map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={load} />)}
+  </div>;
+}
+
+function Friends({ go }: any) {
+  const [data, setData] = useState<any>(null);
+  const load = () => api('/friends').then(setData).catch(errMsg);
+  useEffect(() => { load(); }, []);
+  if (!data) return <Empty text="লোড হচ্ছে…" />;
+  const row = (u: User, actions: React.ReactNode) => (
+    <div key={u.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+      <Avatar user={u} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>{actions}
+    </div>);
+  const respond = async (id: number, action: string) => { try { await api('/friends/respond', 'POST', { user_id: id, action }); load(); } catch (e) { errMsg(e); } };
+  const request = async (id: number) => { try { await api('/friends/request', 'POST', { user_id: id }); toast('অনুরোধ পাঠানো হয়েছে'); load(); } catch (e) { errMsg(e); } };
+  return <div>
+    <div className="card"><h2>👥 বন্ধু অনুরোধ ({data.requests.length})</h2>
+      {data.requests.length === 0 && <p className="muted">কোনো অনুরোধ নেই।</p>}
+      {data.requests.map((u: User) => row(u, <>
+        <button className="btn small green" onClick={() => respond(u.id, 'accept')}>গ্রহণ করুন</button>
+        <button className="btn small grey" onClick={() => respond(u.id, 'reject')}>বাতিল</button></>))}
+    </div>
+    <div className="card"><h2>আপনার বন্ধু ({data.friends.length})</h2>
+      {data.friends.length === 0 && <p className="muted">এখনো বন্ধু নেই।</p>}
+      {data.friends.map((u: User) => row(u, <>
+        <button className="btn small grey" onClick={() => go('messenger', u.id)}>💬 বার্তা</button>
+        <button className="btn small grey" onClick={async () => { if (confirm('বন্ধু তালিকা থেকে সরাবেন?')) { await api('/friends/unfriend', 'POST', { user_id: u.id }); load(); } }}>আনফ্রেন্ড</button>
+        <button className="btn small grey" onClick={async () => { const r = await api('/friends/restrict', 'POST', { user_id: u.id }); toast(r.restricted ? 'সীমিত (restricted) করা হয়েছে' : 'সীমা খোলা হয়েছে'); }}>সীমিত করুন</button></>))}
+    </div>
+    <div className="card"><h2>মানুষ খুঁজুন</h2>
+      {data.suggestions.length === 0 && <p className="muted">নতুন কেউ নেই এখন।</p>}
+      {data.suggestions.map((u: User) => row(u, <button className="btn small" onClick={() => request(u.id)}>➕ বন্ধু হোন</button>))}
+    </div>
+    <FriendsExtra go={go} />
+  </div>;
+}
+
+function Messenger({ me, initialUser }: { me: User; initialUser?: number }) {
+  const [convs, setConvs] = useState<any[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+  const [msgs, setMsgs] = useState<any[]>([]);
+  const [text, setText] = useState('');
+  const [typing, setTyping] = useState('');
+  const boxRef = useRef<HTMLDivElement>(null);
+  const loadConvs = () => api('/conversations').then((r) => setConvs(r.conversations)).catch(errMsg);
+  const loadMsgs = (cid: number) => api(`/conversations/${cid}/messages`).then((r) => setMsgs(r.messages)).catch(errMsg);
+  useEffect(() => { loadConvs(); }, []);
+  useEffect(() => {
+    if (initialUser) api('/conversations', 'POST', { user_id: initialUser })
+      .then((r) => { setActive(r.conversation_id); loadConvs(); }).catch(errMsg);
+  }, [initialUser]);
+  useEffect(() => { if (active) loadMsgs(active); }, [active]);
+  useEffect(() => { boxRef.current?.scrollTo(0, 999999); }, [msgs]);
+  useEffect(() => {
+    const es = new EventSource('/api/messages/stream?token=' + encodeURIComponent(localStorage.getItem('js_token') || ''));
+    es.addEventListener('message', (e: any) => {
+      const m = JSON.parse(e.data);
+      setMsgs((prev) => (m.conversation_id === active ? [...prev, m] : prev));
+      loadConvs();
+    });
+    es.addEventListener('typing', (e: any) => {
+      const t = JSON.parse(e.data);
+      if (t.conversation_id === active) { setTyping(t.name + ' লিখছেন…'); setTimeout(() => setTyping(''), 2500); }
+    });
+    return () => es.close();
+  }, [active]);
+  const send = async () => {
+    if (!text.trim() || !active) return;
+    try { const r = await api(`/conversations/${active}/messages`, 'POST', { body: text }); setMsgs([...msgs, r.message]); setText(''); loadConvs(); }
+    catch (e) { errMsg(e); }
+  };
+  const pickImg = async (file?: File) => {
+    if (!file || !active) return;
+    try { const up = await uploadFile(file);
+      const r = await api(`/conversations/${active}/messages`, 'POST', { body: '', media_url: up.url, kind: 'image' });
+      setMsgs([...msgs, r.message]); loadConvs();
+    } catch (e) { errMsg(e); }
+  };
+  return <div><div className="card"><h2>💬 মেসেঞ্জার</h2>
+    <MessageRequests reload={loadConvs} />
+    <MessengerExtra me={me} active={active} setActive={setActive} reload={loadConvs} />
+    {convs.length === 0 && <p className="muted">কোনো কথোপকথন নেই। কারো প্রোফাইল থেকে "বার্তা" চাপুন।</p>}
+    {convs.map((c) => <div key={c.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+      onClick={() => setActive(c.id)}>
+      <span className="avatar">{((c.is_group ? c.title : c.other_name) || '?').slice(0, 1)}</span>
+      <div style={{ flex: 1, minWidth: 0 }}><b>{c.is_group ? '👨‍👩‍👧 ' + (c.title || 'গ্রুপ চ্যাট') : c.other_name}</b>
+        {c.archived ? <span className="pill">আর্কাইভ</span> : null}{c.muted ? <span className="pill">🔇 মিউট</span> : null}
+        <div className="muted">{c.last_body || 'কথা শুরু করুন'}
+        {!c.is_group && c.other_last_active ? ' · শেষ সক্রিয়: ' + new Date(c.other_last_active).toLocaleString('bn-BD') : ''}</div></div>
+      {active === c.id && <span className="pill">খোলা আছে</span>}
+    </div>)}
+  </div>
+    {active && <div className="card">
+      {(() => { const c = convs.find((x) => x.id === active);
+        return c && !c.is_group && c.other_id ? <div className="row" style={{ marginBottom: 8 }}>
+          <b style={{ flex: 1, minWidth: 0 }}>{c.other_name}</b>
+          <CallStartButtons user={{ id: c.other_id, name: c.other_name || 'ব্যবহারকারী' }} />
+        </div> : null; })()}
+      <div className="chatbox" ref={boxRef}>
+        {msgs.length === 0 && <div className="empty">বার্তা পাঠিয়ে কথা শুরু করুন</div>}
+        {msgs.map((m) => <div key={m.id} className={'msg' + (m.sender_id === me.id ? ' mine' : '')}>
+          {m.reply_to_id ? <div className="muted">↩ উত্তরে</div> : null}
+          <MessageBody4 m={m} />
+          {m.reactions?.length ? <div>{m.reactions.map((r: any) => r.type + ' ' + r.c).join(' ')}</div> : null}
+          <div className="muted" style={{ color: 'inherit', opacity: .75 }}>{m.sender_name} · {new Date(m.created_at + 'Z').toLocaleTimeString('bn-BD')}{m.edited ? ' · বদলানো' : ''}</div>
+          <MessageActions msg={m} me={me} reload={() => active && loadMsgs(active)} />{' '}
+          <MessageForward msg={m} convs={convs} /></div>)}
+      </div>
+      {typing && <div className="muted">{typing}</div>}
+      <div className="row"><input placeholder="বার্তা লিখুন…" value={text}
+        onChange={(e) => { setText(e.target.value); api(`/conversations/${active}/typing`, 'POST', {}).catch(() => {}); }}
+        onKeyDown={(e) => e.key === 'Enter' && send()} />
+        <label className="btn grey" title="ছবি পাঠান">🖼<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => pickImg(e.target.files?.[0])} /></label>
+        <button className="btn" onClick={send}>পাঠান</button></div>
+      <MessengerTools active={active} onSent={(m: any) => { setMsgs((prev) => [...prev, m]); loadConvs(); }} />
+      <p className="muted">বার্তা সাথে সাথে পৌঁছায় (real-time)। ভয়েস, স্টিকার, GIF, ফাইল ও গোপন বার্তা উপরের বোতামে। উপরে 📞/🎥 বোতামে অডিও/ভিডিও কল করা যায় — কিছু নেটওয়ার্কে কল নাও চলতে পারে (TURN সার্ভার লাগবে)।</p>
+    </div>}
+  </div>;
+}
+
+function Groups({ me, go, groupId }: any) {
+  const [groups, setGroups] = useState<any[]>([]);
+  const [detail, setDetail] = useState<any>(null);
+  const [f, setF] = useState<any>({ name: '', description: '', privacy: 'public', privacy_level: 'public', rules: '', approval_required: false });
+  const load = () => api('/groups').then((r) => setGroups(r.groups)).catch(errMsg);
+  const open = (id: number) => api('/groups/' + id).then(setDetail).catch(errMsg);
+  useEffect(() => { load(); if (groupId) open(groupId); }, []);
+  const create = async () => { try { await api('/groups', 'POST', f); toast('গ্রুপ তৈরি হয়েছে ✅'); setF({ name: '', description: '', privacy: 'public', privacy_level: 'public', rules: '', approval_required: false }); load(); } catch (e) { errMsg(e); } };
+  const join = async (id: number) => { try { const r = await api(`/groups/${id}/join`, 'POST', {}); toast(r.joined ? 'যোগ দিয়েছেন ✅' : 'গ্রুপ ছেড়েছেন'); load(); if (detail) open(id); } catch (e) { errMsg(e); } };
+  if (detail) return <div>
+    <button className="btn small grey" onClick={() => setDetail(null)}>⬅ সব গ্রুপ</button>
+    <div className="card" style={{ marginTop: 10 }}><h2>👨‍👩‍👧 {detail.group.name}</h2>
+      <p>{detail.group.description}</p>
+      <div className="muted">মালিক: {detail.group.owner_name} · {detail.members.length} সদস্য · {detail.group.privacy === 'public' ? 'সবার জন্য' : 'ব্যক্তিগত'}</div>
+      <button className="btn small" style={{ marginTop: 8 }} onClick={() => join(detail.group.id)}>{detail.group.joined ? 'গ্রুপ ছাড়ুন' : 'যোগ দিন'}</button>
+      <div style={{ marginTop: 10 }}>{detail.members.map((m: any) => <span key={m.id} className="pill" style={{ marginRight: 4 }}>{m.name}{m.member_role && m.member_role !== 'member' ? ' (' + m.member_role + ')' : ''}</span>)}</div>
+      {detail.group.rules && <p className="muted">📜 নিয়ম: {detail.group.rules}</p>}
+      {detail.group.announcement && <p>📣 {detail.group.announcement}</p>}
+    </div>
+    <GroupExtra group={detail.group} me={me} reload={() => open(detail.group.id)} />
+    {detail.group.joined && <Composer kind="post" groupId={detail.group.id} onDone={() => open(detail.group.id)} />}
+    {detail.posts.length === 0 && <Empty text="গ্রুপে এখনো পোস্ট নেই।" />}
+    {detail.posts.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={() => open(detail.group.id)} />)}
+  </div>;
+  return <div><div className="card"><h2>👨‍👩‍👧 গ্রুপ</h2>
+    <input placeholder="নতুন গ্রুপের নাম" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+    <textarea placeholder="গ্রুপ সম্পর্কে" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+    <select value={f.privacy_level} onChange={(e) => setF({ ...f, privacy_level: e.target.value, privacy: e.target.value })}>
+      <option value="public">🌍 সবার জন্য (Public)</option><option value="private">🔒 ব্যক্তিগত (Private — অনুমোদন লাগবে)</option>
+      <option value="hidden">🙈 লুকানো (Hidden)</option></select>
+    <textarea placeholder="গ্রুপের নিয়ম (Rules)" value={f.rules} onChange={(e) => setF({ ...f, rules: e.target.value })} />
+    <label className="row"><input type="checkbox" style={{ width: 'auto' }} checked={!!f.approval_required}
+      onChange={(e) => setF({ ...f, approval_required: e.target.checked })} /> পোস্ট অনুমোদন লাগবে (content approval)</label>
+    <button className="btn" onClick={create}>গ্রুপ তৈরি করুন</button></div>
+    {groups.length === 0 && <Empty text="এখনো কোনো গ্রুপ নেই।" />}
+    {groups.map((g) => <div key={g.id} className="card"><h3 style={{ cursor: 'pointer' }} onClick={() => open(g.id)}>{g.name}</h3>
+      <p className="muted">{g.description} · {g.member_count} সদস্য</p>
+      <div className="row"><button className="btn small grey" onClick={() => open(g.id)}>দেখুন</button>
+      <button className="btn small" onClick={() => join(g.id)}>{g.joined ? 'ছাড়ুন' : 'যোগ দিন'}</button></div></div>)}
+  </div>;
+}
+
+function Pages({ me, go, pageId }: any) {
+  const [pages, setPages] = useState<any[]>([]);
+  const [detail, setDetail] = useState<any>(null);
+  const [f, setF] = useState({ name: '', category: '', description: '', username: '' });
+  const load = () => api('/pages').then((r) => setPages(r.pages)).catch(errMsg);
+  const open = (id: number) => api('/pages/' + id).then(setDetail).catch(errMsg);
+  useEffect(() => { load(); if (pageId) open(pageId); }, []);
+  const create = async () => { try { await api('/pages', 'POST', f); toast('পেজ তৈরি হয়েছে ✅'); setF({ name: '', category: '', description: '', username: '' }); load(); } catch (e) { errMsg(e); } };
+  const follow = async (id: number) => { try { const r = await api(`/pages/${id}/follow`, 'POST', {}); toast(r.following ? 'ফলো করেছেন ✅' : 'আনফলো'); load(); if (detail) open(id); } catch (e) { errMsg(e); } };
+  if (detail) return <div>
+    <button className="btn small grey" onClick={() => setDetail(null)}>⬅ সব পেজ</button>
+    <div className="card" style={{ marginTop: 10 }}><h2>🚩 {detail.page.name}</h2>
+      <p>{detail.page.description}</p>
+      <div className="muted">{detail.page.category} · {detail.page.follower_count} ফলোয়ার · মালিক: {detail.page.owner_name}</div>
+      <button className="btn small green" style={{ marginTop: 8 }} onClick={() => follow(detail.page.id)}>{detail.page.following ? 'আনফলো' : 'ফলো করুন'}</button>
+      {detail.page.username && <div className="muted">@{detail.page.username}</div>}
+    </div>
+    <PageExtra page={detail.page} me={me} reload={() => open(detail.page.id)} />
+    {detail.page.owner_id === me.id && <Composer kind="post" pageId={detail.page.id} onDone={() => open(detail.page.id)} />}
+    {detail.posts.length === 0 && <Empty text="পেজে এখনো পোস্ট নেই।" />}
+    {detail.posts.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={() => open(detail.page.id)} />)}
+  </div>;
+  return <div><div className="card"><h2>🚩 পেজ</h2>
+    <input placeholder="নতুন পেজের নাম" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+    <input placeholder="ক্যাটাগরি (যেমন: সংবাদ, ব্যবসা)" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
+    <input placeholder="পেজ ইউজারনেম (ঐচ্ছিক)" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
+    <textarea placeholder="পেজ সম্পর্কে" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+    <button className="btn" onClick={create}>পেজ তৈরি করুন</button></div>
+    {pages.length === 0 && <Empty text="এখনো কোনো পেজ নেই।" />}
+    {pages.map((p) => <div key={p.id} className="card"><h3 style={{ cursor: 'pointer' }} onClick={() => open(p.id)}>{p.name}</h3>
+      <p className="muted">{p.category} · {p.follower_count} ফলোয়ার</p>
+      <div className="row"><button className="btn small grey" onClick={() => open(p.id)}>দেখুন</button>
+      <button className="btn small green" onClick={() => follow(p.id)}>{p.following ? 'আনফলো' : 'ফলো করুন'}</button></div></div>)}
+  </div>;
+}
+
+function Market({ me, go }: any) {
+  const [products, setProducts] = useState<any[]>([]);
+  const [orders, setOrders] = useState<any>(null);
+  const [q, setQ] = useState('');
+  const [f, setF] = useState<any>({ title: '', description: '', price: '', category: '', location: '', image_url: '' });
+  const [cat, setCat] = useState('সব');
+  const [loc, setLoc] = useState('');
+  const load = (term = '', category = cat, location = loc) => api('/products?q=' + encodeURIComponent(term)
+      + '&category=' + encodeURIComponent(category) + (location ? '&location=' + encodeURIComponent(location) : ''))
+    .then((r) => setProducts(r.products)).catch(errMsg);
+  useEffect(() => { load(); if (me) api('/orders').then(setOrders).catch(() => {}); }, []);
+  const pick = async (file?: File) => { if (file) { try { setF({ ...f, image_url: (await uploadFile(file)).url }); toast('ছবি আপলোড হয়েছে'); } catch (e) { errMsg(e); } } };
+  const create = async () => { try { await api('/products', 'POST', { ...f, price: Number(f.price), quantity: f.quantity === '' || f.quantity == null ? undefined : Number(f.quantity) }); toast('পণ্য দেওয়া হয়েছে ✅'); load(); } catch (e) { errMsg(e); } };
+  const order = async (id: number) => {
+    const note = prompt('বিক্রেতাকে বার্তা (ঐচ্ছিক)') || '';
+    try { const r = await api(`/products/${id}/order`, 'POST', { note }); toast(r.note); } catch (e) { errMsg(e); }
+  };
+  return <div><div className="card"><h2>🛒 মার্কেটপ্লেস</h2>
+    <div className="row"><input placeholder="পণ্য খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button className="btn small" onClick={() => load(q)}>খুঁজুন</button></div>
+    <p className="muted">এখানে অর্ডার মানে বিক্রেতার কাছে জিজ্ঞাসা/অর্ডার রেকর্ড — কোনো টাকা কাটা হয় না। কথা বলে, দেখে-শুনে কিনুন।</p>
+    <MarketLocationFilter me={me} onLocation={(l: string) => { setLoc(l); load(q, cat, l); }} />
+    {me && <button className="btn small grey" style={{ marginTop: 8 }} onClick={() => go('orders')}>📦 আমার অর্ডার দেখুন</button>}
+    {me && <MarketExtra me={me} go={go} onCategory={(c: string) => { setCat(c); load(q, c); }} />}</div>
+    {me && <div className="card"><h3>পণ্য বিক্রি করুন</h3>
+      <input placeholder="পণ্যের নাম *" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <div className="grid2"><input placeholder="দাম (টাকা) *" type="number" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
+      <input placeholder="ক্যাটাগরি" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} /></div>
+      <input placeholder="এলাকা" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} />
+      <div className="grid2">
+        <input placeholder="🏪 দোকানের নাম (Shop name)" value={f.shop_name || ''} onChange={(e) => setF({ ...f, shop_name: e.target.value })} />
+        <input placeholder="মজুত সংখ্যা (Quantity)" type="number" min="0" value={f.quantity ?? ''} onChange={(e) => setF({ ...f, quantity: e.target.value })} />
+      </div>
+      <textarea placeholder="বিবরণ" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+      <div className="row"><label className="btn grey">🖼 ছবি<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => pick(e.target.files?.[0])} /></label>
+      <label className="btn grey">🎥 পণ্যের ভিডিও<input type="file" accept="video/*" style={{ display: 'none' }}
+        onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return;
+          try { setF({ ...f, video_url: (await uploadFile(file)).url }); toast('ভিডিও আপলোড হয়েছে'); } catch (err) { errMsg(err); } }} /></label>
+      {f.video_url && <span className="pill">🎥 ভিডিও যুক্ত ✅</span>}
+      <button className="btn" onClick={create}>পণ্য দিন</button></div></div>}
+    {products.length === 0 && <Empty text={loc ? 'এই এলাকায় এখনো কোনো পণ্য নেই।' : 'এখনো কোনো পণ্য নেই।'} />}
+    <div className="grid2">{products.map((p) => (
+      <ProductCard4 key={p.id} p={p} me={me} go={go}>
+        {me && <ProductActions product={p} me={me} />}
+      </ProductCard4>))}</div>
+    {orders && (orders.mine.length > 0 || orders.received.length > 0) && <div className="card"><h3>আমার অর্ডার</h3>
+      {orders.mine.map((o: any) => <div key={o.id}>{o.product_title} — ৳{o.price} — অবস্থা: {o.status}</div>)}
+      <h3>আমার কাছে আসা অর্ডার</h3>
+      {orders.received.map((o: any) => <div key={o.id} className="row">{o.product_title} — {o.buyer_name} — {o.status}
+        <button className="btn small green" onClick={async () => { await api('/orders/' + o.id, 'PATCH', { status: 'confirmed' }); toast('নিশ্চিত করা হয়েছে'); }}>নিশ্চিত করুন</button>
+        <button className="btn small grey" onClick={async () => { await api('/orders/' + o.id, 'PATCH', { status: 'cancelled' }); toast('বাতিল'); }}>বাতিল</button></div>)}
+    </div>}
+  </div>;
+}
+
+function Events({ me }: any) {
+  const [events, setEvents] = useState<any[]>([]);
+  const [f, setF] = useState({ title: '', description: '', location: '', starts_at: '' });
+  const load = () => api('/events').then((r) => setEvents(r.events)).catch(errMsg);
+  useEffect(() => { load(); }, []);
+  const create = async () => { try { await api('/events', 'POST', f); toast('ইভেন্ট তৈরি হয়েছে ✅'); load(); } catch (e) { errMsg(e); } };
+  const rsvp = async (id: number, status: string) => { try { await api(`/events/${id}/rsvp`, 'POST', { status }); load(); } catch (e) { errMsg(e); } };
+  return <div><div className="card"><h2>📅 ইভেন্ট</h2>
+    {me && <><input placeholder="ইভেন্টের নাম *" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <input placeholder="জায়গা" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} />
+      <input type="datetime-local" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} />
+      <textarea placeholder="বিবরণ" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+      <button className="btn" onClick={create}>ইভেন্ট তৈরি করুন</button></>}
+  </div>
+    {events.length === 0 && <Empty text="এখনো কোনো ইভেন্ট নেই।" />}
+    {events.map((e) => <div key={e.id} className="card"><h3>{e.title}</h3>
+      <div className="muted">🕐 {new Date(e.starts_at).toLocaleString('bn-BD')} {e.location && '· 📍' + e.location} · আয়োজক: {e.owner_name} · {e.going_count} জন যাচ্ছেন</div>
+      <p>{e.description}</p>
+      {me && <div className="row">
+        <button className={'btn small ' + (e.my_rsvp === 'going' ? 'green' : 'grey')} onClick={() => rsvp(e.id, 'going')}>✅ যাব</button>
+        <button className={'btn small ' + (e.my_rsvp === 'interested' ? 'green' : 'grey')} onClick={() => rsvp(e.id, 'interested')}>⭐ আগ্রহী</button>
+        <button className="btn small grey" onClick={() => rsvp(e.id, 'declined')}>যাব না</button>
+      </div>}
+      <div className="muted">⭐ {e.interested_count || 0} জন আগ্রহী</div>
+      {me && <EventExtra event={e} me={me} reload={load} />}
+    </div>)}
+  </div>;
+}
+
+function Games({ me }: any) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [score, setScore] = useState(0);
+  const [scores, setScores] = useState<any[]>([]);
+  const state = useRef<any>(null);
+  const loadScores = () => api('/games/scores').then((r) => setScores(r.scores)).catch(() => {});
+  useEffect(() => { loadScores(); }, []);
+  const start = () => {
+    const cv = canvasRef.current!; const ctx = cv.getContext('2d')!;
+    const cell = 16, n = 20;
+    state.current = { snake: [[10, 10]], dir: [1, 0], food: [5, 5], score: 0, alive: true };
+    setScore(0);
+    const place = () => { state.current.food = [Math.floor(Math.random() * n), Math.floor(Math.random() * n)]; };
+    const tick = () => {
+      const s = state.current; if (!s?.alive) return;
+      const head = [s.snake[0][0] + s.dir[0], s.snake[0][1] + s.dir[1]];
+      if (head[0] < 0 || head[1] < 0 || head[0] >= n || head[1] >= n || s.snake.some((p: number[]) => p[0] === head[0] && p[1] === head[1])) {
+        s.alive = false;
+        toast('খেলা শেষ! স্কোর: ' + s.score);
+        if (me) api('/games/scores', 'POST', { game: 'snake', score: s.score }).then(loadScores).catch(() => {});
+        return;
+      }
+      s.snake.unshift(head);
+      if (head[0] === s.food[0] && head[1] === s.food[1]) { s.score += 10; setScore(s.score); place(); }
+      else s.snake.pop();
+      ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 320, 320);
+      ctx.fillStyle = '#e33'; ctx.fillRect(s.food[0] * cell, s.food[1] * cell, cell - 2, cell - 2);
+      ctx.fillStyle = '#2c5'; s.snake.forEach((p: number[]) => ctx.fillRect(p[0] * cell, p[1] * cell, cell - 2, cell - 2));
+      setTimeout(tick, 140);
+    };
+    tick();
+  };
+  const turn = (x: number, y: number) => { const s = state.current; if (s && !(s.dir[0] === -x && s.dir[1] === -y)) s.dir = [x, y]; };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowUp') turn(0, -1); if (e.key === 'ArrowDown') turn(0, 1);
+      if (e.key === 'ArrowLeft') turn(-1, 0); if (e.key === 'ArrowRight') turn(1, 0);
+    };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, []);
+  return <div><div className="card"><h2>🎮 গেম — সাপ খেলা (Snake)</h2>
+    <p className="muted">লাল খাবার খান, দেয়ালে বা নিজের গায়ে লাগলে শেষ। মোবাইলে নিচের বোতাম, কম্পিউটারে তীর চিহ্ন (arrow keys)।</p>
+    <canvas ref={canvasRef} className="game" width={320} height={320} />
+    <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={start}>▶ খেলা শুরু</button><b>স্কোর: {score}</b></div>
+    <div style={{ textAlign: 'center', marginTop: 10 }}>
+      <button className="btn grey" onClick={() => turn(0, -1)}>⬆</button><br />
+      <button className="btn grey" onClick={() => turn(-1, 0)}>⬅</button>{' '}
+      <button className="btn grey" onClick={() => turn(0, 1)}>⬇</button>{' '}
+      <button className="btn grey" onClick={() => turn(1, 0)}>➡</button>
+    </div></div>
+    <div className="card"><h3>🏆 সেরা স্কোর</h3>
+      {scores.length === 0 && <p className="muted">এখনো কেউ খেলেনি।</p>}
+      {scores.map((s, i) => <div key={s.id}>{i + 1}. {s.user_name} — {s.score}</div>)}
+    </div>
+    <GamesExtra me={me} /></div>;
+}
+
+function Creator() {
+  const [data, setData] = useState<any>(null);
+  const [f, setF] = useState({ payout_method: '', payout_details: '' });
+  const [amount, setAmount] = useState('');
+  const load = () => api('/creator').then(setData).catch(errMsg);
+  useEffect(() => { load(); }, []);
+  if (!data) return <Empty text="লোড হচ্ছে…" />;
+  const apply = async () => { try { const r = await api('/creator/apply', 'POST', f); toast(r.note); load(); } catch (e) { errMsg(e); } };
+  const payout = async () => { try { const r = await api('/creator/payout', 'POST', { amount: Number(amount) }); toast(r.note); load(); } catch (e) { errMsg(e); } };
+  return <div><div className="card"><h2>⭐ ক্রিয়েটর ড্যাশবোর্ড</h2>
+    <div className="grid2">
+      <div>📝 পোস্ট: <b>{data.stats.posts}</b></div><div>🎥 ভিডিও/রিল: <b>{data.stats.videos}</b></div>
+      <div>👁 মোট দেখা (views): <b>{data.stats.views}</b></div><div>❤️ রিঅ্যাকশন: <b>{data.stats.reactions}</b></div>
+      <div>💬 মন্তব্য: <b>{data.stats.comments}</b></div><div>👥 ফলোয়ার: <b>{data.stats.followers}</b></div>
+    </div></div>
+    <div className="card"><h3>💰 আয় (মনিটাইজেশন)</h3>
+      <p>যাচাই করা মোট আয়: <b>৳{data.verified_total}</b> · তোলার মতো ব্যালেন্স: <b>৳{data.balance}</b></p>
+      <p className="muted">আয় শুধু যাচাই করা আসল রেকর্ড (বিজ্ঞাপন/পেমেন্টের প্রমাণ) থেকে যোগ হয় — শুরুতে ০। কোনো ভুয়া আয় দেখানো হয় না।</p>
+      <h4>যোগ্যতার তালিকা</h4>
+      {data.eligibility.map((e: any) => <div key={e.label}>{e.ok ? '✅' : '⬜'} {e.label} <span className="muted">({String(e.value)})</span></div>)}
+      <h4>ক্রিয়েটর আবেদন / পেমেন্ট মাধ্যম</h4>
+      {data.account && <p className="muted">অবস্থা: {data.account.status === 'approved' ? '✅ অনুমোদিত' : data.account.status === 'rejected' ? '❌ বাতিল' : '⏳ অপেক্ষায়'}</p>}
+      <select value={f.payout_method} onChange={(e) => setF({ ...f, payout_method: e.target.value })}>
+        <option value="">পেমেন্ট মাধ্যম বেছে নিন</option><option>বিকাশ (bKash)</option><option>নগদ (Nagad)</option><option>ব্যাংক অ্যাকাউন্ট</option></select>
+      <input placeholder="নম্বর / অ্যাকাউন্ট তথ্য" value={f.payout_details} onChange={(e) => setF({ ...f, payout_details: e.target.value })} />
+      <button className="btn" onClick={apply}>আবেদন জমা দিন</button>
+      <h4>টাকা তোলার অনুরোধ</h4>
+      <div className="row"><input placeholder="পরিমাণ (টাকা)" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <button className="btn green" onClick={payout}>অনুরোধ করুন</button></div>
+      {data.payouts.map((p: any) => <div key={p.id}>৳{p.amount} — {p.status} — {new Date(p.created_at + 'Z').toLocaleDateString('bn-BD')}</div>)}
+      <CreatorExtra />
+      <CreatorPhase4 />
+      <CreatorPanel5 />
+      {data.earnings.length > 0 && <><h4>আয়ের রেকর্ড</h4>
+        {data.earnings.map((e: any) => <div key={e.id}>৳{e.amount} — {e.source} — {e.verified ? '✅ যাচাই করা' : 'যাচাই হয়নি'}</div>)}</>}
+    </div></div>;
+}
+
+function Ads() {
+  const [data, setData] = useState<any>(null);
+  const [f, setF] = useState({ name: '', objective: '', budget: '' });
+  const [adF, setAdF] = useState<Record<number, any>>({});
+  const load = () => api('/ads').then(setData).catch(errMsg);
+  useEffect(() => { load(); }, []);
+  if (!data) return <Empty text="লোড হচ্ছে…" />;
+  const create = async () => { try { await api('/ads/campaigns', 'POST', { ...f, budget: Number(f.budget) }); toast('ক্যাম্পেইন তৈরি হয়েছে (খসড়া)'); load(); } catch (e) { errMsg(e); } };
+  const setStatus = async (id: number, status: string) => { try { await api(`/ads/campaigns/${id}/status`, 'PATCH', { status }); load(); } catch (e) { errMsg(e); } };
+  const addAd = async (id: number) => { try { await api(`/ads/campaigns/${id}/ads`, 'POST', adF[id] || {}); toast('বিজ্ঞাপন যোগ হয়েছে'); load(); } catch (e) { errMsg(e); } };
+  return <div><div className="card"><h2>📣 বিজ্ঞাপন</h2><p className="muted">{data.note}</p>
+    <input placeholder="ক্যাম্পেইনের নাম" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+    <input placeholder="উদ্দেশ্য (যেমন: পেজে ফলোয়ার বাড়ানো)" value={f.objective} onChange={(e) => setF({ ...f, objective: e.target.value })} />
+    <input placeholder="বাজেট (টাকা)" type="number" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} />
+    <button className="btn" onClick={create}>ক্যাম্পেইন তৈরি করুন</button></div>
+    {data.campaigns.length === 0 && <Empty text="কোনো ক্যাম্পেইন নেই।" />}
+    {data.campaigns.map((c: any) => <div key={c.id} className="card"><h3>{c.name}</h3>
+      <div className="muted">{c.objective} · বাজেট ৳{c.budget} · অবস্থা: {c.status}</div>
+      <div className="row" style={{ margin: '8px 0' }}>
+        <button className="btn small green" onClick={() => setStatus(c.id, 'active')}>চালু করুন</button>
+        <button className="btn small grey" onClick={() => setStatus(c.id, 'paused')}>বন্ধ রাখুন</button>
+        <button className="btn small grey" onClick={() => setStatus(c.id, 'ended')}>শেষ করুন</button></div>
+      {c.ads.map((a: any) => <div key={a.id} className="pill" style={{ marginRight: 4 }}>{a.headline}</div>)}
+      <AdsExtra campaign={c} />
+      <input placeholder="বিজ্ঞাপনের শিরোনাম" onChange={(e) => setAdF({ ...adF, [c.id]: { ...adF[c.id], headline: e.target.value } })} />
+      <input placeholder="লিংক (ঐচ্ছিক)" onChange={(e) => setAdF({ ...adF, [c.id]: { ...adF[c.id], link_url: e.target.value } })} />
+      <AdFields4 value={adF[c.id]} onChange={(v: any) => setAdF({ ...adF, [c.id]: v })} />
+      <button className="btn small" onClick={() => addAd(c.id)}>বিজ্ঞাপন যোগ করুন</button>
+      <AdsPacingInvoice campaign={c} />
+    </div>)}
+  </div>;
+}
+
+function Business({ go }: any) {
+  const [data, setData] = useState<any>(null);
+  const [name, setName] = useState('');
+  const [pay, setPay] = useState<any>(null);
+  const load = () => { api('/business').then(setData).catch(errMsg); api('/payments').then(setPay).catch(() => {}); };
+  useEffect(() => { load(); }, []);
+  if (!data) return <Empty text="লোড হচ্ছে…" />;
+  const create = async () => { try { await api('/business', 'POST', { name }); toast('ব্যবসা তৈরি হয়েছে ✅'); load(); } catch (e) { errMsg(e); } };
+  const testPay = async () => {
+    try { const r = await api('/payments/intent', 'POST', { provider: 'bkash', amount: 100, purpose: 'test' }); toast(r.note); load(); }
+    catch (e) { errMsg(e); }
+  };
+  return <div><div className="card"><h2>💼 বিজনেস স্যুট</h2>
+    <div className="row"><input placeholder="ব্যবসার নাম" value={name} onChange={(e) => setName(e.target.value)} />
+      <button className="btn" onClick={create}>তৈরি করুন</button></div>
+    {data.businesses.map((b: any) => <div key={b.id}>🏢 {b.name}</div>)}
+    <h3>আমার পেজ ({data.pages.length})</h3>
+    {data.pages.map((p: any) => <div key={p.id} className="row">🚩 {p.name}
+      <button className="btn small grey" onClick={() => go('pages', p.id)}>খুলুন</button></div>)}
+    <h3>আমার পণ্য ({data.products.length})</h3>
+    {data.products.map((p: any) => <div key={p.id}>🛒 {p.title} — ৳{p.price}</div>)}
+    <div className="row" style={{ marginTop: 10 }}>
+      <button className="btn small" onClick={() => go('ads')}>📣 বিজ্ঞাপন পরিচালনা</button>
+      <button className="btn small grey" onClick={() => go('market')}>🛒 মার্কেটপ্লেস</button>
+    </div></div>
+    <BusinessInsights />
+    <BusinessExtra go={go} />
+    <BusinessPanel5 />
+    {pay && <div className="card"><h3>💳 পেমেন্ট</h3><p className="muted">{pay.note}</p>
+      <div>Stripe: {pay.configured.stripe ? '✅ যুক্ত' : '⬜ যুক্ত নেই (config required)'}</div>
+      <div>bKash: {pay.configured.bkash ? '✅ যুক্ত' : '⬜ যুক্ত নেই (config required)'}</div>
+      <button className="btn small grey" style={{ marginTop: 8 }} onClick={testPay}>পেমেন্ট পরীক্ষা করুন (টাকা কাটবে না)</button>
+      {pay.transactions.map((t: any) => <div key={t.id} className="muted">{t.provider} ৳{t.amount} — {t.status}</div>)}
+    </div>}
+  </div>;
+}
+
+function Search({ me, go }: any) {
+  const [q, setQ] = useState('');
+  const [type, setType] = useState('all');
+  const [res, setRes] = useState<any>(null);
+  const run = async () => {
+    try { setRes(await api(`/search?q=${encodeURIComponent(q)}&type=${type}`)); } catch (e) { errMsg(e); }
+  };
+  return <div><div className="card"><h2>🔍 খুঁজুন</h2>
+    <div className="row"><input placeholder="নাম, খবর, ভিডিও, পণ্য…" value={q} onChange={(e) => setQ(e.target.value)}
+      onKeyDown={(e) => e.key === 'Enter' && run()} />
+      <select style={{ width: 150 }} value={type} onChange={(e) => setType(e.target.value)}>
+        <option value="all">সবকিছু</option><option value="users">মানুষ</option><option value="news">শুধু খবর</option>
+        <option value="video">শুধু ভিডিও</option><option value="reel">শুধু রিল</option><option value="photo">শুধু ছবি</option>
+        <option value="groups">গ্রুপ</option><option value="pages">পেজ</option><option value="products">পণ্য</option><option value="services">সেবা ও বই</option>
+      </select>
+      <button className="btn" onClick={run}>খুঁজুন</button></div>
+    <p className="muted">যে বিভাগ বেছে নেবেন, শুধু সেই বিভাগের জিনিসই আসবে।</p>
+    {me && <SearchExtra go={go} setQ={(t: string) => { setQ(t); }} />}</div>
+    <SearchPanel5 go={go} />
+    {res && <>
+      {(() => { const total = (res.users?.length || 0) + (res.posts?.length || 0) + (res.groups?.length || 0)
+        + (res.pages?.length || 0) + (res.products?.length || 0) + (res.services?.length || 0)
+        + (res.books?.length || 0) + (res.external_news?.length || 0) + (res.web_results?.length || 0)
+        + (res.youtube_videos?.length || 0);
+        return total === 0 && !res.fb_embed
+          ? <Empty text="কিছু পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।" /> : null; })()}
+      {(res.services?.length > 0 || res.tools?.length > 0) && <div className="card">
+        <h3>🛎 সেবা ({res.services.length}টি)</h3>
+        {(res.tools || []).map((t: any, i: number) => <button key={'t' + i} className="btn small grey"
+          style={{ margin: '0 6px 6px 0' }} onClick={() => go(t.view || 'sebaghar')}>
+          {t.icon} {t.name} ({t.count}টি)</button>)}
+        {res.services.map((s: any) => <div key={'sv' + s.id} className="linkcard" style={{ marginBottom: 8 }}>
+          <span style={{ fontSize: 26 }}>{s.icon}</span>
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <b style={{ cursor: 'pointer' }} onClick={() => go('sebaghar')}>{s.name}</b>
+            <span className="muted" style={{ display: 'block' }}>{s.cat} · {s.badge}</span>
+            <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+              {s.has_direct
+                ? <a className="btn small green" href={s.direct_url} target="_blank" rel="noreferrer">🔗 সরাসরি সাইটে যান</a>
+                : <span className="muted">সরাসরি অফিসিয়াল সাইট নেই — অ্যাপের ভেতরে সেবাটা খুলুন</span>}
+              <button className="btn small" onClick={() => go('sebaghar')}>সেবা খুলুন</button>
+              <a className="btn small grey" href={s.google_url} target="_blank" rel="noreferrer">🔎 গুগলে খুঁজুন</a>
+            </span>
+          </span></div>)}
+      </div>}
+      {res.books?.length > 0 && <div className="card"><h3>📚 বইঘরের বই ({res.books.length}টি)</h3>
+        {res.books.map((b: any) => <div key={'bk' + b.id} className="linkcard" style={{ marginBottom: 8, cursor: 'pointer' }}
+          onClick={() => go('bookhouse')}>
+          <span style={{ fontSize: 26 }}>{b.icon || '📚'}</span>
+          <span style={{ minWidth: 0 }}><b>{b.title}</b>
+            <span className="muted" style={{ display: 'block' }}>{b.cat} · {b.chapters} অধ্যায়</span>
+            <span className="muted" style={{ display: 'block' }}>{b.desc}</span></span></div>)}
+      </div>}
+      {res.posts?.length > 0 && <h3 style={{ margin: '12px 4px 4px' }}>📰 আমাদের পোস্ট ও খবর ({res.posts.length}টি)</h3>}
+      {(res.posts || []).map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} />)}
+      {(res.users || []).map((u: User) => <div key={'u' + u.id} className="card row"><Avatar user={u} />
+        <b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>
+        <span className="muted">{u.followers} ফলোয়ার</span></div>)}
+      {(res.groups || []).map((g: any) => <div key={'g' + g.id} className="card">👨‍👩‍👧 <b style={{ cursor: 'pointer' }} onClick={() => go('groups', g.id)}>{g.name}</b>
+        <div className="muted">{g.description}</div></div>)}
+      {(res.pages || []).map((p: any) => <div key={'p' + p.id} className="card">🚩 <b style={{ cursor: 'pointer' }} onClick={() => go('pages', p.id)}>{p.name}</b>
+        <div className="muted">{p.category}</div></div>)}
+      {(res.products || []).map((p: any) => <div key={'pr' + p.id} className="card">🛒 <b>{p.title}</b> — ৳{p.price}
+        <div className="muted">বিক্রেতা: {p.seller_name}</div></div>)}
+      {res.fb_embed && <div className="card"><span className="pill">📘 ফেসবুক থেকে</span>
+        <iframe title="ফেসবুক ভিডিও/পোস্ট" src={res.fb_embed.embed_url} loading="lazy" allowFullScreen
+          style={{ width: '100%', minHeight: res.fb_embed.kind === 'video' ? 300 : 420, border: 0, borderRadius: 10, marginTop: 6 }} />
+        <a className="linkbtn" href={res.fb_embed.url} target="_blank" rel="noreferrer">ফেসবুকে খুলুন ↗</a></div>}
+      {res.youtube_videos?.length > 0 && <div className="card"><h3>📺 ইউটিউব ভিডিও ({res.youtube_videos.length}টি)</h3>
+        {res.youtube_videos.map((v: any) => <a key={v.video_id} className="linkcard" href={v.link}
+          target="_blank" rel="noreferrer" style={{ marginBottom: 8 }}>
+          {v.image && <img loading="lazy" src={v.image} alt="" />}
+          <span style={{ minWidth: 0 }}><b>{v.title}</b>
+            <span className="muted" style={{ display: 'block' }}>{v.channel}{v.duration ? ' · ' + v.duration : ''}{v.published ? ' · ' + v.published : ''}</span>
+          </span></a>)}
+        <p className="muted">ইউটিউবের ভিডিও — চাপ দিলে ইউটিউবে খুলবে। ফেসবুকের সবার ভিডিও সার্চ করা যায় না; আমাদের পেজের ভিডিও ভিডিও বিভাগে আসে।</p></div>}
+      {res.external_news?.length > 0 && <div className="card"><h3>🌐 বাইরের খবর ({res.external_news.length}টি)</h3>
+        {res.external_news.map((n: any, i: number) => <a key={i} className="linkcard" href={n.link}
+          target="_blank" rel="noreferrer" style={{ marginBottom: 8 }}>
+          {n.image && <img loading="lazy" src={n.image} alt="" />}
+          <span style={{ minWidth: 0 }}><b>{n.title}</b>
+            <span className="muted" style={{ display: 'block' }}>{n.source}{n.published_at ? ' · ' + n.published_at : ''}</span>
+          </span></a>)}
+        <p className="muted">বাইরের ওয়েবসাইটের খবর — চাপ দিলে মূল সাইটে যাবে।</p></div>}
+      {res.web_results?.length > 0 && <div className="card"><h3>🔎 ওয়েব থেকে ({res.web_results.length}টি)</h3>
+        {res.web_results.map((w: any, i: number) => <a key={i} className="linkcard" href={w.link}
+          target="_blank" rel="noreferrer" style={{ marginBottom: 8 }}>
+          {w.image && <img loading="lazy" src={w.image} alt="" />}
+          <span style={{ minWidth: 0 }}><b>{w.title}</b>
+            <span className="muted" style={{ display: 'block' }}>{w.site}</span>
+            {w.snippet && <span className="muted" style={{ display: 'block' }}>{w.snippet}</span>}
+          </span></a>)}
+        <p className="muted">বাইরের ওয়েবসাইট — চাপ দিলে সরাসরি মূল সাইটে যাবে।</p></div>}
+    </>}
+  </div>;
+}
+
+function Notifications({ go }: any) {
+  const [items, setItems] = useState<any[]>([]);
+  const load = () => api('/notifications').then((r) => setItems(r.notifications)).catch(errMsg);
+  useEffect(() => { load(); }, []);
+  const readAll = async () => { await api('/notifications/read', 'POST', {}); load(); };
+  return <div><div className="card"><h2>🔔 নোটিফিকেশন</h2>
+    <button className="btn small grey" onClick={readAll}>সব পড়া হয়েছে</button></div>
+    {items.length === 0 && <Empty text="কোনো নোটিফিকেশন নেই।" />}
+    {items.map((n) => <div key={n.id} className="card" style={{ opacity: n.is_read ? .75 : 1 }}>
+      {n.is_read ? '' : '🔵 '}{n.text}<div className="muted">{new Date(n.created_at + 'Z').toLocaleString('bn-BD')}</div></div>)}
+  </div>;
+}
+
+function AiAssistant() {
+  const [q, setQ] = useState('');
+  const [chat, setChat] = useState<{ role: string; text: string }[]>([
+    { role: 'ai', text: 'আসসালামু আলাইকুম! আমি জাগো সীমান্ত সহকারী। অ্যাপ ব্যবহার, খবর, পোস্ট নিয়ে প্রশ্ন করুন।' }]);
+  const ask = async () => {
+    if (!q.trim()) return;
+    const question = q; setQ('');
+    setChat((c) => [...c, { role: 'me', text: question }]);
+    try {
+      const r = await api('/ai', 'POST', { question });
+      setChat((c) => [...c, { role: 'ai', text: r.answer + '\n(' + r.note + ')' }]);
+    } catch (e) { errMsg(e); }
+  };
+  return <div className="card"><h2>🤖 জাগো সীমান্ত AI</h2>
+    <div className="chatbox">{chat.map((m, i) => (
+      <div key={i} className={'msg' + (m.role === 'me' ? ' mine' : '')} style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>))}</div>
+    <div className="row"><input placeholder="প্রশ্ন লিখুন…" value={q} onChange={(e) => setQ(e.target.value)}
+      onKeyDown={(e) => e.key === 'Enter' && ask()} /><button className="btn" onClick={ask}>জিজ্ঞেস করুন</button></div>
+    <p className="muted">AI উত্তর সবসময় সঠিক নাও হতে পারে — গুরুত্বপূর্ণ তথ্য যাচাই করে নিন।</p>
+  </div>;
+}
+
+function Support({ me }: any) {
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [f, setF] = useState({ subject: '', body: '' });
+  const [reply, setReply] = useState<Record<number, string>>({});
+  const load = () => api('/support').then((r) => setTickets(r.tickets)).catch(errMsg);
+  useEffect(() => { load(); }, []);
+  const create = async () => { try { await api('/support', 'POST', f); toast('টিকিট পাঠানো হয়েছে ✅'); setF({ subject: '', body: '' }); load(); } catch (e) { errMsg(e); } };
+  const sendReply = async (id: number) => { try { await api(`/support/${id}/reply`, 'POST', { body: reply[id] }); load(); } catch (e) { errMsg(e); } };
+  const close = async (id: number) => { try { await api(`/support/${id}/close`, 'POST', {}); load(); } catch (e) { errMsg(e); } };
+  return <div><div className="card"><h2>🆘 সাপোর্ট ও সাহায্য কেন্দ্র</h2>
+    <details><summary>খবর কীভাবে আপলোড করব?</summary><p className="muted">নিচের বারে "খবর" → "➕ আপলোড" → শিরোনাম, ক্যাটাগরি, জায়গা, বিস্তারিত, ছবি দিয়ে প্রকাশ করুন।</p></details>
+    <details><summary>রিলস কোথায় যাবে?</summary><p className="muted">রিল শুধু রিলস বিভাগেই দেখায়, খবরে খবরই — প্রতিটা বিভাগে শুধু সেই বিভাগের জিনিস।</p></details>
+    <details><summary>আয়/টাকা কবে পাব?</summary><p className="muted">আয় শুধু যাচাই করা আসল রেকর্ড থেকে হয়। পেমেন্ট মাধ্যম যুক্ত না হওয়া পর্যন্ত টাকা লেনদেন হয় না।</p></details>
+    <SupportExtra />
+    <h3>টিকিট পাঠান</h3>
+    <input placeholder="বিষয়" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
+    <textarea placeholder="সমস্যা বিস্তারিত লিখুন…" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+    <button className="btn" onClick={create}>টিকিট পাঠান</button></div>
+    {tickets.length === 0 && <Empty text="কোনো টিকিট নেই।" />}
+    {tickets.map((t) => <div key={t.id} className="card"><b>{t.subject}</b>
+      <span className="pill" style={{ marginLeft: 6 }}>{t.status === 'open' ? 'খোলা' : t.status === 'answered' ? 'উত্তর এসেছে' : 'বন্ধ'}</span>
+      <p>{t.body}</p>
+      {t.replies.map((r: any) => <div key={r.id} style={{ marginLeft: 14 }}><b>{r.author_name}:</b> {r.body}</div>)}
+      {t.status !== 'closed' && <div className="row" style={{ marginTop: 8 }}>
+        <input placeholder="উত্তর লিখুন…" value={reply[t.id] || ''} onChange={(e) => setReply({ ...reply, [t.id]: e.target.value })} />
+        <button className="btn small" onClick={() => sendReply(t.id)}>পাঠান</button>
+        <button className="btn small grey" onClick={() => close(t.id)}>বন্ধ করুন</button></div>}
+    </div>)}
+  </div>;
+}
+
+function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
+  const [f, setF] = useState<any>(me);
+  const [pw, setPw] = useState({ current: '', next: '' });
+  const save = async () => {
+    try { const r = await api('/profile', 'PUT', f); setMe(r.user); setLang(f.language); setTheme(f.theme); toast('সেভ হয়েছে ✅'); }
+    catch (e) { errMsg(e); }
+  };
+  const changePw = async () => {
+    try { const r = await api('/settings/password', 'POST', pw); toast(r.note); setToken(''); setMe(null); go('auth'); }
+    catch (e) { errMsg(e); }
+  };
+  const deleteAccount = async () => {
+    const password = prompt('নিশ্চিত করতে আপনার পাসওয়ার্ড দিন — অ্যাকাউন্ট মুছে যাবে');
+    if (!password) return;
+    try { await api('/settings/delete-account', 'POST', { password }); setToken(''); setMe(null); go('home'); toast('অ্যাকাউন্ট মুছে ফেলা হয়েছে'); }
+    catch (e) { errMsg(e); }
+  };
+  const logout = async () => { try { await api('/auth/logout', 'POST', {}); } catch {} setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋'); };
+  return <div><div className="card"><h2>⚙️ সেটিংস ও প্রাইভেসি</h2>
+    <label>প্রোফাইল কে দেখতে পারবে</label>
+    <select value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value })}>
+      <option value="public">🌍 সবাই</option><option value="friends">👥 বন্ধুরা</option><option value="private">🔒 শুধু আমি</option></select>
+    <label>নতুন পোস্টের ডিফল্ট দর্শক</label>
+    <select value={f.default_audience} onChange={(e) => setF({ ...f, default_audience: e.target.value })}>
+      <option value="public">🌍 সবার জন্য</option><option value="friends">👥 বন্ধুদের জন্য</option><option value="private">🔒 শুধু আমি</option></select>
+    <label>ভাষা</label>
+    <select value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>
+      <option value="bn">বাংলা</option><option value="en">English</option><option value="ar">العربية (RTL)</option></select>
+    <label>থিম</label>
+    <select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })}>
+      <option value="light">☀️ লাইট</option><option value="dark">🌙 ডার্ক</option><option value="system">📱 সিস্টেম অনুযায়ী</option></select>
+    <button className="btn" onClick={save}>সেভ করুন</button></div>
+    <div className="card"><h3>🛡 প্রাইভেসি চেকআপ</h3>
+      <div>{f.visibility === 'public' ? '🌍 আপনার প্রোফাইল সবাই দেখতে পায়' : f.visibility === 'friends' ? '👥 প্রোফাইল শুধু বন্ধুরা দেখে' : '🔒 প্রোফাইল শুধু আপনি দেখেন'}</div>
+      <div>{f.default_audience === 'public' ? '🌍 নতুন পোস্ট সবার জন্য যায়' : f.default_audience === 'friends' ? '👥 নতুন পোস্ট বন্ধুদের জন্য যায়' : '🔒 নতুন পোস্ট শুধু আপনার'}</div>
+      <div className="muted">উপরে বদলে "সেভ করুন" চাপলেই কার্যকর হবে। ফোন নম্বর/OTP যাচাই এখনো যুক্ত হয়নি (config-required)।</div>
+    </div>
+    <AccessibilityPanel />
+    <SafetyPanel />
+    <AccountPanel me={me} setMe={setMe} go={go} />
+    <SecurityPanel me={me} setMe={setMe} go={go} />
+    <div className="card"><h3>🔒 পাসওয়ার্ড বদলান</h3>
+      <input type="password" placeholder="বর্তমান পাসওয়ার্ড" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+      <input type="password" placeholder="নতুন পাসওয়ার্ড" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+      <button className="btn" onClick={changePw}>পাসওয়ার্ড বদলান</button></div>
+    <div className="card">
+      <button className="btn grey" onClick={logout}>👋 লগআউট</button>{' '}
+      <button className="btn" onClick={deleteAccount}>🗑 অ্যাকাউন্ট মুছুন</button>
+    </div></div>;
+}
+
+function Admin({ me }: any) {
+  const [stats, setStats] = useState<any>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [mod, setMod] = useState<any>(null);
+  const [creator, setCreator] = useState<any>(null);
+  const [logs, setLogs] = useState<any[]>([]);
+  const [fb, setFb] = useState<any>(null);
+  const [earn, setEarn] = useState({ user_id: '', amount: '', source: '', reference: '' });
+  const load = () => {
+    api('/admin/stats').then((r) => setStats(r.stats)).catch(errMsg);
+    api('/admin/users').then((r) => setUsers(r.users)).catch(() => {});
+    api('/moderation').then(setMod).catch(() => {});
+    api('/admin/creator').then(setCreator).catch(() => {});
+    api('/admin/logs').then((r) => setLogs(r.logs)).catch(() => {});
+    api('/admin/facebook').then(setFb).catch(() => {});
+  };
+  useEffect(() => { load(); }, []);
+  const call = async (path: string, method: string, body: any, msg?: string) => {
+    try { const r = await api(path, method, body); toast(msg || r.note || 'হয়েছে ✅'); load(); } catch (e) { errMsg(e); }
+  };
+  return <div><div className="card"><h2>🛡 অ্যাডমিন কন্ট্রোল সেন্টার</h2>
+    {stats && <div className="statgrid">
+      <div>👥 ব্যবহারকারী: <b>{stats.users}</b></div><div>📝 পোস্ট: <b>{stats.posts}</b></div>
+      <div>💬 মন্তব্য: <b>{stats.comments}</b></div><div>💌 বার্তা: <b>{stats.messages}</b></div>
+      <div>👨‍👩‍👧 গ্রুপ: <b>{stats.groups}</b></div><div>🚩 পেজ: <b>{stats.pages}</b></div>
+      <div>🛒 পণ্য: <b>{stats.products}</b></div><div>📦 অর্ডার: <b>{stats.orders}</b></div>
+      <div>🚩 খোলা রিপোর্ট: <b>{stats.open_reports}</b></div><div>🆘 খোলা টিকিট: <b>{stats.open_tickets}</b></div>
+    </div>}</div>
+
+    <div className="card"><h3>🚩 রিপোর্ট ও মডারেশন</h3>
+      {!mod?.reports?.length && <p className="muted">কোনো রিপোর্ট নেই।</p>}
+      {mod?.reports?.map((r: any) => <div key={r.id} className="row" style={{ borderBottom: '1px solid var(--border)', padding: '7px 0' }}>
+        <span style={{ flex: 1 }}><b>{r.target_type} #{r.target_id}</b> — {r.reason} <span className="muted">(রিপোর্ট: {r.reporter_name}, {r.status})</span></span>
+        {r.status === 'open' && <>
+          <button className="btn small" onClick={() => call('/moderation/' + r.id, 'POST', { action: 'remove_content' }, 'কনটেন্ট সরানো হয়েছে')}>সরান</button>
+          <button className="btn small grey" onClick={() => call('/moderation/' + r.id, 'POST', { action: 'dismiss' }, 'বাতিল করা হয়েছে')}>বাতিল</button></>}
+      </div>)}
+    </div>
+
+    <div className="card"><h3>👥 ব্যবহারকারী</h3>
+      <div className="tablewrap"><table><thead><tr><th>নাম</th><th>ইমেইল</th><th>ভূমিকা</th><th>অবস্থা</th><th></th></tr></thead>
+      <tbody>{users.map((u) => <tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.status}</td>
+        <td><div className="row">
+          {me.role === 'admin' && <select style={{ width: 110 }} value={u.role}
+            onChange={(e) => call(`/admin/users/${u.id}/role`, 'PATCH', { role: e.target.value }, 'ভূমিকা বদল হয়েছে')}>
+            <option value="user">user</option><option value="moderator">moderator</option><option value="admin">admin</option></select>}
+          {me.role === 'admin' && <select style={{ width: 130 }} value={u.admin_role || 'none'} title="অ্যাডমিন ভূমিকা"
+            onChange={(e) => call(`/admin/users/${u.id}/admin-role`, 'PATCH', { admin_role: e.target.value }, 'অ্যাডমিন ভূমিকা বদল হয়েছে')}>
+            {ADMIN_ROLES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>}
+          <button className="btn small grey" onClick={() => call(`/admin/users/${u.id}/status`, 'PATCH',
+            { status: u.status === 'suspended' ? 'active' : 'suspended' }, 'অবস্থা বদল হয়েছে')}>
+            {u.status === 'suspended' ? 'চালু করুন' : 'বন্ধ করুন'}</button>
+        </div></td></tr>)}</tbody></table></div>
+    </div>
+
+    <div className="card"><h3>⭐ ক্রিয়েটর আবেদন ও পেআউট</h3>
+      {creator?.accounts?.map((a: any) => <div key={a.user_id} className="row">
+        <span style={{ flex: 1 }}>{a.user_name} — {a.status} — {a.payout_method}</span>
+        <button className="btn small green" onClick={() => call(`/admin/creator/${a.user_id}/status`, 'PATCH', { status: 'approved' }, 'অনুমোদিত')}>অনুমোদন</button>
+        <button className="btn small grey" onClick={() => call(`/admin/creator/${a.user_id}/status`, 'PATCH', { status: 'rejected' }, 'বাতিল')}>বাতিল</button>
+      </div>)}
+      {creator?.payouts?.map((p: any) => <div key={p.id} className="row">
+        <span style={{ flex: 1 }}>পেআউট: {p.user_name} ৳{p.amount} — {p.status}</span>
+        <button className="btn small green" onClick={() => call(`/admin/payouts/${p.id}/status`, 'PATCH', { status: 'paid' })}>paid লিখুন</button>
+        <button className="btn small grey" onClick={() => call(`/admin/payouts/${p.id}/status`, 'PATCH', { status: 'rejected' }, 'বাতিল')}>বাতিল</button>
+      </div>)}
+      <h4>যাচাই করা আয় যোগ করুন (শুধু আসল প্রমাণ থাকলে)</h4>
+      <div className="grid2">
+        <input placeholder="ব্যবহারকারী আইডি" value={earn.user_id} onChange={(e) => setEarn({ ...earn, user_id: e.target.value })} />
+        <input placeholder="পরিমাণ (টাকা)" type="number" value={earn.amount} onChange={(e) => setEarn({ ...earn, amount: e.target.value })} />
+        <input placeholder="উৎস (যেমন: বিজ্ঞাপন)" value={earn.source} onChange={(e) => setEarn({ ...earn, source: e.target.value })} />
+        <input placeholder="প্রমাণ/রেফারেন্স *" value={earn.reference} onChange={(e) => setEarn({ ...earn, reference: e.target.value })} />
+      </div>
+      <button className="btn" onClick={() => call('/admin/earnings', 'POST',
+        { user_id: Number(earn.user_id), amount: Number(earn.amount), source: earn.source, reference: earn.reference }, 'আয় যোগ হয়েছে')}>
+        আয় যোগ করুন</button>
+    </div>
+
+    <div className="card"><h3>📘 ফেসবুক অটো-পোস্ট</h3>
+      {!fb && <p className="muted">অবস্থা লোড হচ্ছে…</p>}
+      {fb && <>
+        <p>{fb.configured
+          ? '✅ পেজের চাবি বসানো আছে — সুইচ চালু পোস্ট ফেসবুক পেজে যাবে।'
+          : '⚠️ পেজের চাবি বসানো বাকি — পোস্ট এখানে প্রকাশ হয়েছে, ফেসবুকে যাওয়া বাকি।'}</p>
+        <div className="statgrid">
+          <div>⏳ অপেক্ষায়: <b>{fb.counts.pending}</b></div>
+          <div>✅ ফেসবুকে গেছে: <b>{fb.counts.posted}</b></div>
+          <div>❌ ব্যর্থ: <b>{fb.counts.failed}</b></div>
+        </div>
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="btn small" onClick={() => call('/admin/facebook/process', 'POST', {}, 'পাঠানোর চেষ্টা হয়েছে')}>এখন পাঠান</button>
+          <button className="btn small grey" onClick={() => call('/admin/facebook/import', 'POST', {}, 'পেজ থেকে আনা হয়েছে')}>📥 পেজের পোস্ট/ভিডিও আনুন</button>
+          <a className="btn small grey" href={fb.page_url} target="_blank" rel="noreferrer">👍 ফেসবুক পেজ</a>
+        </div>
+        {!fb.configured && <p className="muted">চাবি বসানোর নিয়ম FACEBOOK-SETUP-BN.md ফাইলে আছে। চাবি কখনো চ্যাটে দেবেন না।</p>}
+        {fb.items.map((it: any) => <div key={it.id} className="row"
+          style={{ borderBottom: '1px solid var(--border)', padding: '7px 0' }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <b>{it.headline || it.title || (it.body || '').slice(0, 60) || ('#' + it.id)}</b>{' '}
+            <span className="pill">{it.fb_source === 'page_import' ? '📘 পেজ থেকে এসেছে'
+              : it.fb_status === 'posted' ? '✅ ফেসবুকে গেছে'
+              : it.fb_status === 'failed' ? '❌ ব্যর্থ' : '⏳ অপেক্ষায়'}</span>
+            {it.fb_error && <span className="muted" style={{ display: 'block' }}>{it.fb_error}</span>}
+          </span>
+          {it.fb_url && <a className="btn small grey" href={it.fb_url} target="_blank" rel="noreferrer">ফেসবুকে দেখুন ↗</a>}
+          {it.fb_status === 'failed' && <button className="btn small"
+            onClick={() => call('/admin/facebook/retry/' + it.id, 'POST', {}, 'আবার চেষ্টা হয়েছে')}>আবার পাঠান</button>}
+        </div>)}
+      </>}
+    </div>
+    <AdminPanel5 />
+    <AdminExtra me={me} />
+    <div className="card"><h3>📜 অডিট লগ</h3>
+      {logs.length === 0 && <p className="muted">লগ নেই।</p>}
+      {logs.slice(0, 30).map((l) => <div key={l.id} className="muted">{l.created_at} — {l.action} {l.details}</div>)}
+    </div>
+  </div>;
+}
+
+function RightRail({ me, go }: any) {
+  const [friends, setFriends] = useState<any[]>([]);
+  const [sugg, setSugg] = useState<any[]>([]);
+  const [trend, setTrend] = useState<any[]>([]);
+  useEffect(() => {
+    api('/feed').then((r) => setTrend([...r.posts].sort((a: any, b: any) => (b.reaction_total + b.comment_count) - (a.reaction_total + a.comment_count)).slice(0, 5))).catch(() => {});
+    if (me) api('/friends').then((r) => { setFriends(r.friends); setSugg(r.suggestions.slice(0, 5)); }).catch(() => {});
+  }, [me]);
+  return <div>
+    {me && <div className="card"><h3>👥 বন্ধু ({friends.length})</h3>
+      {friends.length === 0 && <p className="muted">এখনো বন্ধু নেই।</p>}
+      {friends.slice(0, 8).map((u: User) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
+        <Avatar user={u} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>
+        <button className="btn small grey" onClick={() => go('messenger', u.id)}>💬</button></div>)}
+      {sugg.length > 0 && <><h3>পরিচিত হতে পারেন</h3>
+        {sugg.map((u: User) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
+          <Avatar user={u} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b></div>)}</>}
+    </div>}
+    <div className="card"><h3>🔥 এখন আলোচনায়</h3>
+      {trend.length === 0 && <p className="muted">এখনো পোস্ট নেই।</p>}
+      {trend.map((p: any) => <div key={p.id} style={{ padding: '4px 0' }}>
+        <b>{p.headline || p.title || (p.body || '').slice(0, 60)}</b>
+        <div className="muted">❤️ {p.reaction_total} · 💬 {p.comment_count}</div></div>)}
+      <p className="muted">স্পনসরড বিজ্ঞাপন শুধু আসল বিজ্ঞাপন চালু হলেই দেখাবে — ভুয়া বিজ্ঞাপন নয়।</p>
+    </div>
+  </div>;
+}

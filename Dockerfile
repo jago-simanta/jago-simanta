@@ -1,17 +1,14 @@
-# JAGO SIMANTA — Render free deploy bundle.
-# Put these 3 files in a public GitHub repo root:
-#   Dockerfile, render.yaml, jago-simanta-platform-source.zip
-# Render builds this image; source comes from the zip in the repo
-# (no expiring download link needed).
-FROM node:22-alpine AS build
+# JAGO SIMANTA (জাগো সীমান্ত) — production image
+# Works on Render (free web service), Hugging Face Docker Spaces (paid PRO),
+# or any Docker host. The server reads PORT from the environment.
+FROM node:22-slim AS build
 WORKDIR /app
-COPY jago-simanta-platform-source.zip /tmp/source.zip
-RUN unzip -q /tmp/source.zip -d /app && rm /tmp/source.zip \
- && npm ci --no-audit --no-fund \
- && npm run build \
- && npm prune --omit=dev
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN base64 -d public/logo.jpg.b64 > public/logo.jpg && npm run build && npm prune --omit=dev
 
-FROM node:22-alpine
+FROM node:22-slim
 ENV NODE_ENV=production \
     PORT=10000 \
     DB_PATH=/app/data/jago-simanta.db \

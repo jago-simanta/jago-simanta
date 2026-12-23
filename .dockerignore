@@ -1,0 +1,10 @@
+node_modules
+dist
+data
+uploads/*
+!uploads/.gitkeep
+.git
+*.db
+*.db-wal
+*.db-shm
+.env

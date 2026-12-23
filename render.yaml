@@ -17,6 +17,12 @@ services:
         value: /app/data/jago-simanta.db
       - key: UPLOAD_DIR
         value: /app/uploads
+      # Facebook Page cross-post (set values in Render dashboard only,
+      # never commit them; see FACEBOOK-SETUP-BN.md):
+      - key: FB_PAGE_ID
+        sync: false
+      - key: FB_PAGE_ACCESS_TOKEN
+        sync: false
       # Optional later (set in Render dashboard, never commit values):
       # - key: GEMINI_API_KEY
       #   sync: false
