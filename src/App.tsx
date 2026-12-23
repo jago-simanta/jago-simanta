@@ -156,7 +156,7 @@ export default function App() {
     <div>
       <header className="topbar fb-topbar">
         <button className="topicon mobile-only" title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="menu" size={27} /></button>
-        <img className="logo" src="/logo.jpg" alt="JAGO SIMANTA" onClick={() => go('home')} style={{ cursor: 'pointer', width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
+        <img className="logo" src="/logo.jpg?v=js2" alt="JAGO SIMANTA" onClick={() => go('home')} style={{ cursor: 'pointer', width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
         <div className="brandwrap" onClick={() => go('home')} style={{ cursor: 'pointer' }}>
           <div className="brand">JAGO SIMANTA</div>
           <div className="tagline desktop-only">{platform?.tagline || 'সত্যের সন্ধানে, মানুষের পাশে।'}</div>
@@ -378,7 +378,7 @@ function Auth({ onLogin, platform }: { onLogin: (u: User) => void; platform?: Pl
     } catch (e) { errMsg(e); }
   };
   return <div className="authwrap"><div className="card" style={{ textAlign: 'center' }}>
-    <img src="/logo.jpg" alt="" style={{ width: 90, height: 90, borderRadius: '50%', objectFit: 'cover' }} />
+    <img src="/logo.jpg?v=js2" alt="" style={{ width: 90, height: 90, borderRadius: '50%', objectFit: 'cover' }} />
     <h2>জাগো <span style={{ color: 'var(--accent)' }}>সীমান্ত</span></h2>
     <p className="muted">সত্যের সন্ধানে, মানুষের পাশে।</p>
     {mode === 'recover' && <RecoverForm onDone={() => setMode('login')} />}
@@ -413,14 +413,14 @@ function Home({ me, go }: { me: User | null; go: any }) {
   return <div className="fb-feed">
     <div className="fb-composer-row">
       <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
-        {me ? <Avatar user={me} size={42} /> : <img className="avatar" style={{ width: 42, height: 42 }} src="/logo.jpg" alt="" />}</span>
+        {me ? <Avatar user={me} size={42} /> : <img className="avatar" style={{ width: 42, height: 42 }} src="/logo.jpg?v=js2" alt="" />}</span>
       <button className="fb-composer-pill" onClick={openComposer}>কী ভাবছেন?</button>
       <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={openComposer}><Icon name="photo" size={27} /></button>
     </div>
     <div className="fb-stories" aria-label="স্টোরি">
       <button className="fb-story fb-story-create" onClick={() => me ? go('stories') : go('auth')}>
         <span className="fb-story-create-photo">
-          {me?.avatar_url ? <img src={me.avatar_url} alt="" /> : <img src="/logo.jpg" alt="" />}
+          {me?.avatar_url ? <img src={me.avatar_url} alt="" /> : <img src="/logo.jpg?v=js2" alt="" />}
         </span>
         <span className="fb-story-plus">+</span>
         <span className="fb-story-create-label">স্টোরি দিন</span>

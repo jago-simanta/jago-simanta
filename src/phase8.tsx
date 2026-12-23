@@ -192,7 +192,7 @@ function PosterTool({ me, go }: any) {
       const logoR = Math.round(Math.min(W, H) * 0.075);
       const logoY = photoH + logoR + Math.round(H * 0.025);
       try {
-        const logo = await loadImg('/logo.jpg');
+        const logo = await loadImg('/logo.jpg?v=js2');
         if (!alive) return;
         ctx.save(); ctx.beginPath(); ctx.arc(W / 2, logoY, logoR, 0, Math.PI * 2); ctx.clip();
         drawCover(ctx, logo, W / 2 - logoR, logoY - logoR, logoR * 2, logoR * 2); ctx.restore();
@@ -412,7 +412,7 @@ function IdCardTool({ me }: any) {
       g.addColorStop(0, '#0a7d3b'); g.addColorStop(1, '#c8102e');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, 128);
       try {
-        const logo = await loadImg('/logo.jpg');
+        const logo = await loadImg('/logo.jpg?v=js2');
         if (!alive) return;
         ctx.save(); ctx.beginPath(); ctx.arc(76, 64, 46, 0, Math.PI * 2); ctx.clip();
         drawCover(ctx, logo, 30, 18, 92, 92); ctx.restore();

@@ -586,7 +586,7 @@ export function EpaperView({ me, go }: any) {
     {data && posts.length === 0 && <Empty text={'এই তারিখে (' + dOnly(date) + ') কোনো খবর প্রকাশ হয়নি — ফাঁকা পত্রিকা দেখানো হয় না। অন্য তারিখ বেছে নিন।'} />}
     {data && posts.length > 0 && <div className="card epaper">
       <div className="epaper-masthead">
-        <img src="/logo.jpg" alt="" />
+        <img src="/logo.jpg?v=js2" alt="" />
         <div>
           <div className="epaper-name">জাগো <span style={{ color: 'var(--accent)' }}>সীমান্ত</span></div>
           <div className="muted">সত্যের সন্ধানে, মানুষের পাশে। · {dOnly(data.date || date)} · মোট {bnNum(posts.length)}টি খবর</div>
@@ -848,7 +848,7 @@ export function ReporterView({ me, go }: any) {
     {isReporter && <div className="card"><h3>🪪 আমার প্রেস কার্ড</h3>
       {!card && <button className="btn small" onClick={loadCard}>প্রেস কার্ড দেখুন</button>}
       {card && <div className="presscard">
-        <div className="row"><img src="/logo.jpg" alt="" style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'cover' }} />
+        <div className="row"><img src="/logo.jpg?v=js2" alt="" style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'cover' }} />
           <div><b style={{ fontSize: 19 }}>জাগো সীমান্ত</b>
             <div className="muted">সত্যের সন্ধানে, মানুষের পাশে।</div></div>
           <span className="pill" style={{ marginLeft: 'auto' }}>PRESS</span></div>
