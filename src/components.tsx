@@ -542,6 +542,10 @@ export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'vi
     } catch (e) { errMsg(e); }
     setBusy(false);
   };
+  const hasContent = kind === 'news' ? !!(f.headline?.trim() && f.body?.trim())
+    : kind === 'video' || kind === 'reel' ? !!f.media_url
+    : kind === 'photo' ? !!(f.media_url || f.media_urls?.length)
+    : !!(f.body?.trim() || f.media_url || f.media_urls?.length || f.link_url?.trim());
   const audience = (
     <select value={f.audience} onChange={(e) => set('audience', e.target.value)}>
       <option value="public">🌍 সবার জন্য</option>
@@ -667,7 +671,7 @@ export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'vi
           </label>))}
       </div>
       <div className="row" style={{ marginTop: 8 }}>{audience}
-        <button className="btn" disabled={busy} onClick={submit}>{busy ? 'অপেক্ষা করুন…' : 'প্রকাশ করুন'}</button></div>
+        <button className="btn" disabled={busy || !hasContent} onClick={submit}>{busy ? 'অপেক্ষা করুন…' : 'প্রকাশ করুন'}</button></div>
     </div>
   );
 }

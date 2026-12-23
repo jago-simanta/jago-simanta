@@ -28,15 +28,16 @@ const spreadDefault = () => Object.fromEntries(SPREAD_PLATFORMS.map(([id]) =>
   [id, localStorage.getItem('js_spread_' + id) !== '0'
     && !(id === 'facebook' && localStorage.getItem('js_fb_crosspost') === '0')]));
 
-export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNews, onLive }: {
+export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose, onDone, onNews, onLive }: {
   me: User; initial?: 'post' | 'photo' | 'video' | 'reel' | 'story';
+  initialPanel?: 'feeling' | null;
   groupId?: number; pageId?: number;
   onClose: () => void; onDone: (kind: string) => void;
   onNews?: () => void; onLive?: () => void;
 }) {
   const [mode, setMode] = useState<Mode>(initial === 'reel' ? 'reel' : initial === 'story' ? 'story' : 'post');
   const [step, setStep] = useState<'edit' | 'text' | 'review'>('edit');
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, setPanel] = useState<Panel>(initialPanel || null);
   const [caption, setCaption] = useState('');
   const [title, setTitle] = useState('');
   const [media, setMedia] = useState<Media[]>([]);
@@ -312,7 +313,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
         <div className="fbcomp-bottom">
           <button className="fbcomp-gallery" aria-label="গ্যালারি থেকে ছবি/ভিডিও"
             onClick={() => galleryRef.current?.click()}><Icon name="photo" size={24} /></button>
-          <button className="fbcomp-next" disabled={uploading > 0} onClick={next}>
+          <button className="fbcomp-next" disabled={uploading > 0 || !hasContent || (mode === 'reel' && !video)} onClick={next}>
             {uploading > 0 ? t(currentLang(), 'loading') : t(currentLang(), 'next')}</button>
         </div>
         <input ref={galleryRef} type="file" accept="image/*,video/*" multiple

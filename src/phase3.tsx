@@ -475,12 +475,12 @@ export function MessageActions({ msg, me, reload }: any) {
 }
 
 /* ---------------- Friends extra ---------------- */
-export function FriendsExtra({ go }: any) {
+export function FriendsExtra({ go, me }: any) {
   const [sugg, setSugg] = useState<any[]>([]);
   const [restricted, setRestricted] = useState<any[]>([]);
   const [picked, setPicked] = useState<number[]>([]);
   const load = () => {
-    api('/friends/suggested').then((r: any) => setSugg(r.suggestions || [])).catch(() => {});
+    api('/friends/suggested').then((r: any) => setSugg((r.suggestions || []).filter((u: any) => u.id !== me?.id))).catch(() => {});
     api('/friends/restricted').then((r: any) => setRestricted(r.restricted || r.users || [])).catch(() => {});
   };
   useEffect(() => { load(); }, []);

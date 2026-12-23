@@ -1345,11 +1345,11 @@ async function api(req, res, url) {
     // External results only in all/news/video search, after local results;
     // a pasted Facebook link becomes an embed card instead. All external
     // fetches are cached + time-boxed and fail honest-empty.
-    if (!out.fb_embed && (type === 'all' || type === 'news' || type === 'video')) {
+    if (!out.fb_embed && (type === 'all' || type === 'news' || type === 'video' || type === 'external')) {
       const jobs = [];
-      if (type === 'all' || type === 'news') jobs.push(externalNews(term).then((v) => { out.external_news = v; }));
-      if (type === 'all') jobs.push(externalWeb(term).then((v) => { out.web_results = v; }));
-      if (type === 'all' || type === 'video') jobs.push(youtubeVideos(term).then((v) => { out.youtube_videos = v; }));
+      if (type === 'all' || type === 'news' || type === 'external') jobs.push(externalNews(term).then((v) => { out.external_news = v; }));
+      if (type === 'all' || type === 'external') jobs.push(externalWeb(term).then((v) => { out.web_results = v; }));
+      if (type === 'all' || type === 'video' || type === 'external') jobs.push(youtubeVideos(term).then((v) => { out.youtube_videos = v; }));
       await Promise.allSettled(jobs);
     }
     return send(res, 200, out);

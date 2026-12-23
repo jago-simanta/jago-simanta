@@ -158,7 +158,7 @@ export async function setUiLanguage(lang: string) {
   dict = lang === 'bn' ? null : await loadDict(lang);
   if (activeLang !== lang) return; // user switched again meanwhile
   pattern = dict ? buildPattern(dict) : null;
-  document.title = 'JAGO SIMANTA';
+  // Per-page title is owned by App (view effect); do not overwrite it here.
   applyTree(document.body);
 }
 

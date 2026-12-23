@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, setToken, getToken, uploadFile, User, Post } from './api';
-import { PostCard, Composer, Avatar, Empty, toast, errMsg } from './components';
+import { PostCard, Composer, Avatar, Empty, toast, errMsg, FbSheet } from './components';
 import { FbComposer } from './fbcomposer';
 import { PrivacySheet, ConfirmSheet, UploadProgressCard } from './fbsheets';
 import { ProModeBenefits, ProDashboard } from './prodash';
@@ -78,6 +78,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [msgUnread, setMsgUnread] = useState(0);
   const [createKind, setCreateKind] = useState<string | null>(null);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const closeCreate = useBackClose(createKind === 'news', () => setCreateKind(null));
   const closeHelp = useBackClose(helpOpen, () => setHelpOpen(false));
 
@@ -110,6 +111,24 @@ export default function App() {
     localStorage.setItem('js_lang', lang); localStorage.setItem('js_theme', theme);
   }, [lang, theme]);
   useEffect(() => { if (me) initAccessibility(me); }, [me]);
+  // Per-page browser titles (Facebook-style): "<page> | JAGO SIMANTA",
+  // home is just the brand; unread count prefixes like Facebook.
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      home: '', auth: 'লগইন', news: 'খবর', watch: 'ভিডিও', photos: 'ছবি',
+      reels: t(lang, 'reels'), stories: 'স্টোরি', profile: 'প্রোফাইল', post: 'পোস্ট',
+      friends: 'বন্ধু', findfriends: 'বন্ধু খুঁজুন', messenger: t(lang, 'messages'),
+      groups: 'গ্রুপ', pages: 'পেজ', market: 'মার্কেটপ্লেস', events: 'ইভেন্ট',
+      games: 'গেম', search: t(lang, 'search'), notifications: t(lang, 'notifications'),
+      menu: t(lang, 'menu'), settings: t(lang, 'settingsPrivacy'), language: 'ভাষা',
+      bookhouse: 'বইঘর', sebaghar: 'সেবা ঘর', live: 'লাইভ', saved: 'সেভ করা',
+      memories: 'স্মৃতি', admin: 'অ্যাডমিন প্যানেল', support: 'সাপোর্ট',
+      explore: 'এক্সপ্লোর', creator: 'ক্রিয়েটর', prodash: 'প্রফেশনাল ড্যাশবোর্ড',
+    };
+    const label = titles[view];
+    const base = label ? label + ' | JAGO SIMANTA' : 'JAGO SIMANTA';
+    document.title = unread > 0 && view !== 'notifications' ? `(${unread}) ` + base : base;
+  }, [view, lang, unread]);
   useEffect(() => {
     try {
       if (me) localStorage.setItem('js_me_cache', JSON.stringify(me));
@@ -133,7 +152,7 @@ export default function App() {
   }, [me?.id]);
   useEffect(() => {
     if (!me) return;
-    const load = () => { api('/notifications').then((r) => setUnread(r.unread)).catch(() => {});
+    const load = () => { api('/notifications').then((r) => setUnread(view === 'notifications' ? 0 : r.unread)).catch(() => {});
       api('/conversations').then((r) => setMsgUnread(r.unread_total ?? (r.conversations || []).reduce((a: number, c: any) => a + (c.unread_count || 0), 0))).catch(() => {}); };
     load(); const t = setInterval(load, 30000); return () => clearInterval(t);
   }, [me, view]);
@@ -196,17 +215,16 @@ export default function App() {
         </div>
         <nav className="centernav desktop-only">
           {([['home','home',t(lang,'home')],['reels','reels',t(lang,'reels')],['messenger','chat',t(lang,'messages')],['notifications','bell',t(lang,'notifications')],['groups','friends',t(lang,'groups')],['menu','menu',t(lang,'menu')]] as const).map(([v,ic,label])=>(
-            <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','reels','menu'].includes(v)?go(v):needLogin(v)}><Icon name={ic} size={24} filled={view===v} /></button>))}
+            <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','reels','menu'].includes(v)?go(v):needLogin(v)}><span className="naviconwrap"><Icon name={ic} size={24} filled={view===v} />{v==='notifications' && me && unread>0 && <span className="badge">{unread>9?'9+':unread}</span>}{v==='messenger' && me && msgUnread>0 && <span className="badge">{msgUnread>9?'9+':msgUnread}</span>}</span></button>))}
         </nav>
         <div className="spacer" />
         <button className="btn small grey desktop-only" title={t(lang, 'languageRegion')}
           aria-label={t(lang, 'languageRegion')} onClick={() => go('language')}>
           🌐 {languageOption(lang)?.native || lang}</button>
         <button className="iconbtn desktop-only" title={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} aria-label={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
-        <button className="topicon" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateKind('post') : go('auth')}><Icon name="plusSquare" size={24} /></button>
+        <button className="topicon" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateMenuOpen(true) : go('auth')}><Icon name="plusSquare" size={24} /></button>
         <button className="topicon" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
         {me ? <>
-          <button className="topicon desktop-only" title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} onClick={() => go('notifications')}><Icon name="bell" size={24} />{unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</button>
           <span onClick={() => go('profile', me.id)} style={{ cursor: 'pointer', flex: '0 0 auto' }} title={t(lang, 'profile')}><Avatar user={me} size={38} /></span>
         </> : <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>}
       </header>}
@@ -255,8 +273,8 @@ export default function App() {
           {view === 'reels' && <Reels me={me} go={go} lang={lang} />}
           {view === 'stories' && <Stories me={me} go={go} />}
           {view === 'profile' && viewId && <Profile me={me} userId={viewId} go={go} setMe={setMe} />}
-          {view === 'friends' && me && <Friends go={go} />}
-          {view === 'findfriends' && me && <Friends go={go} />}
+          {view === 'friends' && me && <Friends go={go} me={me} />}
+          {view === 'findfriends' && me && <Friends go={go} me={me} />}
           {view === 'messenger' && me && <Messenger me={me} initialUser={viewId} />}
           {view === 'groups' && me && <Groups me={me} go={go} groupId={viewId} />}
           {view === 'pages' && me && <Pages me={me} go={go} pageId={viewId} />}
@@ -270,7 +288,7 @@ export default function App() {
           {view === 'saved' && me && <PostList me={me} go={go} path="/saved" title="🔖 সেভ করা পোস্ট" empty="কিছু সেভ করা নেই।" />}
           {view === 'memories' && me && <PostList me={me} go={go} path="/memories" title="🕰 আপনার স্মৃতি (পুরনো পোস্ট)" empty="এখনো পুরনো পোস্ট নেই।" />}
           {view === 'search' && <Search me={me} go={go} />}
-          {view === 'notifications' && me && <Notifications go={go} />}
+          {view === 'notifications' && me && <Notifications go={go} onViewed={() => setUnread(0)} />}
           {view === 'ai' && me && <AiAssistant />}
           {view === 'support' && me && <Support me={me} />}
           {view === 'settings' && me && <Settings me={me} setMe={setMe} go={go} lang={lang} setLang={applyLanguage} theme={theme} setTheme={setTheme} />}
@@ -427,6 +445,21 @@ export default function App() {
         </aside>
       </div>
 
+      {createMenuOpen && me && (
+        <FbSheet title="তৈরি করুন" onClose={() => setCreateMenuOpen(false)}>
+          <div className="create-menu">
+            {([['post', '📝', 'পোস্ট', () => setCreateKind('post')],
+              ['story', '⭕', 'স্টোরি', () => setCreateKind('story')],
+              ['reel', '🎬', 'রিল', () => setCreateKind('reel')],
+              ['live', '🔴', 'লাইভ', () => go('live')],
+              ['event', '📅', 'ইভেন্ট', () => go('events')],
+              ['page', '🚩', 'পেজ', () => go('pages')],
+              ['group', '👨‍👩‍👧', 'গ্রুপ', () => go('groups')]] as const).map(([k, ic, label, fn]) => (
+              <button key={k} className="create-menu-row" onClick={() => { setCreateMenuOpen(false); fn(); }}>
+                <span className="create-menu-ic">{ic}</span><b>{label}</b><span className="fb-chev">›</span>
+              </button>))}
+          </div>
+        </FbSheet>)}
       {createKind === 'reel' && me && (
         <ReelCreator me={me} onClose={() => setCreateKind(null)}
           onDone={() => { setCreateKind(null); go('reels'); }} />)}
@@ -515,6 +548,7 @@ function SinglePost({ me, go, postId }: any) {
 
 function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string }) {
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerPanel, setComposerPanel] = useState<'feeling' | null>(null);
   const [composerNews, setComposerNews] = useState(false);
   const closeComposerNews = useBackClose(composerNews, () => setComposerNews(false));
   // Facebook home has no feed-filter chips row (owner 2026-12-24): composer,
@@ -539,8 +573,14 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
           {me ? <Avatar user={me} size={40} online /> : <img className="avatar" style={{ width: 40, height: 40 }} src="/logo.jpg?v=js2" alt="" />}</span>
         <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
       </div>
-      <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
-        <Icon name="photo" size={24} /><span>ফটো</span></button>
+      <div className="fb-composer-actions">
+        <button className="fb-composer-act" onClick={() => me ? go('live') : go('auth')}>
+          <span className="fb-composer-act-ic live">🔴</span><span>লাইভ</span></button>
+        <button className="fb-composer-act" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
+          <Icon name="photo" size={24} /><span>ফটো</span></button>
+        <button className="fb-composer-act" onClick={() => { if (!me) return go('auth'); setComposerPanel('feeling'); setComposerOpen(true); }}>
+          <span className="fb-composer-act-ic">😊</span><span>অনুভূতি</span></button>
+      </div>
     </div>
     <div className="fb-stories" aria-label="স্টোরি">
       <button className="fb-story fb-story-create" onClick={() => me ? go('stories') : go('auth')}>
@@ -577,8 +617,9 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
       </div>
     </div>}
     {composerOpen && me && (
-      <FbComposer me={me} initial="post" onClose={() => setComposerOpen(false)}
-        onNews={() => { setComposerOpen(false); setComposerNews(true); }}
+      <FbComposer me={me} initial="post" initialPanel={composerPanel}
+        onClose={() => { setComposerOpen(false); setComposerPanel(null); }}
+        onNews={() => { setComposerOpen(false); setComposerPanel(null); setComposerNews(true); }}
         onLive={() => { setComposerOpen(false); go('live'); }}
         onDone={() => { setComposerOpen(false); load(); }} />)}
     {composerNews && me && <div className="modalback" onClick={closeComposerNews}>
@@ -640,7 +681,11 @@ function Reels({ me, go, lang = 'bn' }: any) {
   </>;
   return <div className="fb-reels-page">
     <div className="fb-reels-topbar">
-      <h2>{t(lang, 'reels')}</h2>
+      <span className="row" style={{ gap: 2 }}>
+        <button className="fb-reels-topbtn" title="ফিরে যান" aria-label="ফিরে যান"
+          onClick={() => window.history.back()}><Icon name="back" size={24} /></button>
+        <h2>{t(lang, 'reels')}</h2>
+      </span>
       <span className="fb-reels-topactions">
         <button className="fb-reels-topbtn" title="রিলসে খুঁজুন" aria-label="রিলসে খুঁজুন"
           onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" size={24} /></button>
@@ -655,8 +700,10 @@ function Reels({ me, go, lang = 'bn' }: any) {
       onDone={() => { setOpen(false); load(); }} />}
     {posts?.length === 0 && <div className="fb-reels-empty">
       <div>এখনো কোনো রিল আপলোড হয়নি।</div>
-      <button className="btn" style={{ marginTop: 14 }}
-        onClick={() => me ? setOpen(true) : go('auth')}>➕ রিল আপলোড</button></div>}
+      <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
+        <button className="btn" onClick={() => me ? setOpen(true) : go('auth')}>➕ রিল তৈরি করুন</button>
+        <button className="btn grey" onClick={() => window.history.back()}>⬅ ফিরে যান</button>
+      </div></div>}
     {posts && posts.length > 0 && shown.length === 0 && <div className="fb-reels-empty">রিলসে খুঁজে কিছু পাওয়া যায়নি।</div>}
     <div className="reel-wrap">{shown.map((p) => (
       <div key={p.id} className="reel">
@@ -735,6 +782,7 @@ function Profile({ me, userId, go, setMe }: any) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerPanel, setComposerPanel] = useState<'feeling' | null>(null);
   const [f, setF] = useState<any>({});
   const load = () => api('/users/' + userId).then((r) => { setData(r); setF(r.user); }).catch(errMsg);
   useEffect(() => { load(); }, [userId]);
@@ -915,10 +963,16 @@ function Profile({ me, userId, go, setMe }: any) {
             <Avatar user={me} size={40} online />
             <button className="fb-composer-pill" onClick={() => setComposerOpen(true)}>একটি স্ট্যাটাস আপডেট পোস্ট করুন</button>
           </div>
-          <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={() => setComposerOpen(true)}>
-            <Icon name="photo" size={24} /><span>ফটো</span></button>
+          <div className="fb-composer-actions">
+            <button className="fb-composer-act" onClick={() => go('live')}>
+              <span className="fb-composer-act-ic live">🔴</span><span>লাইভ</span></button>
+            <button className="fb-composer-act" title="ছবি দিন" aria-label="ছবি দিন" onClick={() => setComposerOpen(true)}>
+              <Icon name="photo" size={24} /><span>ফটো</span></button>
+            <button className="fb-composer-act" onClick={() => { setComposerPanel('feeling'); setComposerOpen(true); }}>
+              <span className="fb-composer-act-ic">😊</span><span>অনুভূতি</span></button>
+          </div>
         </div>
-        {composerOpen && <FbComposer me={me} initial="post" onClose={() => setComposerOpen(false)}
+        {composerOpen && <FbComposer me={me} initial="post" initialPanel={composerPanel} onClose={() => { setComposerOpen(false); setComposerPanel(null); }}
           onNews={() => { setComposerOpen(false); go('news'); }}
           onLive={() => { setComposerOpen(false); go('live'); }}
           onDone={() => { setComposerOpen(false); load(); }} />}
@@ -940,7 +994,7 @@ function Profile({ me, userId, go, setMe }: any) {
   </div>;
 }
 
-function Friends({ go }: any) {
+function Friends({ go, me }: any) {
   const [data, setData] = useState<any>(null);
   const load = () => api('/friends').then(setData).catch(errMsg);
   useEffect(() => { load(); }, []);
@@ -966,10 +1020,10 @@ function Friends({ go }: any) {
         <button className="btn small grey" onClick={async () => { const r = await api('/friends/restrict', 'POST', { user_id: u.id }); toast(r.restricted ? 'সীমিত (restricted) করা হয়েছে' : 'সীমা খোলা হয়েছে'); }}>সীমিত করুন</button></>))}
     </div>
     <div className="card"><h2>মানুষ খুঁজুন</h2>
-      {data.suggestions.length === 0 && <p className="muted">নতুন কেউ নেই এখন।</p>}
-      {data.suggestions.map((u: User) => row(u, <button className="btn small" onClick={() => request(u.id)}>➕ বন্ধু হোন</button>))}
+      {data.suggestions.filter((u: User) => u.id !== me?.id).length === 0 && <p className="muted">নতুন কেউ নেই এখন।</p>}
+      {data.suggestions.filter((u: User) => u.id !== me?.id).map((u: User) => row(u, <button className="btn small" onClick={() => request(u.id)}>➕ বন্ধু হোন</button>))}
     </div>
-    <FriendsExtra go={go} />
+    <FriendsExtra go={go} me={me} />
   </div>;
 }
 
@@ -1585,8 +1639,10 @@ function Search({ me, go }: any) {
     try { localStorage.setItem('js_recent_search', JSON.stringify(next)); } catch {}
     try { setRes(await api(`/search?q=${encodeURIComponent(t)}&type=${typeOverride ?? type}`)); } catch (e) { errMsg(e); }
   };
+  // Filter tabs: our site first, external clearly labelled last.
   const chips: [string, string][] = [['all', 'সব'], ['users', 'মানুষ'], ['posts', 'পোস্ট'],
-    ['photo', 'ছবি'], ['video', 'ভিডিও'], ['pages', 'পেজ'], ['groups', 'গ্রুপ'], ['news', 'খবর']];
+    ['photo', 'ছবি'], ['video', 'ভিডিও'], ['pages', 'পেজ'], ['groups', 'গ্রুপ'],
+    ['news', 'খবর'], ['services', '🛎 সেবা/বই'], ['external', '🌐 বাইরে']];
   return <div className="fb-search">
     <div className="fb-search-head">
       <button className="fb-search-back" aria-label="ফিরে যান" onClick={() => window.history.back()}>
@@ -1703,13 +1759,25 @@ function Search({ me, go }: any) {
   </div>;
 }
 
-function Notifications({ go }: any) {
+function Notifications({ go, onViewed }: any) {
   const [items, setItems] = useState<any[] | null>(null);
   const [chip, setChip] = useState<'all' | 'unread'>('all');
   const [q, setQ] = useState('');
   const load = () => api('/notifications').then((r) => setItems(r.notifications || [])).catch((e) => { setItems([]); errMsg(e); });
-  useEffect(() => { load(); }, []);
-  const readAll = async () => { await api('/notifications/read', 'POST', {}); load(); };
+  // Badge clears as soon as the page is viewed (Facebook behaviour);
+  // the loaded rows keep their unread highlight for this visit.
+  useEffect(() => {
+    let live = true;
+    api('/notifications').then(async (r) => {
+      if (!live) return;
+      setItems(r.notifications || []);
+      if ((r.unread || 0) > 0) { try { await api('/notifications/read', 'POST', {}); } catch {} }
+      onViewed?.();
+    }).catch((e) => { if (live) { setItems([]); errMsg(e); } });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const readAll = async () => { await api('/notifications/read', 'POST', {}); onViewed?.(); load(); };
   const badgeFor = (n: any) => n.type?.includes('comment') ? '💬'
     : n.type?.includes('react') || n.type?.includes('like') ? '👍'
     : n.type?.includes('friend') ? '👥'
@@ -2142,7 +2210,7 @@ function RightRail({ me, go }: any) {
   const [trend, setTrend] = useState<any[]>([]);
   useEffect(() => {
     api('/feed').then((r) => setTrend([...r.posts].sort((a: any, b: any) => (b.reaction_total + b.comment_count) - (a.reaction_total + a.comment_count)).slice(0, 5))).catch(() => {});
-    if (me) api('/friends').then((r) => { setFriends(r.friends); setSugg(r.suggestions.slice(0, 5)); }).catch(() => {});
+    if (me) api('/friends').then((r) => { setFriends(r.friends); setSugg((r.suggestions || []).filter((u: User) => u.id !== me.id).slice(0, 5)); }).catch(() => {});
   }, [me]);
   return <div>
     {me && <div className="card"><h3>👥 বন্ধু ({friends.length})</h3>

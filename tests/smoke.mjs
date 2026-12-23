@@ -3105,6 +3105,42 @@ try {
   check('session long-lived (90d sliding)',
     !!cur && new Date(cur.expires_at).getTime() - Date.now() > 80 * 864e5,
     cur?.expires_at || 'no current session');
+  // Defect round 2026-12-24
+  const cssSrc = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const compSrc = fs.readFileSync(new URL('../src/components.tsx', import.meta.url), 'utf8');
+  const fbcSrc = fs.readFileSync(new URL('../src/fbcomposer.tsx', import.meta.url), 'utf8');
+  check('sheets solid white over dim navy backdrop, no translucency',
+    cssSrc.includes('.fbsheet{background:#fff;opacity:1')
+    && cssSrc.includes('rgba(4,10,40,.58)')
+    && cssSrc.includes('@keyframes fbSheetUp{from{transform:translateY(60px)}to{transform:none}}'));
+  check('post actions plain divider row (no grey pills)',
+    cssSrc.includes('.fb-actions>button,.fb-like-wrap>button{background:transparent'));
+  check('composer Live+Photo+Feeling below pill',
+    appSrc.includes('fb-composer-actions') && appSrc.includes('অনুভূতি')
+    && fbcSrc.includes('initialPanel'));
+  check('Create menu Post/Story/Reel/Live/Event/Page/Group',
+    appSrc.includes('create-menu-row') && appSrc.includes("['group', '👨‍👩‍👧', 'গ্রুপ'")
+    && appSrc.includes('setCreateMenuOpen(true)'));
+  check('Post/Next disabled until content',
+    fbcSrc.includes('disabled={uploading > 0 || !hasContent')
+    && compSrc.includes('disabled={busy || !hasContent}'));
+  check('reels empty create + back buttons',
+    appSrc.includes('➕ রিল তৈরি করুন') && appSrc.includes('⬅ ফিরে যান'));
+  check('notifications badge clears on view',
+    appSrc.includes('onViewed') && appSrc.includes("view === 'notifications' ? 0"));
+  const suggA = await call('GET', '/friends/suggested', A);
+  check('friend suggestions exclude self',
+    !(suggA.data.suggestions || []).some((u) => u.id === aId));
+  check('search tabs site first, external labelled last',
+    appSrc.includes("['external', '🌐 বাইরে']") && appSrc.includes("['services', '🛎 সেবা/বই']"));
+  const extSearch = await call('GET', '/search?q=সীমান্ত&type=external', A);
+  check('external search type returns no site rows',
+    extSearch.status === 200 && extSearch.data.users.length === 0
+    && extSearch.data.posts.length === 0);
+  check('per-page titles', appSrc.includes("' | JAGO SIMANTA'"));
+  check('story label not clipped', cssSrc.includes('.fb-story-create-label{flex:1'));
+  check('duplicate header bell removed (centre nav keeps one)',
+    !appSrc.includes('topicon desktop-only'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
