@@ -37,6 +37,17 @@ const P: Record<string, React.ReactNode> = {
   help: <><circle cx="12" cy="12" r="8.8" /><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.6v1" /><circle cx="12" cy="16.8" r="1.2" fill="currentColor" stroke="none" /></>,
   keyboard: <><rect x="3" y="6.5" width="18" height="11" rx="2" /><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17.5 13.5h.01M9 13.5h6" /></>,
   access: <><circle cx="12" cy="5" r="2" fill="currentColor" stroke="none" /><path d="M4.5 9.5c5 1 10 1 15 0M12 10v4.5M12 14.5L9 20M12 14.5l3 5.5" /></>,
+  /* Menu rows (owner screenshot 2026-12-24): thin outline icons, no fill,
+     no coloured circles — Saved/Memories/Marketplace/Groups/Games and the
+     Help/Settings/Subscriptions/Also-from accordions. */
+  memories: <><path d="M4.6 8.2A8.6 8.6 0 1 1 3.4 13" /><path d="M3.2 4.6v4.2h4.2" /><path d="M12 7.6V12l3.1 2" /></>,
+  groups: <><circle cx="8.6" cy="8.8" r="3.2" /><path d="M2.8 19.6c.5-3.2 2.8-4.9 5.8-4.9s5.3 1.7 5.8 4.9" /><circle cx="16.6" cy="9.6" r="2.7" /><path d="M16.9 14.9c2.2.4 3.8 2 4.2 4.7" /></>,
+  dollar: <><circle cx="12" cy="12" r="8.8" /><path d="M12 6.2v11.6M15.3 8.6c-.7-1-1.9-1.5-3.3-1.5-1.9 0-3.3 1-3.3 2.5 0 3.4 6.7 1.7 6.7 4.7 0 1.5-1.5 2.6-3.4 2.6-1.5 0-2.8-.6-3.5-1.7" /></>,
+  diamond: <><path d="M7 4.5h10l3.6 5L12 20 3.4 9.5z" /><path d="M3.4 9.5h17.2M8.6 4.5L12 9.5l3.4-5M12 9.5V20" /></>,
+  grid: <><rect x="4" y="4" width="7" height="7" rx="1.6" /><rect x="13" y="4" width="7" height="7" rx="1.6" /><rect x="4" y="13" width="7" height="7" rx="1.6" /><rect x="13" y="13" width="7" height="7" rx="1.6" /></>,
+  chevronDown: <path d="M5.5 9.5L12 16l6.5-6.5" />,
+  book: <><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7z" /><path d="M5 19.7V4.5M19 18H6.7A1.7 1.7 0 0 0 5 19.7" /></>,
+  service: <><path d="M4 17.5h16M5.5 17.5a6.5 6.5 0 0 1 13 0" /><path d="M12 11V8.8M9.8 8.8h4.4M3 20.5h18" /></>,
 };
 /* Filled variants for the active tab (Facebook tab icons are solid when
    selected, bold outline otherwise) — original shapes, same 24px box. */

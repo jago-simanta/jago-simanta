@@ -79,6 +79,8 @@ export default function App() {
   const [msgUnread, setMsgUnread] = useState(0);
   const [createKind, setCreateKind] = useState<string | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [menuMore, setMenuMore] = useState(false);
+  const [menuPages, setMenuPages] = useState<any[]>([]);
   const closeCreate = useBackClose(createKind === 'news', () => setCreateKind(null));
   const closeHelp = useBackClose(helpOpen, () => setHelpOpen(false));
 
@@ -156,6 +158,14 @@ export default function App() {
       api('/conversations').then((r) => setMsgUnread(r.unread_total ?? (r.conversations || []).reduce((a: number, c: any) => a + (c.unread_count || 0), 0))).catch(() => {}); };
     load(); const t = setInterval(load, 30000); return () => clearInterval(t);
   }, [me, view]);
+
+  // Menu "Your shortcuts" tiles: the owner's own/followed Pages, like the
+  // Facebook menu screenshot (page tiles with a small flag badge).
+  useEffect(() => {
+    if (view !== 'menu' || !me) return;
+    api('/pages').then((r) => setMenuPages((r.pages || [])
+      .filter((p: any) => p.owner_id === me.id || p.following))).catch(() => {});
+  }, [view, me?.id]);
 
   const go = (v: View, id?: number, sub?: string) =>
     navigate(v, id, (nv, nid, nsub) => { setView(nv); setViewId(nid); setViewSub(nsub); }, sub);
@@ -360,59 +370,109 @@ export default function App() {
           {view === 'work11' && me && <Work11View me={me} go={go} />}
           {view === 'access11' && <Access11View me={me} go={go} />}
           {view === 'menu' && <div className="fb-menu">
-            <div className="card fb-menu-head"><h2>{L.menu}</h2>
-              <div className="row">
-                <button className="fb-roundbtn" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={22} /></button>
-                <button className="fb-roundbtn" title={t(lang, 'settings')} aria-label={t(lang, 'settings')} onClick={() => needLogin('settings')}><Icon name="gear" size={22} /></button>
-              </div></div>
-            {me ? <button className="card fb-menu-profile" onClick={() => go('profile', me.id)}>
-              <Avatar user={me} size={52} /><span><b>{me.name}</b><span className="muted" style={{ display: 'block' }}>{t(lang, 'seeYourProfile')}</span></span><span className="fb-chev">›</span>
-            </button> : <div className="card"><button className="btn" style={{ width: '100%' }} onClick={() => go('auth')}>{t(lang, 'login')}</button></div>}
-            <div className="card"><h3>🧰 টুলস</h3>
-              <div className="toolcards">
-                <button className="toolcard" onClick={() => go('bookhouse')}>
-                  <span className="toolcard-icon">📚</span>
-                  <span className="toolcard-text"><b>বইঘর</b>
-                    <span className="muted">৬৫টি বই পড়ুন ও শুনুন</span></span>
-                  <span className="fb-chev">›</span>
-                </button>
-                <button className="toolcard" onClick={() => go('sebaghar')}>
-                  <span className="toolcard-icon">🛎</span>
-                  <span className="toolcard-text"><b>সেবা ঘর</b>
-                    <span className="muted">২৬১টি সেবা ও সব বাড়তি সার্ভিস</span></span>
-                  <span className="fb-chev">›</span>
-                </button>
-              </div></div>
-            <div className="card"><h3>{t(lang, 'shortcuts')}</h3>
-              <div className="menugrid">{menu.map(([v, ic, color, label]) => (
-                <button key={v} className="menucard" onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
-                  <span className="menucard-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={32} filled /></span>
-                  <span className="menucard-label">{label}</span></button>))}
-                <a className="menucard" href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">
-                  <span className="menucard-ic" style={{ color: '#1877f2', background: '#1877f21f' }}><Icon name="like" size={32} filled /></span>
-                  <span className="menucard-label">ফেসবুক ফলো করুন</span></a>
-              </div></div>
-            <div className="card fb-settings-list">
+            {/* Owner screenshot 2026-12-24: Facebook menu exactly — profile
+                card top, Your shortcuts page tiles, outline-icon list rows
+                (Saved/Memories/Marketplace/Groups/Games), See more grey
+                pill, then Help/Settings/Subscriptions/Also-from accordions.
+                Only colour difference: our navy/gold. Two tools stay as the
+                first shortcut tiles. */}
+            {me ? <button className="fb-menu-profilecard" onClick={() => go('profile', me.id)}>
+              <Avatar user={me} size={44} />
+              <span className="fb-menu-profilename">{me.name}</span>
+              <span className="fb-menu-profilechev"><Icon name="chevronDown" size={20} /></span>
+            </button> : <div className="fb-menu-profilecard">
+              <span className="fb-menu-profilename">JAGO SIMANTA</span>
+              <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>
+            </div>}
+            <h3 className="fb-menu-shorthead">আপনার শর্টকাট</h3>
+            <div className="fb-menu-shortcuts">
+              <button className="fb-menu-tile" onClick={() => go('bookhouse')}>
+                <span className="fb-menu-tileimg tool"><span className="fb-menu-tileemoji">📚</span>
+                  <span className="fb-menu-tileflag"><Icon name="book" size={13} /></span></span>
+                <span className="fb-menu-tilelabel">বইঘর</span>
+              </button>
+              <button className="fb-menu-tile" onClick={() => go('sebaghar')}>
+                <span className="fb-menu-tileimg tool"><span className="fb-menu-tileemoji">🛎</span>
+                  <span className="fb-menu-tileflag"><Icon name="service" size={13} /></span></span>
+                <span className="fb-menu-tilelabel">সেবা ঘর</span>
+              </button>
+              {menuPages.map((p: any) => (
+                <button key={p.id} className="fb-menu-tile" onClick={() => go('pages', p.id)}>
+                  <span className="fb-menu-tileimg">
+                    {p.cover_url ? <img src={p.cover_url} alt="" />
+                      : <span className="fb-menu-tileinitial">{(p.name || '?').trim().charAt(0)}</span>}
+                    <span className="fb-menu-tileflag"><Icon name="flag" size={13} /></span>
+                  </span>
+                  <span className="fb-menu-tilelabel">{p.name}</span>
+                </button>))}
+            </div>
+            <nav className="fb-menu-rows">
+              {([['saved', 'bookmark'], ['memories', 'memories'], ['market', 'store'],
+                ['groups', 'groups'], ['games', 'game']] as const).map(([v, ic]) => {
+                const label = menu.find(([mv]) => mv === v)?.[3] || v;
+                return <button key={v} className="fb-menu-row"
+                  onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
+                  <Icon name={ic} size={24} /><span>{label}</span></button>;
+              })}
+              {menuMore && menu
+                .filter(([v]) => !['saved', 'memories', 'market', 'groups', 'games'].includes(v))
+                .map(([v, ic, , label]) => (
+                  <button key={v} className="fb-menu-row"
+                    onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
+                    <Icon name={ic} size={24} /><span>{label}</span></button>))}
+              {menuMore && <a className="fb-menu-row" href="https://www.facebook.com/JagoSimanto"
+                target="_blank" rel="noreferrer">
+                <Icon name="like" size={24} /><span>ফেসবুক ফলো করুন</span></a>}
+            </nav>
+            <button className="fb-menu-seemore" aria-expanded={menuMore}
+              onClick={() => setMenuMore(!menuMore)}>{menuMore ? 'কম দেখুন' : 'আরও দেখুন'}</button>
+            <div className="fb-menu-accordions">
               <details className="fb-menu-accordion">
-                <summary><span className="fb-setic"><Icon name="help" size={20} filled /></span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></summary>
-                <button className="fb-setrow" onClick={() => needLogin('support')}><span className="fb-setic"><Icon name="help" size={20} filled /></span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></button>
-                </details>
-              <details className="fb-menu-accordion">
-                <summary><span className="fb-setic"><Icon name="gear" size={20} filled /></span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></summary>
-                <button className="fb-setrow" onClick={() => needLogin('settings')}><span className="fb-setic"><Icon name="gear" size={20} filled /></span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></button>
+                <summary><Icon name="help" size={24} /><span>{t(lang, 'helpSupport')}</span>
+                  <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
+                <button className="fb-menu-row sub" onClick={() => needLogin('support')}>
+                  <Icon name="help" size={24} /><span>{t(lang, 'helpSupport')}</span></button>
+                <button className="fb-menu-row sub" onClick={() => setHelpOpen(true)}>
+                  <Icon name="keyboard" size={24} /><span>কিবোর্ড শর্টকাট (?)</span></button>
               </details>
-              <div className="fb-setrow"><span className="fb-setic"><Icon name="moon" size={20} filled /></span>
-                <span style={{ flex: 1, minWidth: 0 }}>{t(lang, 'darkMode')}</span>
-                <FbSwitch on={theme === 'dark'} label={t(lang, 'darkMode')}
-                  onChange={(v) => setTheme(v ? 'dark' : 'light')} /></div>
-              <button className="fb-setrow" onClick={() => setHelpOpen(true)}><span className="fb-setic"><Icon name="keyboard" size={20} filled /></span> কিবোর্ড শর্টকাট (?) <span className="fb-chev">›</span></button>
-              <button className="fb-setrow" onClick={() => go('language')}>
-                <span className="fb-setic"><Icon name="globe" size={20} filled /></span>
-                <span style={{ flex: 1, minWidth: 0 }}>{t(lang, 'languageRegion')}
-                  <span className="muted" style={{ display: 'block', fontSize: 13.5, fontWeight: 400 }}>
-                    {languageOption(lang)?.native || lang}</span></span>
-                <span className="fb-chev">›</span></button>
-              <div style={{ padding: '10px 2px' }}><InstallButton /></div>
+              <details className="fb-menu-accordion">
+                <summary><Icon name="gear" size={24} /><span>{t(lang, 'settingsPrivacy')}</span>
+                  <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
+                <button className="fb-menu-row sub" onClick={() => needLogin('settings')}>
+                  <Icon name="gear" size={24} /><span>{t(lang, 'settingsPrivacy')}</span></button>
+                <button className="fb-menu-row sub" onClick={() => go('language')}>
+                  <Icon name="globe" size={24} />
+                  <span>{t(lang, 'languageRegion')}
+                    <span className="muted" style={{ display: 'block', fontSize: 13.5, fontWeight: 400 }}>
+                      {languageOption(lang)?.native || lang}</span></span></button>
+                <div className="fb-menu-row sub">
+                  <Icon name="moon" size={24} />
+                  <span style={{ flex: 1, minWidth: 0 }}>{t(lang, 'darkMode')}</span>
+                  <FbSwitch on={theme === 'dark'} label={t(lang, 'darkMode')}
+                    onChange={(v) => setTheme(v ? 'dark' : 'light')} /></div>
+              </details>
+              <details className="fb-menu-accordion">
+                <summary><Icon name="dollar" size={24} /><span>সাবস্ক্রিপশন</span>
+                  <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
+                <button className="fb-menu-row sub" onClick={() => needLogin('creator')}>
+                  <Icon name="diamond" size={24} /><span>ক্রিয়েটর সাবস্ক্রিপশন</span></button>
+                <button className="fb-menu-row sub" onClick={() => needLogin('prodash')}>
+                  <Icon name="dollar" size={24} /><span>প্রফেশনাল ড্যাশবোর্ড</span></button>
+              </details>
+              <details className="fb-menu-accordion">
+                <summary><Icon name="grid" size={24} /><span>JAGO SIMANTA থেকে আরও</span>
+                  <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
+                <a className="fb-menu-row sub" href="https://www.facebook.com/JagoSimanto"
+                  target="_blank" rel="noreferrer">
+                  <Icon name="flag" size={24} /><span>ফেসবুক পেজ</span></a>
+                <a className="fb-menu-row sub" href="https://jago-simanto.web.app"
+                  target="_blank" rel="noreferrer">
+                  <Icon name="globe" size={24} /><span>ওয়েবসাইট</span></a>
+                <a className="fb-menu-row sub" href="https://jago-simanto-app.pages.dev/jago-simanto.apk"
+                  target="_blank" rel="noreferrer">
+                  <Icon name="home" size={24} /><span>অ্যাপ ডাউনলোড</span></a>
+                <div style={{ padding: '10px 16px' }}><InstallButton /></div>
+              </details>
               {me && <button className="fb-logout" onClick={async () => {
                 try { await api('/auth/logout', 'POST', {}); } catch {}
                 setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋');

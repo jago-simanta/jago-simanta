@@ -1436,3 +1436,72 @@ input[type=range]{accent-color:var(--navy2)}
 .fb-switchrow{display:flex;align-items:center;gap:13px;padding:9px 0;
   border-bottom:1px solid var(--fb-line,var(--border));font-size:15px}
 .fb-switchrow:last-of-type{border-bottom:0}
+
+/* ===== Menu = owner Facebook screenshot 2026-12-24 =====
+   Profile card top, Your shortcuts horizontal page tiles, outline-icon
+   list rows (Saved/Memories/Marketplace/Groups/Games), See more grey
+   pill, Help/Settings/Subscriptions/Also-from accordions. Icons are
+   plain outline ~28px, black on white like the screenshot; the only
+   colour difference is our navy/gold (tool tiles, flag badges, chevron
+   accent). No coloured circles, no grid cards. */
+.fb-menu{background:var(--card);border:1px solid var(--fb-line,var(--border));
+  border-radius:14px;padding:14px 0 10px;margin-bottom:14px;overflow:hidden}
+.fb-menu-profilecard{display:flex;align-items:center;gap:13px;width:calc(100% - 28px);
+  margin:2px 14px 18px;padding:12px 16px;background:var(--card);color:var(--text);
+  border:1px solid var(--fb-line,var(--border));border-radius:14px;
+  box-shadow:0 2px 10px rgba(4,10,40,.10);cursor:pointer;text-align:left}
+.fb-menu-profilename{flex:1;min-width:0;font-size:20px;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-menu-profilechev{display:inline-flex;flex:none;width:38px;height:38px;border-radius:50%;
+  background:var(--btn);color:var(--text);align-items:center;justify-content:center}
+.fb-menu-profilechev .svgicon{width:24px;height:24px}
+.fb-menu-shorthead{margin:0 16px 12px;font-size:19px;font-weight:700}
+.fb-menu-shortcuts{display:flex;gap:14px;overflow-x:auto;padding:2px 16px 6px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fb-menu-shortcuts::-webkit-scrollbar{display:none}
+.fb-menu-tile{flex:0 0 86px;background:none;border:0;padding:0;cursor:pointer;
+  color:var(--text);text-align:left;min-width:0}
+.fb-menu-tileimg{position:relative;display:flex;align-items:center;justify-content:center;
+  width:86px;height:86px;border-radius:14px;overflow:hidden;background:var(--btn);
+  border:1px solid var(--fb-line,var(--border))}
+.fb-menu-tileimg img{width:100%;height:100%;object-fit:cover;display:block}
+.fb-menu-tileimg.tool{background:var(--primary);
+  box-shadow:inset 0 0 0 1.5px rgba(201,162,39,.75)}
+.fb-menu-tileemoji{font-size:44px;line-height:1}
+.fb-menu-tileinitial{font-size:36px;font-weight:800;color:var(--navy2)}
+[data-theme=dark] .fb-menu-tileinitial{color:var(--gold2)}
+.fb-menu-tileflag{position:absolute;left:6px;bottom:6px;width:22px;height:22px;
+  border-radius:6px;background:rgba(255,255,255,.92);color:var(--navy2);
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.fb-menu-tileflag .svgicon{width:15px;height:15px}
+.fb-menu-tilelabel{display:block;margin-top:7px;font-size:15px;font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-menu-rows{margin-top:14px}
+.fb-menu-row{display:flex;align-items:center;gap:18px;width:100%;background:none;border:0;
+  color:var(--text);font-size:18px;font-weight:500;padding:13px 20px;cursor:pointer;
+  text-align:left;min-height:56px;text-decoration:none}
+.fb-menu-row:hover{background:var(--btn)}
+.fb-menu-row .svgicon{width:28px;height:28px;flex:none}
+.fb-menu-row span{min-width:0;overflow-wrap:anywhere}
+.fb-menu-row.sub{padding-left:20px;font-size:17px}
+.fb-menu-seemore{display:block;width:calc(100% - 32px);margin:16px 16px 8px;
+  background:var(--btn);color:var(--text);border:0;border-radius:10px;
+  padding:14px;font-size:17px;font-weight:600;cursor:pointer;min-height:52px}
+.fb-menu-seemore:hover{background:var(--border)}
+.fb-menu-accordions{margin-top:10px;border-top:1px solid var(--fb-line,var(--border))}
+.fb-menu-accordion{margin:0;border-bottom:1px solid var(--fb-line,var(--border))}
+.fb-menu-accordion>summary{display:flex;align-items:center;gap:18px;list-style:none;
+  cursor:pointer;font-size:18px;font-weight:600;padding:15px 20px;color:var(--text);
+  min-height:60px}
+.fb-menu-accordion>summary::-webkit-details-marker{display:none}
+.fb-menu-accordion>summary .svgicon{width:28px;height:28px;flex:none}
+.fb-menu-accordion>summary>span:nth-child(2){flex:1;min-width:0}
+.fb-menu-acc-chev{display:inline-flex;flex:none;color:var(--fb-grey,#65676b);
+  transition:transform .18s ease}
+.fb-menu-acc-chev .svgicon{width:24px;height:24px}
+.fb-menu-accordion[open]>summary .fb-menu-acc-chev{transform:rotate(180deg)}
+.fb-menu .fb-logout{width:calc(100% - 32px);margin:16px 16px 8px;border-radius:10px;
+  padding:14px;font-size:17px;min-height:52px}
+[dir=rtl] .fb-menu-row,[dir=rtl] .fb-menu-accordion>summary,
+[dir=rtl] .fb-menu-profilecard{text-align:right}

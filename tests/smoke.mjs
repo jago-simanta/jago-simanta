@@ -3192,6 +3192,32 @@ try {
     && phase5Src.includes('<FbSwitch on={!!a[key]}')
     && cssSrc.includes('.fb-switch{width:52px;height:32px')
     && cssSrc.includes('.fb-switch.on span{transform:translateX(20px)}'));
+  // Menu = owner Facebook screenshot 2026-12-24: profile card, Your
+  // shortcuts tiles, outline rows, See more, accordions; two tools first.
+  check('menu profile card + Your shortcuts tiles (tools first, pages)',
+    appSrc.includes('fb-menu-profilecard') && appSrc.includes('আপনার শর্টকাট')
+    && appSrc.includes('fb-menu-shortcuts') && appSrc.includes('fb-menu-tile')
+    && appSrc.includes("go('bookhouse')") && appSrc.includes("go('sebaghar')")
+    && appSrc.includes('menuPages.map') && appSrc.includes('fb-menu-tileflag'));
+  check('menu rows Saved/Memories/Marketplace/Groups/Games outline order',
+    appSrc.includes("[['saved', 'bookmark'], ['memories', 'memories'], ['market', 'store']")
+    && appSrc.includes("['groups', 'groups'], ['games', 'game']]")
+    && appSrc.includes('fb-menu-row') && !appSrc.includes('menugrid'));
+  check('menu See more grey pill expands rest',
+    appSrc.includes('fb-menu-seemore') && appSrc.includes('আরও দেখুন')
+    && appSrc.includes('aria-expanded={menuMore}') && cssSrc.includes('.fb-menu-seemore{'));
+  check('menu accordions Help/Settings/Subscriptions/Also-from',
+    (appSrc.match(/fb-menu-accordion/g) || []).length >= 4
+    && appSrc.includes('সাবস্ক্রিপশন') && appSrc.includes('JAGO SIMANTA থেকে আরও')
+    && appSrc.includes('chevronDown'));
+  check('menu outline icons ~28px, no coloured circles',
+    cssSrc.includes('.fb-menu-row .svgicon{width:28px;height:28px')
+    && iconsSrc.includes('memories:') && iconsSrc.includes('groups:')
+    && iconsSrc.includes('dollar:') && iconsSrc.includes('grid:'));
+  check('menu new strings translated in dicts',
+    enDict['আপনার শর্টকাট'] === 'Your shortcuts'
+    && enDict['সাবস্ক্রিপশন'] === 'Subscriptions'
+    && enDict['JAGO SIMANTA থেকে আরও'] === 'Also from JAGO SIMANTA');
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
