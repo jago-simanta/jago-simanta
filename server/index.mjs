@@ -541,7 +541,7 @@ async function api(req, res, url) {
     run('INSERT INTO login_activity(user_id,ip,user_agent,success) VALUES(?,?,?,1)', u.id, ip, S(req.headers['user-agent'], 200));
     recordDevice(u.id, req, ip);
     run('INSERT INTO notifications(user_id,actor_id,type,text,ref_id) VALUES(?,?,?,?,NULL)',
-      u.id, u.id, 'login_alert', `নতুন লগইন হয়েছে (${ip}) — আপনি না হলে পাসওয়ার্ড বদলান`);
+      u.id, u.id, 'login_alert', 'নতুন লগইন হয়েছে — আপনি না হলে পাসওয়ার্ড বদলান');
     return send(res, 200, { token, user: publicUser(u) });
   }
   if (seg[0] === 'auth' && seg[1] === 'logout' && method === 'POST') {
@@ -857,10 +857,18 @@ async function api(req, res, url) {
     if (sharePage) { const pg = one('SELECT * FROM pages WHERE id=?', sharePage);
       if (!pg || pg.owner_id !== me.id) return err(res, 403, 'শুধু নিজের পেজে শেয়ার করা যাবে'); }
     // Share sheet: caption (note) becomes the sharer's own text; the original
-    // post is shown quoted via shared_from_id. Audience honoured (group shares
-    // stay public inside the group).
+    // post is shown quoted via shared_from_id. Default audience is the
+    // ORIGINAL post's audience (never silently widened to Public); an
+    // explicit valid choice from the sheet is honoured. Group shares stay
+    // public inside the group.
+    const origAud = p.audience_close ? 'close'
+      : parseJson(p.audience_include, []).length
+        || parseJson(p.audience_exclude, []).length ? 'private' : p.audience;
+    const wantAud = ['public', 'friends', 'private', 'close'].includes(body.audience)
+      ? body.audience : origAud;
     const shareAud = shareGroup ? 'public'
-      : ['public', 'friends', 'private'].includes(body.audience) ? body.audience : 'public';
+      : wantAud === 'close' ? 'private'
+      : ['public', 'friends', 'private'].includes(wantAud) ? wantAud : 'private';
     const note = S(body.note, 1000);
     const r = run(`INSERT INTO posts(author_id,type,body,title,description,hashtags,headline,category,place,media_url,media_kind,audience,shared_from_id,group_id,page_id)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -868,6 +876,8 @@ async function api(req, res, url) {
       note ? '' : p.headline, p.category, p.place, note ? '' : p.media_url, p.media_kind,
       shareAud, p.id, shareGroup, sharePage);
     const newId = Number(r.lastInsertRowid);
+    if (!shareGroup && wantAud === 'close')
+      run('UPDATE posts SET audience_close=1 WHERE id=?', newId);
     run('INSERT INTO shares(post_id,user_id,new_post_id) VALUES(?,?,?)', p.id, me.id, newId);
     notify(p.author_id, me.id, 'share', `${me.name} আপনার পোস্ট শেয়ার করেছেন`, p.id);
     return send(res, 201, { post: decoratePost(one('SELECT * FROM posts WHERE id=?', newId), me.id) });
@@ -1158,7 +1168,11 @@ async function api(req, res, url) {
   // --- notifications ---
   if (seg[0] === 'notifications' && method === 'GET' && !seg[1]) {
     if (needAuth()) return;
-    const rows = q('SELECT n.*, u.name actor_name, pr.avatar_url actor_avatar FROM notifications n LEFT JOIN users u ON u.id=n.actor_id LEFT JOIN profiles pr ON pr.user_id=n.actor_id WHERE n.user_id=? ORDER BY n.id DESC LIMIT 100', me.id);
+    const rows = q('SELECT n.*, u.name actor_name, pr.avatar_url actor_avatar FROM notifications n LEFT JOIN users u ON u.id=n.actor_id LEFT JOIN profiles pr ON pr.user_id=n.actor_id WHERE n.user_id=? ORDER BY n.id DESC LIMIT 100', me.id)
+      .map((n) => n.type === 'login_alert'
+        ? { ...n, text: String(n.text || '').replace(/\s*\((?:\d{1,3}\.){3}\d{1,3}\)/, '')
+            .replace(/\s*\([0-9a-fA-F:]{3,}\)/, '') }
+        : n);
     return send(res, 200, { notifications: rows, unread: rows.filter((n) => !n.is_read).length });
   }
   if (seg[0] === 'notifications' && seg[1] === 'read' && method === 'POST') {

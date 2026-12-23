@@ -141,7 +141,7 @@ export function PrivacySheet({ title, value, options, onDone, onClose }: {
 }
 
 /* নিশ্চিত শিট: নীল প্রধান বাটন + ধূসর Cancel (মুছা/ড্রাফট ফেলা). */
-export function ConfirmSheet({ title, body, confirmLabel, cancelLabel = 'Cancel', onConfirm, onClose }: {
+export function ConfirmSheet({ title, body, confirmLabel, cancelLabel = 'বাতিল', onConfirm, onClose }: {
   title: string; body?: string; confirmLabel: string; cancelLabel?: string;
   onConfirm: () => void; onClose: () => void;
 }) {
@@ -197,8 +197,8 @@ export function UploadProgressCard() {
         <div key={x.id} className="card fb-upload-card">
           <span className="fb-upload-spin" aria-hidden>{x.state === 'failed' ? '⚠️' : '⏳'}</span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <b>{x.state === 'posting' ? 'Posting / Uploading…'
-              : x.state === 'finishing' ? 'Finishing…' : 'পোস্ট হয়নি'}</b>
+            <b>{x.state === 'posting' ? 'পোস্ট হচ্ছে / আপলোড হচ্ছে…'
+              : x.state === 'finishing' ? 'শেষ হচ্ছে…' : 'পোস্ট হয়নি'}</b>
             <span className="muted" style={{ display: 'block', overflow: 'hidden',
               textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.label}</span>
           </span>

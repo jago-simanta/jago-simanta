@@ -385,13 +385,18 @@ export function TvRadioView({ me, go }: any) {
 }
 
 /* ---------------- Bookhouse (📚 জাগো সীমান্ত বইঘর) ---------------- */
-export function BookhouseView({ me, go }: any) {
+export function BookhouseView({ me, go, sub }: any) {
+  // In-tool content is a real nav level (sub): menu -> বইঘর -> book ->
+  // chapter, phone back steps chapter -> book -> বইঘর -> menu.
+  const seg = String(sub || '').split('/').filter(Boolean);
+  const openId = seg[0] === 'book' && seg[1] ? seg[1] : null;
+  const chapterIdx = openId && seg[2] === 'chapter' && seg[3] !== undefined
+    ? Number(seg[3]) : null;
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
   const [nonce, setNonce] = useState(0);
   const { data, err, load } = useLoad(
     '/books?q=' + encodeURIComponent(q) + '&cat=' + encodeURIComponent(cat), [cat, nonce]);
-  const [openId, setOpenId] = useState<any>(null);
   const [progress, setProgress] = useState<Record<string, any>>({});
   const books: any[] = data?.books || [];
   const cats: any[] = data?.cats || [];
@@ -406,7 +411,9 @@ export function BookhouseView({ me, go }: any) {
   }, [me]);
 
   if (openId != null) return <BookReader bookId={openId} me={me} go={go}
-    startChapter={progress[openId]} onBack={() => setOpenId(null)} />;
+    chapterIdx={chapterIdx}
+    onOpenChapter={(i: number) => go('bookhouse', undefined, 'book/' + openId + '/chapter/' + i)}
+    startChapter={progress[openId]} onBack={() => window.history.back()} />;
 
   return <div>
     <div className="card" style={{ textAlign: 'center' }}>
@@ -433,7 +440,7 @@ export function BookhouseView({ me, go }: any) {
     {err && <LoadErr err={err} retry={load} />}
     {data && books.length === 0 && <Empty text={q || cat ? 'এই খোঁজে কোনো বই পাওয়া যায়নি।' : 'এখনো কোনো বই যোগ হয়নি।'} />}
     <div className="bookgrid">
-      {books.map((b: any) => <button key={b.id} className="bookcard" onClick={() => setOpenId(b.id)}>
+      {books.map((b: any) => <button key={b.id} className="bookcard" onClick={() => go('bookhouse', undefined, 'book/' + b.id)}>
         <span className="bookicon">{b.icon || '📖'}</span>
         <b>{b.title}</b>
         <span className="muted">{b.cat}{b.chapter_count != null ? ' · ' + bnNum(b.chapter_count) + 'টি অধ্যায়' : ''}</span>
@@ -444,9 +451,9 @@ export function BookhouseView({ me, go }: any) {
   </div>;
 }
 
-function BookReader({ bookId, me, go, startChapter, onBack }: any) {
+function BookReader({ bookId, me, go, startChapter, onBack, chapterIdx, onOpenChapter }: any) {
   const { data, err, load } = useLoad('/books/' + bookId, [bookId]);
-  const [idx, setIdx] = useState<number | null>(null);
+  const idx: number | null = chapterIdx ?? null;
   const [chapter, setChapter] = useState<any>(null);
   const [chapErr, setChapErr] = useState('');
   const [speaking, setSpeaking] = useState(false);
@@ -454,7 +461,8 @@ function BookReader({ bookId, me, go, startChapter, onBack }: any) {
   const chapters: any[] = data?.chapters || [];
 
   const openChapter = async (i: number) => {
-    setIdx(i); setChapter(null); setChapErr('');
+    if (i !== idx) { onOpenChapter?.(i); return; }
+    setChapter(null); setChapErr('');
     try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
     setSpeaking(false);
     try {
@@ -465,6 +473,7 @@ function BookReader({ bookId, me, go, startChapter, onBack }: any) {
     window.scrollTo(0, 0);
   };
   useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch { /* ignore */ } }, []);
+  useEffect(() => { if (idx !== null) openChapter(idx); /* eslint-disable-next-line */ }, [idx, bookId]);
 
   const listen = () => {
     if (!('speechSynthesis' in window)) { toast('এই ব্রাউজারে শোনার সুবিধা নেই'); return; }
@@ -514,7 +523,7 @@ function BookReader({ bookId, me, go, startChapter, onBack }: any) {
       </>}
     </div>
     {idx !== null && <div className="card">
-      <button className="btn small grey" onClick={() => setIdx(null)}>📑 অধ্যায়ের তালিকা</button>
+      <button className="btn small grey" onClick={() => window.history.back()}>📑 অধ্যায়ের তালিকা</button>
       {!chapter && !chapErr && <p className="muted">অধ্যায় লোড হচ্ছে…</p>}
       {chapErr && <p className="muted">অধ্যায় এখন লোড করা যাচ্ছে না ({chapErr})।{' '}
         <button className="btn small" onClick={() => openChapter(idx)}>আবার চেষ্টা করুন</button></p>}

@@ -324,7 +324,7 @@ export function ReelCreator({ me, onClose, onDone }: {
                         localStorage.setItem('js_fb_crosspost', e.target.checked ? '1' : '0');
                     }} />
                 </label>))}
-              <p className="muted">দর্শক Public না হলে বাইরে যাবে না। সাধারণ ব্যবহারকারীর রিল মালিকের অনুমতির পর বাইরে যাবে।</p>
+              <p className="muted">দর্শক সবার জন্য না হলে বাইরে যাবে না। সাধারণ ব্যবহারকারীর রিল মালিকের অনুমতির পর বাইরে যাবে।</p>
             </div>}
           </div>
 

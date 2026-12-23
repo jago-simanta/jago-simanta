@@ -221,7 +221,7 @@ export function CommentsBlock({ post, me, sheet, onChanged }: any) {
         <div className={sheet ? 'fb-comment-input' : undefined} style={{ marginTop: 10 }}>
           {parentId && <p className="muted">↩️ উত্তরে লিখছেন <button className="btn small grey" onClick={() => setParentId(null)}>বাতিল</button></p>}
           {mediaUrl && <img loading="lazy" src={mediaUrl} alt="" style={{ maxWidth: 160, borderRadius: 10, marginBottom: 6 }} />}
-          {sheet && <div className="fb-sticker-strip" aria-label="স্টিকার">
+          {<div className="fb-sticker-strip" aria-label="স্টিকার">
             {STICKERS.map((st) => (
               <button key={st} type="button" title="স্টিকার পাঠান" aria-label={'স্টিকার ' + st}
                 onClick={async () => {
@@ -233,7 +233,7 @@ export function CommentsBlock({ post, me, sheet, onChanged }: any) {
           </div>}
           <div className="row fb-comment-bar">
             <Avatar user={me} size={36} />
-            <input autoFocus={!!sheet} placeholder="মন্তব্য লিখুন…" value={body} onChange={(e) => setBody(e.target.value)} style={{ flex: 1 }}
+            <input autoFocus={!!sheet} data-no-i18n placeholder={me?.name ? me.name + ' হিসেবে মন্তব্য লিখুন…' : 'মন্তব্য লিখুন…'} value={body} onChange={(e) => setBody(e.target.value)} style={{ flex: 1 }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget.nextElementSibling?.nextElementSibling?.nextElementSibling as HTMLElement)?.click(); }} />
             <button type="button" className="fb-comment-ic" title="মেনশন (@)" aria-label="মেনশন"
               onClick={() => setBody(body + '@')}>@</button>
@@ -969,27 +969,19 @@ export function BusinessExtra({ go }: any) {
 }
 
 /* ---------------- Search extra ---------------- */
+/* Trending hashtags only. Recent searches live in ONE place (App Search)
+   — a second history list here duplicated it (re-audit fix). */
 export function SearchExtra({ go, setQ }: any) {
-  const [history, setHistory] = useState<any[]>([]);
   const [tags, setTags] = useState<any[]>([]);
-  const load = () => {
-    api('/search/history').then((r: any) => setHistory(r.history || r.items || [])).catch(() => {});
+  useEffect(() => {
     api('/search/trending').then((r: any) => setTags(r.hashtags || [])).catch(() => {});
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
   const pick = (q: string) => { if (setQ) setQ(q); };
   return (
     <div className="card">
       <h3>🔥 ট্রেন্ডিং হ্যাশট্যাগ</h3>
       <div className="actions">
         {tags.length ? tags.map((t: any) => <button key={t.tag} className="btn small grey" onClick={() => pick('#' + t.tag)}>#{t.tag} <span className="muted">({t.count})</span></button>) : <span className="muted">এখনো ট্রেন্ডিং নেই</span>}
-      </div>
-      <div className="row" style={{ justifyContent: 'space-between', marginTop: 12 }}>
-        <h3 style={{ margin: 0 }}>🕘 সাম্প্রতিক খোঁজ</h3>
-        {history.length > 0 && <button className="btn small grey" onClick={async () => { if (await act(() => api('/search/history/clear', 'POST'), 'ইতিহাস মুছে ফেলা হয়েছে')) load(); }}>সব মুছুন</button>}
-      </div>
-      <div className="actions" style={{ marginTop: 6 }}>
-        {history.length ? history.map((h: any, i: number) => { const q = typeof h === 'string' ? h : h.query || h.q; return <button key={i} className="btn small grey" onClick={() => pick(q)}>{q}</button>; }) : <span className="muted">কোনো ইতিহাস নেই</span>}
       </div>
     </div>
   );

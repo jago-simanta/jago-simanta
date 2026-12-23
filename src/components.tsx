@@ -15,8 +15,26 @@ export function Avatar({ user, size }: { user?: any; size?: number }) {
   const s = size || 40;
   const url = user?.avatar_url || user?.author_avatar || user?.other_avatar || '';
   const name = user?.name || user?.author_name || user?.other_name || '?';
-  if (url) return <img className="avatar" loading="lazy" style={{ width: s, height: s }} src={url} alt={name} />;
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => setFailed(false), [url]);
+  if (url && !failed) return (
+    <span className="avatar avatar-img" style={{ width: s, height: s }} aria-label={name}>
+      <span aria-hidden>{name.slice(0, 1)}</span>
+      <img src={url} alt="" loading="eager" decoding="async"
+        onError={() => setFailed(true)} />
+    </span>);
   return <span className="avatar" style={{ width: s, height: s }}>{name.slice(0, 1)}</span>;
+}
+/* Parse server timestamps correctly in every shape: SQLite UTC
+   "YYYY-MM-DD HH:MM:SS", ISO with Z/offset, or epoch-ish strings. */
+export function parseServerDate(iso: any): Date {
+  const raw = String(iso || '').trim();
+  if (!raw) return new Date(NaN);
+  const norm = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw)
+    ? raw.replace(' ', 'T') + 'Z'
+    : /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) && !/(Z|[+-]\d{2}:?\d{2})$/.test(raw)
+      ? raw + 'Z' : raw;
+  return new Date(norm);
 }
 export const Empty = ({ text }: { text: string }) => <div className="card empty">{text}</div>;
 
@@ -26,7 +44,8 @@ export const fmtNum = (n: number) => new Intl.NumberFormat(localeOf(currentLang(
 /* Localised relative time (Facebook-style): "5m", "৩ ঘণ্টা", "منذ ٥ دقائق"… */
 export function relTime(iso: string) {
   const lang = currentLang(); const loc = localeOf(lang);
-  const d = new Date(iso.endsWith('Z') ? iso : iso + 'Z');
+  const d = parseServerDate(iso);
+  if (Number.isNaN(d.getTime())) return '';
   const sec = Math.max(0, (Date.now() - d.getTime()) / 1000);
   try {
     const rtf = new Intl.RelativeTimeFormat(loc, { numeric: 'auto', style: 'narrow' });
@@ -82,7 +101,9 @@ export function FbSheet({ title, onClose, children, tall }: { title: string; onC
 export function ShareSheet({ post, me, go, onClose, onShared }:
   { post: Post; me: User | null; go: (v: string, id?: number) => void; onClose: () => void; onShared?: () => void }) {
   const [caption, setCaption] = useState('');
-  const [audience, setAudience] = useState('public');
+  const [audience, setAudience] = useState(() =>
+    ['public', 'friends', 'private', 'close'].includes(post.audience)
+      ? post.audience : 'private');
   const [busy, setBusy] = useState(false);
   const [groups, setGroups] = useState<any[] | null>(null);
   const link = postLink(post.id);
@@ -105,7 +126,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
     try {
       const body = [caption.trim(), post.headline || post.title || (post.body || '').slice(0, 160), link]
         .filter(Boolean).join('\n').slice(0, 500);
-      await api('/stories', 'POST', { body, audience: 'public',
+      await api('/stories', 'POST', { body, audience: audience === 'close' ? 'close' : audience,
         ...(post.media_url && post.media_kind !== 'video' ? { media_url: post.media_url } : {}) });
       done('নিজের স্টোরিতে দেওয়া হয়েছে ✅ (২৪ ঘণ্টা থাকবে)');
     } catch (e) { errMsg(e); }
@@ -139,6 +160,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
             <select aria-label="কারা দেখতে পাবেন" value={audience} onChange={(e) => setAudience(e.target.value)}>
               <option value="public">🌍 সবার জন্য</option>
               <option value="friends">👥 বন্ধুদের জন্য</option>
+              <option value="close">⭐ ঘনিষ্ঠ বন্ধু</option>
               <option value="private">🔒 শুধু আমি</option>
             </select></div></div></>
         : <div><b>শেয়ার করুন</b><div className="muted">নিজের ফিডে শেয়ার করতে লগইন করুন</div></div>}
@@ -182,7 +204,8 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
 
 export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: User | null; go: (v: string, id?: number) => void; onChange?: () => void; detail?: boolean }) {
   const [p, setP] = useState(post);
-  const [showComments, setShowComments] = useState(!!detail);
+  const [showComments, setShowComments] = useState(false);
+  const commentsRef = React.useRef<HTMLDivElement | null>(null);
   const [showShare, setShowShare] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
   const pressTimer = React.useRef<any>(null);
@@ -272,7 +295,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
     <div className="card fb-post">
       <div className="fb-post-head">
         <span className="fb-post-avatar" onClick={() => go('profile', p.author_id)}>
-          {p.author?.avatar_url ? <img src={p.author.avatar_url} alt="" /> : <span>{(p.page_name || p.author?.name || 'জ').slice(0, 1)}</span>}
+          <Avatar user={p.author || { name: p.page_name || 'জাগো সীমান্ত' }} size={40} />
         </span>
         <div className="fb-post-headmain">
           <div className="fb-post-name">
@@ -282,7 +305,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
           </div>
           <div className="fb-post-meta">
             {p.group_name ? <>{p.group_name} গ্রুপে · </> : null}
-            <bdi>{relTime(p.created_at)}</bdi> <span className="fb-dot">·</span>{' '}
+            <bdi title={parseServerDate(p.created_at).toLocaleString(localeOf(currentLang()))}>{relTime(p.created_at)}</bdi> <span className="fb-dot">·</span>{' '}
             <span title={p.audience === 'public' ? 'সবার জন্য' : p.audience === 'close' ? 'ঘনিষ্ঠ বন্ধুদের জন্য' : p.audience === 'friends' ? 'বন্ধুদের জন্য' : 'শুধু আমি'} className="fb-aud">
               {p.audience === 'public' ? <Icon name="globe" size={14} /> : p.audience === 'close' ? '⭐' : p.audience === 'friends' ? <Icon name="friends" size={14} /> : 'শুধু আমি'}</span>
             {p.views > 0 && <> <span className="fb-dot">·</span> <bdi>{fmtNum(p.views)} বার দেখা</bdi></>}
@@ -384,10 +407,20 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
               : <><Icon name="like" size={20} /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>}
           </button>
         </span>
-        <button onClick={() => setShowComments(true)}><Icon name="comment" size={20} /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
+        <button onClick={() => {
+          if (detail) {
+            commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setTimeout(() => commentsRef.current
+              ?.querySelector<HTMLInputElement>('.fb-comment-bar input')?.focus(), 350);
+          } else setShowComments(true);
+        }}><Icon name="comment" size={20} /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
         <button onClick={() => setShowShare(true)}><Icon name="share" size={20} /> {t(currentLang(), 'share')}{p.share_count > 0 ? ' · ' + p.share_count : ''}</button>
       </div>
-      {showComments && (
+      {detail && (
+        <div ref={commentsRef} className="fb-detail-comments">
+          <CommentsBlock post={p} me={me} onChanged={refreshCounts} />
+        </div>)}
+      {showComments && !detail && (
         <FbSheet tall title={'মন্তব্য' + (p.comment_count ? ' (' + p.comment_count + ')' : '')}
           onClose={() => { setShowComments(false); refreshCounts(); }}>
           <CommentsBlock post={p} me={me} sheet onChanged={refreshCounts} />

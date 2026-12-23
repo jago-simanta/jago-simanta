@@ -1144,3 +1144,22 @@ input[type=checkbox],input[type=radio]{height:auto}
 .fb-profile-actions{flex-wrap:nowrap}
 .fb-pillbtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:680px){.fb-pillbtn{font-size:14px;padding:0 8px;gap:4px}.fb-profile-actions{gap:6px}}
+
+/* Re-audit fixes 2026-12-24 (round 2) */
+/* Avatar: initial behind image, no blank/flicker while loading */
+.avatar-img{position:relative;overflow:hidden;flex:none}
+.avatar-img>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.avatar-img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+/* Initial load splash (no signed-out/empty flash) */
+.app-splash{min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;background:var(--bg);color:var(--text)}
+.app-splash img{width:96px;height:96px;border-radius:50%;object-fit:cover}
+.app-splash b{font-size:24px;letter-spacing:.4px}
+/* Post page: comments inline below the post */
+.fb-detail-comments{margin-top:10px;scroll-margin-top:120px}
+.fb-detail-comments .card{margin:0}
+/* Groups tabs: all four fit, create tab never clipped */
+.fb-groups-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+.fb-groups-tabs button{min-width:0;padding:11px 2px;font-size:14.5px;white-space:normal;
+  line-height:1.25;overflow-wrap:anywhere}
+.fb-profile-tabs button{min-width:0}

@@ -214,32 +214,44 @@ const EXTRA_GROUPS: { title: string; items: [string, string, string, boolean?][]
     ['photos', '🖼', 'ছবি'], ['stories', '⭕', 'স্টোরি'],
   ] },
 ];
-export function SebagharView({ me, go }: any) {
+export function SebagharView({ me, go, sub }: any) {
   const [data, setData] = useState<any>(null);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
-  const [mode, setMode] = useState<'tools' | 'list' | 'detail'>('tools');
-  const [listTitle, setListTitle] = useState('');
+  // In-tool content is a real nav level (sub): menu -> সেবা ঘর -> list ->
+  // detail, phone back steps detail -> list -> সেবা ঘর -> menu. Extra
+  // services opened from here are normal views, so back returns here.
+  const seg = String(sub || '').split('/').filter(Boolean);
+  const mode: 'tools' | 'list' | 'detail' =
+    seg[0] === 'detail' && seg[1] ? 'detail' : seg[0] === 'list' ? 'list' : 'tools';
+  const listKind = seg[1] === 'q' ? 'q' : 'cat';
+  const listValue = seg.slice(2).join('/');
+  const listTitle = mode === 'list'
+    ? (listKind === 'q' ? '🔍 “' + listValue + '” খোঁজার ফল' : listValue) : '';
   const [services, setServices] = useState<any[]>([]);
   const [detail, setDetail] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const loadHome = () => api('/sebaghar').then((r) => { setData(r); setErr(''); })
     .catch((e: any) => setErr(e?.message || 'লোড করা যায়নি'));
   useEffect(() => { loadHome(); }, []);
-  const openList = async (path: string, title: string) => {
-    setBusy(true);
-    try { const r = await api(path); setServices(arr(r, 'services')); setListTitle(title); setMode('list'); }
-    catch (e) { errMsg(e); }
-    setBusy(false);
-  };
-  const openTool = (t: any) => openList('/sebaghar?cat=' + encodeURIComponent(t.cat || t.key || t.name), (t.icon || '') + ' ' + t.name);
-  const search = () => { if (q.trim()) openList('/sebaghar?q=' + encodeURIComponent(q.trim()), '🔍 “' + q.trim() + '” খোঁজার ফল'); };
-  const openService = async (s: any) => {
-    setBusy(true);
-    try { setDetail(await api('/sebaghar/' + s.id)); setMode('detail'); window.scrollTo(0, 0); }
-    catch (e) { errMsg(e); }
-    setBusy(false);
-  };
+  useEffect(() => {
+    if (mode === 'list') {
+      setBusy(true); setServices([]);
+      api('/sebaghar?' + listKind + '=' + encodeURIComponent(listValue))
+        .then((r) => setServices(arr(r, 'services')))
+        .catch((e) => errMsg(e)).finally(() => setBusy(false));
+    } else if (mode === 'detail') {
+      setBusy(true); setDetail(null);
+      api('/sebaghar/' + seg[1]).then(setDetail)
+        .catch((e) => errMsg(e)).finally(() => setBusy(false));
+      window.scrollTo(0, 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sub]);
+  const openTool = (t: any) => go('sebaghar', undefined,
+    'list/cat/' + (t.cat || t.key || t.name));
+  const search = () => { if (q.trim()) go('sebaghar', undefined, 'list/q/' + q.trim()); };
+  const openService = (s: any) => go('sebaghar', undefined, 'detail/' + s.id);
   const tools = arr(data, 'tools');
   const total = data?.total ?? services.length;
   const svc = detail?.service;
@@ -284,14 +296,15 @@ export function SebagharView({ me, go }: any) {
     </>}
 
     {mode === 'list' && <div className="card">
-      <button className="btn small grey" onClick={() => setMode('tools')}>⬅ সব টুল</button>
+      <button className="btn small grey" onClick={() => window.history.back()}>⬅ সব টুল</button>
       <h3 style={{ marginTop: 10 }}>{listTitle} <span className="muted">({bn(services.length)}টি)</span></h3>
       {services.length === 0 && <Empty text="এই খোঁজে কোনো সেবা পাওয়া যায়নি। অন্য নামে খুঁজে দেখুন।" />}
       <div className="p7-grid">{services.map((s: any) => <ServiceCard key={s.id} s={s} open={openService} />)}</div>
     </div>}
 
+    {mode === 'detail' && !svc && <Empty text="সেবা লোড হচ্ছে…" />}
     {mode === 'detail' && svc && <div className="card">
-      <button className="btn small grey" onClick={() => setMode(services.length ? 'list' : 'tools')}>⬅ ফিরে যান</button>
+      <button className="btn small grey" onClick={() => window.history.back()}>⬅ ফিরে যান</button>
       <h2 style={{ marginTop: 10 }}>{svc.icon || '🛎'} {svc.name}</h2>
       <span className={'p7-badge ' + svcBadgeCls}>{svcBadge}</span>
       {svc.cat && <span className="pill" style={{ marginLeft: 6 }}>{svc.cat}</span>}

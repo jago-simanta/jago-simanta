@@ -362,7 +362,21 @@ try {
     && shareCap.data.post.audience === 'private' && shareCap.data.post.shared_from_id === postId
     && !!shareCap.data.post.shared_post);
   const shareBadAud = await call('POST', `/posts/${postId}/share`, B, { audience: 'bogus' });
-  check('share bad audience falls back public', shareBadAud.status === 201 && shareBadAud.data.post.audience === 'public');
+  check('share bad audience falls back to original (public)', shareBadAud.status === 201 && shareBadAud.data.post.audience === 'public');
+  // Share default audience = original post audience, never widened
+  const friendsPost = await call('POST', '/posts', A, { type: 'text', body: 'বন্ধুদের পোস্ট', audience: 'friends' });
+  const shareDefault = await call('POST', `/posts/${friendsPost.data.post.id}/share`, B, {});
+  check('share default audience inherits friends', shareDefault.status === 201
+    && shareDefault.data.post.audience === 'friends', JSON.stringify(shareDefault.data).slice(0, 200));
+  const closePost2 = await call('POST', '/posts', A, { type: 'text', body: 'ঘনিষ্ঠ পোস্ট', audience: 'close' });
+  const shareClose = await call('POST', `/posts/${closePost2.data.post.id}/share`, A, {});
+  check('share default audience inherits close', shareClose.status === 201
+    && shareClose.data.post.audience === 'close', JSON.stringify(shareClose.data).slice(0, 200));
+  // Login/welcome notification must not show an IP address
+  const loginNotifs = await call('GET', '/notifications', A);
+  const loginAlert = (loginNotifs.data.notifications || []).find((n) => n.type === 'login_alert');
+  check('login notification has no IP', !!loginAlert
+    && !/(\d{1,3}\.){3}\d{1,3}/.test(loginAlert.text), loginAlert?.text || 'none');
 
   // stories: close friends, view/viewers, react, reply, archive, highlights
   await call('POST', '/account/close-friends', A, { user_id: bId });
@@ -3057,7 +3071,8 @@ try {
   check('CSRF cookie-only request 401 (Bearer-only API)', cookieOnly.status === 401 && cookieMe.status === 401);
 
   // Real URLs / deep links: SPA shell served for post/profile/menu/settings
-  for (const route of ['/posts/1', '/users/1', '/menu', '/settings', '/settings/language']) {
+  for (const route of ['/posts/1', '/users/1', '/menu', '/settings', '/settings/language',
+    '/marketplace', '/events', '/groups', '/bookhouse/book/1', '/sebaghar/detail/1']) {
     const r = await fetch(`http://localhost:${PORT}` + route);
     const html = await r.text();
     check('deep link ' + route + ' serves app shell', r.status === 200 && html.includes('<div id="root">'));

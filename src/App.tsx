@@ -39,10 +39,36 @@ type View = string;
 export type Platform = { site_name?: string; tagline?: string; registration_open?: boolean;
   maintenance_mode?: boolean; announcement?: string };
 
+const KNOWN_VIEWS = new Set(('access11 accounts10 admin ads ai audio auth bazaar10 biodata blood '
+  + 'bookhouse business business9 calendar calendar10 callhistory cards10 contest creative9 creator '
+  + 'deen11 design11 directory docs11 editor education emergency epaper events explore factcheck '
+  + 'familyvillage favorites findfriends fish11 foodhealth11 forum friends fundraisers games groups '
+  + 'healthvault helplocal home info islamic jagochat jobs language life10 live market memories menu '
+  + 'messenger money more10 mosque music musicvoice11 nearby news notes notifications orders org pages '
+  + 'photos playread10 podcasts points post prodash profile property qa quiz qurbani11 reels reporter '
+  + 'saved schoolexam search sebaghar services settings shop sos11 sports stories studio11 support '
+  + 'tidetravel tips tools tools10 tournament tvradio watch watchparty work11').split(' '));
+const AUTH_VIEWS = new Set(('accounts10 admin ads ai audio biodata business business9 calendar '
+  + 'callhistory creator editor favorites findfriends friends groups life10 memories messenger notes '
+  + 'notifications orders pages podcasts points prodash quiz reporter saved schoolexam settings '
+  + 'support watchparty work11').split(' '));
+
+const cachedMe = (): User | null => {
+  try {
+    if (!getToken()) return null;
+    const raw = localStorage.getItem('js_me_cache');
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+};
+
 export default function App() {
-  const [me, setMe] = useState<User | null>(null);
+  // Cached profile renders instantly on refresh (no signed-out/empty
+  // flash); /me still verifies in the background and clears it if stale.
+  const [me, setMe] = useState<User | null>(cachedMe);
+  const [authLoading, setAuthLoading] = useState<boolean>(!!getToken() && !cachedMe());
   const [view, setView] = useState<View>('home');
   const [viewId, setViewId] = useState<number | undefined>();
+  const [viewSub, setViewSub] = useState<string | undefined>();
   const [toastMsg, setToastMsg] = useState('');
   const [unread, setUnread] = useState(0);
   const [lang, setLang] = useState(localStorage.getItem('js_lang') || 'bn');
@@ -58,15 +84,20 @@ export default function App() {
   useEffect(() => {
     const h = (e: any) => { setToastMsg(e.detail); setTimeout(() => setToastMsg(''), 3200); };
     window.addEventListener('js-toast', h);
-    if (getToken()) api('/me').then((r) => setMe(r.user)).catch(() => setToken(''));
+    if (getToken()) api('/me')
+      .then((r) => { setMe(r.user); setAuthLoading(false); })
+      .catch(() => { setToken(''); setMe(null); setAuthLoading(false);
+        try { localStorage.removeItem('js_me_cache'); } catch {} });
+    else setAuthLoading(false);
     api('/platform').then(setPlatform).catch(() => setPlatform(null));
     initAccessibility(null);
-    initNav((v, id) => { setView(v); setViewId(id); });
+    initNav((v, id, sub) => { setView(v); setViewId(id); setViewSub(sub); });
     // Deep links (/posts/:id, /users/:id, /menu, /settings, /#post-<id>)
     // are restored by initNav from the real URL.
     const um = window.location.pathname.match(/^\/@(.+)$/);
     if (um) api('/users/by-username/' + encodeURIComponent(decodeURIComponent(um[1])))
-      .then((r) => navigate('profile', r.user.id, (v, id) => { setView(v); setViewId(id); })).catch(() => {});
+      .then((r) => navigate('profile', r.user.id,
+        (v, id, sub) => { setView(v); setViewId(id); setViewSub(sub); })).catch(() => {});
     return () => window.removeEventListener('js-toast', h);
   }, []);
   useEffect(() => {
@@ -76,6 +107,12 @@ export default function App() {
     localStorage.setItem('js_lang', lang); localStorage.setItem('js_theme', theme);
   }, [lang, theme]);
   useEffect(() => { if (me) initAccessibility(me); }, [me]);
+  useEffect(() => {
+    try {
+      if (me) localStorage.setItem('js_me_cache', JSON.stringify(me));
+      else if (!authLoading) localStorage.removeItem('js_me_cache');
+    } catch {}
+  }, [me, authLoading]);
   // Language: tap applies immediately, persisted on this phone and on the
   // profile (server) so it follows the account. No save button.
   const applyLanguage = (code: string) => {
@@ -98,7 +135,8 @@ export default function App() {
     load(); const t = setInterval(load, 30000); return () => clearInterval(t);
   }, [me, view]);
 
-  const go = (v: View, id?: number) => navigate(v, id, (nv, nid) => { setView(nv); setViewId(nid); });
+  const go = (v: View, id?: number, sub?: string) =>
+    navigate(v, id, (nv, nid, nsub) => { setView(nv); setViewId(nid); setViewSub(nsub); }, sub);
   useKeyboardShortcuts(go, () => setHelpOpen(true));
   const needLogin = (v: View) => { if (!me) { go('auth'); toast('আগে লগইন করুন'); } else go(v); };
 
@@ -131,6 +169,16 @@ export default function App() {
     'calendar10', 'cards10', 'tools10', 'bazaar10', 'playread10', 'more10',
     'studio11', 'design11', 'docs11', 'deen11', 'qurbani11', 'foodhealth11',
     'sos11', 'fish11', 'musicvoice11', 'access11', 'language'];
+
+  if (authLoading) return (
+    <div className="app-splash" role="status" aria-label="লোড হচ্ছে">
+      <img src="/logo.jpg?v=js2" alt="" />
+      <b>JAGO SIMANTA</b>
+      <span className="muted">লোড হচ্ছে…</span>
+    </div>);
+  const needsAuthCard = AUTH_VIEWS.has(view) && !me;
+  const unknownCard = !KNOWN_VIEWS.has(view)
+    || ((view === 'post' || view === 'profile') && !viewId);
 
   return (
     <div>
@@ -231,7 +279,7 @@ export default function App() {
           {view === 'audio' && me && <AudioView me={me} go={go} />}
           {view === 'podcasts' && me && <AudioView me={me} go={go} initialTab="podcasts" />}
           {view === 'tvradio' && <TvRadioView me={me} go={go} />}
-          {view === 'bookhouse' && <BookhouseView me={me} go={go} />}
+          {view === 'bookhouse' && <BookhouseView me={me} go={go} sub={viewSub} />}
           {view === 'epaper' && <EpaperView me={me} go={go} />}
           {view === 'tips' && <TipsView me={me} go={go} />}
           {view === 'reporter' && me && <ReporterView me={me} go={go} />}
@@ -243,7 +291,7 @@ export default function App() {
           {view === 'notes' && me && <CalendarNotesView me={me} go={go} initialTab="notes" />}
           {view === 'quiz' && me && <QuizView me={me} go={go} />}
           {view === 'jagochat' && <JagoChatView me={me} go={go} />}
-          {view === 'sebaghar' && <SebagharView me={me} go={go} />}
+          {view === 'sebaghar' && <SebagharView me={me} go={go} sub={viewSub} />}
           {view === 'islamic' && <IslamicView me={me} go={go} />}
           {view === 'education' && <EducationView me={me} go={go} />}
           {view === 'helplocal' && <HelpLocalView me={me} go={go} />}
@@ -332,6 +380,21 @@ export default function App() {
                 try { await api('/auth/logout', 'POST', {}); } catch {}
                 setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋');
               }}>{t(lang, 'logout')}</button>}
+            </div>
+          </div>}
+          {needsAuthCard && <div className="card" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 36 }}>🔒</div>
+            <h2>আগে লগইন করুন</h2>
+            <p className="muted">এই পর্দা দেখতে আপনার অ্যাকাউন্টে লগইন করতে হবে।</p>
+            <button className="btn" onClick={() => go('auth')}>লগইন করুন</button>
+          </div>}
+          {unknownCard && <div className="card" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 36 }}>🧭</div>
+            <h2>এই পর্দা পাওয়া যায়নি</h2>
+            <p className="muted">লিংকটি ঠিক নাও হতে পারে। হোম বা মেনু থেকে আবার যান।</p>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <button className="btn" onClick={() => go('home')}>হোমে যান</button>
+              <button className="btn grey" onClick={() => go('menu')}>মেনু</button>
             </div>
           </div>}
         </main>
@@ -1008,7 +1071,7 @@ function Groups({ me, go, groupId }: any) {
     && (gtab === 'foryou' || gtab === 'discover' ? true : gtab === 'yours' ? g.joined : false));
   return <div className="fb-groups">
     <div className="card fb-groups-head"><h2 style={{ margin: 0 }}>গ্রুপ</h2>
-      <div className="fb-profile-tabs" role="tablist" aria-label="গ্রুপ" style={{ marginTop: 8 }}>
+      <div className="fb-profile-tabs fb-groups-tabs" role="tablist" aria-label="গ্রুপ" style={{ marginTop: 8 }}>
         {([['foryou', 'আপনার জন্য'], ['yours', 'আপনার গ্রুপ'], ['discover', 'খুঁজে নিন'], ['create', 'তৈরি করুন']] as const).map(([tb, label]) => (
           <button key={tb} role="tab" aria-selected={gtab === tb} className={gtab === tb ? 'active' : ''} onClick={() => setGtab(tb)}>{label}</button>))}
       </div></div>
@@ -1463,18 +1526,32 @@ function Search({ me, go }: any) {
   const [type, setType] = useState('all');
   const [res, setRes] = useState<any>(null);
   const [recent, setRecent] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem('js_recent_search') || '[]'); } catch { return []; }
+    try {
+      const raw = JSON.parse(localStorage.getItem('js_recent_search') || '[]');
+      const seen = new Set<string>();
+      return (Array.isArray(raw) ? raw : []).filter((x: any) => {
+        const k = String(x || '').trim().toLowerCase();
+        if (!k || seen.has(k)) return false; seen.add(k); return true;
+      }).slice(0, 10);
+    } catch { return []; }
   });
   useEffect(() => {
     if (me) api('/search/history').then((r: any) => {
-      const terms = [...new Set((r.history || []).map((h: any) => h.term).filter(Boolean))] as string[];
-      if (terms.length) setRecent(terms.slice(0, 10));
+      const terms = (r.history || []).map((h: any) => h.term || h.query || h.q).filter(Boolean) as string[];
+      setRecent((prev) => {
+        const seen = new Set<string>(); const merged: string[] = [];
+        for (const t of [...terms, ...prev]) {
+          const k = t.trim().toLowerCase();
+          if (k && !seen.has(k)) { seen.add(k); merged.push(t.trim()); }
+        }
+        return merged.slice(0, 10);
+      });
     }).catch(() => {});
   }, [me]);
   const run = async (term?: string) => {
     const t = (term ?? q).trim(); if (!t) return;
     setQ(t);
-    const next = [t, ...recent.filter((x) => x !== t)].slice(0, 10);
+    const next = [t, ...recent.filter((x) => x.trim().toLowerCase() !== t.toLowerCase())].slice(0, 10);
     setRecent(next);
     try { localStorage.setItem('js_recent_search', JSON.stringify(next)); } catch {}
     try { setRes(await api(`/search?q=${encodeURIComponent(t)}&type=${type}`)); } catch (e) { errMsg(e); }

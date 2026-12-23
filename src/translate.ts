@@ -38,6 +38,12 @@ const EN_TO_BN: Dict = {
   Block: 'ব্লক করুন', Archive: 'আর্কাইভ', Follow: 'ফলো করুন',
   Following: 'ফলো করছেন', Like: 'লাইক', Comment: 'মন্তব্য', Share: 'শেয়ার',
   Post: 'পোস্ট', 'Go Live': 'লাইভে যান', 'Live Producer': 'লাইভ প্রোডিউসার',
+  'Posting / Uploading…': 'পোস্ট হচ্ছে / আপলোড হচ্ছে…',
+  'Posting…': 'পোস্ট হচ্ছে…', 'Uploading…': 'আপলোড হচ্ছে…',
+  'Finishing…': 'শেষ হচ্ছে…', 'Post preview': 'পোস্টের নমুনা',
+  Preview: 'নমুনা', 'Choose audience': 'দর্শক বাছুন',
+  'Publish reel': 'রিল প্রকাশ করুন', 'Add video': 'ভিডিও যোগ করুন',
+  'New post': 'নতুন পোস্ট', 'New reel': 'নতুন রিল', 'New story': 'নতুন স্টোরি',
 };
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
@@ -62,11 +68,22 @@ function buildPattern(d: Dict) {
   return new RegExp(esc.join('|'), 'g');
 }
 
+const EN_TO_BN_KEYS = Object.keys(EN_TO_BN).sort((a, b) => b.length - a.length);
 export function translateString(s: string): string {
   if (!s || activeLang === 'bn') {
-    const trimmed = s?.trim();
-    if (trimmed && EN_TO_BN[trimmed]) return s.replace(trimmed, EN_TO_BN[trimmed]);
-    return s;
+    if (!s) return s;
+    const trimmed = s.trim();
+    if (EN_TO_BN[trimmed]) return s.replace(trimmed, EN_TO_BN[trimmed]);
+    // Composite labels ("👁 Audience", "Post preview · …") must not stay
+    // mixed English in Bengali mode: replace known phrases in place.
+    let out = s;
+    for (const k of EN_TO_BN_KEYS) {
+      if (!out.includes(k)) continue;
+      const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp('(^|[^A-Za-z])' + esc + '(?![A-Za-z])', 'g'),
+        (_m, pre) => pre + EN_TO_BN[k]);
+    }
+    return out;
   }
   if (!dict) return s;
   const trimmed = s.trim();

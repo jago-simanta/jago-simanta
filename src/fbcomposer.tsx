@@ -376,7 +376,7 @@ function TextScreen({ caption, setCaption, title, setTitle, hashtags, setHashtag
           value={caption} onChange={(e) => setCaption(e.target.value)} autoFocus={!showTitle} />
         {showTitle && <input className="fbcomp-titleinput" placeholder="হ্যাশট্যাগ (#jagosimanto #খবর)"
           value={hashtags} onChange={(e) => setHashtags(e.target.value)} aria-label="হ্যাশট্যাগ" />}
-        <p className="muted">লেখা শেষ হলে উপরে <b>সম্পন্ন</b> চাপুন — আগের পর্দায় ফিরে যাবেন, তারপর Next দিয়ে যাচাই করে পোস্ট করুন।</p>
+        <p className="muted">লেখা শেষ হলে উপরে <b>সম্পন্ন</b> চাপুন — আগের পর্দায় ফিরে যাবেন, তারপর পরের দিয়ে যাচাই করে পোস্ট করুন।</p>
       </div>
     </div>
   );
@@ -406,7 +406,7 @@ function ReviewScreen(props: any) {
           <div className="fbcomp-who">
             <Avatar user={me} size={40} />
             <div style={{ minWidth: 0 }}><b>{me.name}</b>
-              <div className="muted">Just now{metaLine ? ' · ' + metaLine : ''}</div></div>
+              <div className="muted">এখনই{metaLine ? ' · ' + metaLine : ''}</div></div>
           </div>
           {title.trim() && <b className="fbcomp-prevtitle">{title}</b>}
           {caption.trim() && <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{caption}</p>}
@@ -464,13 +464,13 @@ function ReviewScreen(props: any) {
           <input placeholder="🔗 লিংক (https://…)" value={extras.link}
             onChange={(e) => extras.setLink(e.target.value)} />
           <label className="row"><input type="checkbox" style={{ width: 'auto' }} checked={extras.pollOn}
-            onChange={(e) => extras.setPollOn(e.target.checked)} /> 📊 ভোট (Poll) যোগ করুন</label>
+            onChange={(e) => extras.setPollOn(e.target.checked)} /> 📊 ভোট যোগ করুন</label>
           {extras.pollOn && <><input placeholder="ভোটের প্রশ্ন" value={extras.pollQ}
               onChange={(e) => extras.setPollQ(e.target.value)} />
             <input placeholder="অপশনগুলো কমা দিয়ে (যেমন: হ্যাঁ, না)" value={extras.pollOpts}
               onChange={(e) => extras.setPollOpts(e.target.value)} /></>}
           <label className="row"><input type="checkbox" style={{ width: 'auto' }} checked={extras.draft}
-            onChange={(e) => extras.setDraft(e.target.checked)} /> 📝 খসড়া (draft) হিসেবে সেভ করুন</label>
+            onChange={(e) => extras.setDraft(e.target.checked)} /> 📝 খসড়া হিসেবে সেভ করুন</label>
           <label className="muted">⏰ পরে প্রকাশের সময় (ঐচ্ছিক)</label>
           <input type="datetime-local" value={extras.scheduled}
             onChange={(e) => extras.setScheduled(e.target.value)} />

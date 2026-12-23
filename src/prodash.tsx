@@ -248,7 +248,7 @@ export function ProDashboard({ me, go, pageId }: any) {
   }
 
   if (screen === 'audience') return <div>
-    <div className="card">{head('👥 দর্শক (Audience)')}{datePills}
+    <div className="card">{head('👥 দর্শক')}{datePills}
       <div className="statgrid">
         <div><b>{bnNum(data.audience.followers)}</b><br /><span className="muted">মোট ফলোয়ার</span></div>
         <div><b>{bnNum(data.audience.new_followers)}</b><br /><span className="muted">নতুন ফলোয়ার (শেষ {bnNum(days)} দিন)</span></div>
@@ -314,7 +314,7 @@ export function ProDashboard({ me, go, pageId }: any) {
       {toolRow('🗂', '#7c3aed', 'কনটেন্ট (Content)',
         'মোট ' + bnNum(data.content.total) + 'টি পোস্ট/ভিডিও/রিলস',
         () => setScreen('content'))}
-      {toolRow('👥', '#f59e0b', 'দর্শক (Audience)',
+      {toolRow('👥', '#f59e0b', 'দর্শক',
         bnNum(data.audience.followers) + ' ফলোয়ার · নতুন ' + bnNum(data.audience.new_followers),
         () => setScreen('audience'))}
       {toolRow('🤝', '#ec4899', 'কমিউনিটি (Community)',
