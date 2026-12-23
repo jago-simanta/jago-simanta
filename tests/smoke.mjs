@@ -83,6 +83,41 @@ try {
   check('friend accept', fa.status === 200);
   const friends = await call('GET', '/friends', A);
   check('friends list has B', friends.data.friends.some((u) => u.id === bId));
+
+  // Facebook-style composer: fbAlbum, AI label, music, tags, close audience, reel flag
+  const fbAlbum = await call('POST', '/albums', A, { name: 'পরীক্ষা অ্যালবাম' });
+  check('fbAlbum create', fbAlbum.status === 201 && fbAlbum.data.album.name.includes('অ্যালবাম'));
+  const fbAlbums = await call('GET', '/albums', A);
+  check('fbAlbum list own only', fbAlbums.data.albums.some((x) => x.id === fbAlbum.data.album.id));
+  const fbCompPost = await call('POST', '/posts', A, { type: 'photo', body: 'কম্পোজার ছবি #test',
+    media_url: '/uploads/x.jpg', media_kind: 'image', album_id: fbAlbum.data.album.id,
+    ai_label: true, music_url: '/uploads/song.mp3', music_label: 'নিজের গান',
+    tagged_user_ids: [bId], feeling: '😊 খুশি', checkin: 'উখিয়া' });
+  check('composer post: fbAlbum+ai+music+tag saved',
+    fbCompPost.status === 201 && fbCompPost.data.post.album_name.includes('অ্যালবাম')
+    && fbCompPost.data.post.ai_label === 1 && fbCompPost.data.post.music_label === 'নিজের গান'
+    && fbCompPost.data.post.tagged_users.some((u) => u.id === bId),
+    JSON.stringify(fbCompPost.data.post || fbCompPost.data));
+  const fbBadAlbum = await call('POST', '/posts', B, { type: 'text', body: 'অন্যের অ্যালবাম',
+    album_id: fbAlbum.data.album.id });
+  check('other user fbAlbum not attached', fbBadAlbum.status === 201 && !fbBadAlbum.data.post.album_id);
+  await call('POST', '/account/close-friends', A, { user_id: bId });
+  const fbCloseAud = await call('POST', '/posts', A, { type: 'text', body: 'ঘনিষ্ঠদের জন্য', audience: 'close' });
+  const fbFeedB = await call('GET', '/feed', B);
+  check('close-friends audience: saved as close, visible to close friend',
+    fbCloseAud.data.post.audience === 'close'
+    && fbFeedB.data.posts.some((x) => x.id === fbCloseAud.data.post.id));
+  const fbFeedAnon = await call('GET', '/feed', null);
+  check('close-friends post hidden from public',
+    !fbFeedAnon.data.posts.some((x) => x.id === fbCloseAud.data.post.id));
+  await call('POST', '/account/close-friends', A, { user_id: bId }); // restore: B not close (later tests)
+  const fbReelPost = await call('POST', '/posts', A, { type: 'reel', title: 'রিল শিরোনাম',
+    description: 'রিল বিবরণ #reel', hashtags: '#reel', media_url: '/uploads/r.mp4', media_kind: 'video' });
+  const fbFeedReel = await call('GET', '/feed?type=reel', B);
+  check('reel flag: reel section only', fbReelPost.status === 201
+    && fbFeedReel.data.posts.some((x) => x.id === fbReelPost.data.post.id)
+    && fbFeedReel.data.posts.every((x) => x.type === 'reel'));
+
   const follow = await call('POST', '/follow', B, { user_id: aId });
   check('follow', follow.data.following === true);
 

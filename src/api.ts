@@ -4,6 +4,8 @@ export type Post = { id: number; author_id: number; type: string; body: string; 
   cover_url?: string; remix_of_id?: number | null; media_urls?: string[] | string;
   link_url?: string; link_title?: string; link_description?: string; link_image?: string;
   shared_from_id?: number | null; shared_post?: { id: number; author_name: string; headline: string; title: string; body: string; media_url: string; media_kind: string; type: string } | null;
+  album_id?: number | null; album_name?: string; ai_label?: number; music_url?: string; music_label?: string;
+  tagged_users?: { id: number; name: string }[];
   fb_crosspost?: number; fb_status?: string; fb_post_id?: string; fb_source?: string; fb_source_id?: string };
 
 let token = localStorage.getItem('js_token') || '';

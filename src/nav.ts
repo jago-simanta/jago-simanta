@@ -109,3 +109,63 @@ export function useBackClose(open: boolean, onClose: () => void) {
   }, [open]);
   return () => { if (closeRef.current) closeRef.current(); else onClose(); };
 }
+
+/* Multi-step full-screen flow (e.g. Facebook-style composer):
+   while `active`, phone back calls onBack (previous step) instead of
+   leaving. Returns consume() for advancing programmatically (Next/Done):
+   removes this step's history entry silently, without calling onBack. */
+export function useStepBack(active: boolean, onBack: () => void) {
+  const consumeRef = useRef<(() => void) | null>(null);
+  const cbRef = useRef(onBack); cbRef.current = onBack;
+  useEffect(() => {
+    if (!active) return;
+    const id = ++sheetSeq;
+    saveScroll();
+    const sheet: Sheet = { id, onClose: () => cbRef.current() };
+    sheets.push(sheet);
+    window.history.pushState({ jsSheet: id }, '', window.location.href);
+    let done = false;
+    consumeRef.current = () => {
+      if (done) return; done = true;
+      const i = sheets.findIndex((x) => x.id === id);
+      if (i === -1) return; // already stepped back via back button
+      sheets.splice(i, 1);
+      pendingBack++;
+      window.history.back(); // consume entry; popstate flushes queued nav
+    };
+    return () => { consumeRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+  return () => { consumeRef.current?.(); };
+}
+
+/* Multi-step flow with ONE history entry: phone back calls onBack();
+   return true if handled internally (previous step/panel) — a fresh
+   entry is pushed so the next back is intercepted too. Return false
+   to let the flow exit. consume() closes programmatically (publish/✕). */
+export function useBackStack(onBack: () => boolean) {
+  const consumeRef = useRef<(() => void) | null>(null);
+  const cbRef = useRef(onBack); cbRef.current = onBack;
+  useEffect(() => {
+    let alive = true;
+    let currentId = 0;
+    const register = () => {
+      const id = ++sheetSeq; currentId = id;
+      saveScroll();
+      sheets.push({ id, onClose: () => { if (alive && cbRef.current()) register(); } });
+      window.history.pushState({ jsSheet: id }, '', window.location.href);
+    };
+    register();
+    consumeRef.current = () => {
+      if (!alive) return; alive = false;
+      const i = sheets.findIndex((s) => s.id === currentId);
+      if (i === -1) return;
+      sheets.splice(i, 1);
+      pendingBack++;
+      window.history.back();
+    };
+    return () => { alive = false; consumeRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return () => { consumeRef.current?.(); };
+}

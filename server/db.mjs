@@ -131,6 +131,21 @@ function migrate(db) {
   // Unified multi-platform spread: chosen platforms captured at upload;
   // one outbox row per post+platform (facebook mirrored from fb_* columns).
   add('posts', 'spread_platforms', "TEXT DEFAULT ''");
+  // Facebook-style composer: album, AI label, own music, tagged people,
+  // Close Friends audience (stored private+audience_close: posts.audience
+  // CHECK predates 'close'; canSeePost/decoratePost translate honestly).
+  add('posts', 'album_id', 'INTEGER');
+  add('posts', 'ai_label', 'INTEGER NOT NULL DEFAULT 0');
+  add('posts', 'music_url', "TEXT DEFAULT ''");
+  add('posts', 'music_label', "TEXT DEFAULT ''");
+  add('posts', 'tagged_user_ids', "TEXT DEFAULT '[]'");
+  add('posts', 'audience_close', 'INTEGER NOT NULL DEFAULT 0');
+  db.exec(`CREATE TABLE IF NOT EXISTS albums(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
+  db.exec("CREATE INDEX IF NOT EXISTS idx_albums_owner ON albums(owner_id,id)");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_posts_album ON posts(album_id)");
   db.exec(`CREATE TABLE IF NOT EXISTS social_outbox(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,

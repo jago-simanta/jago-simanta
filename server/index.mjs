@@ -260,6 +260,11 @@ function decoratePost(p, meId) {
     cover_url: '', link_image: '', captions: '' } : p;
   return {
     ...shown,
+    audience: p.audience_close ? 'close' : p.audience,
+    album_name: p.album_id ? (one('SELECT name FROM albums WHERE id=?', p.album_id)?.name || '') : '',
+    tagged_users: parseJson(p.tagged_user_ids, []).map((id) => {
+      const u = one('SELECT id,name FROM users WHERE id=?', Number(id));
+      return u ? { id: u.id, name: u.name } : null; }).filter(Boolean),
     age_gated: ageGated,
     media_urls_list: ageGated ? [] : parseJson(p.media_urls, []),
     quality_urls_obj: parseJson(p.quality_urls, {}),
@@ -291,6 +296,9 @@ function canSeePost(p, me) {
   if (p.publish_state && p.publish_state !== 'published' && p.author_id !== me.id && !isStaff(me)) return false;
   if (one('SELECT 1 x FROM restricted_users WHERE user_id=? AND restricted_id=?', p.author_id, me.id) && p.audience !== 'public') return false;
   if (p.audience === 'public') return true;
+  if (parseJson(p.tagged_user_ids, []).map(Number).includes(me.id)) return true;
+  if (p.audience_close)
+    return !!one('SELECT 1 x FROM close_friends WHERE user_id=? AND friend_id=?', p.author_id, me.id);
   if (p.audience === 'private') return false;
   return !!one("SELECT 1 x FROM friends WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))",
     p.author_id, me.id, me.id, p.author_id);
@@ -547,6 +555,21 @@ async function api(req, res, url) {
     return send(res, 201, { url: urlPath, kind, size: buf.length, file_name: S(body.name, 200) });
   }
 
+  // --- albums (Facebook-style composer) ---
+  if (seg[0] === 'albums' && method === 'GET' && !seg[1]) {
+    if (needAuth()) return;
+    const albums = q(`SELECT a.*, (SELECT COUNT(*) FROM posts p WHERE p.album_id=a.id AND p.status='active') post_count
+      FROM albums a WHERE a.owner_id=? ORDER BY a.id DESC`, me.id);
+    return send(res, 200, { albums });
+  }
+  if (seg[0] === 'albums' && method === 'POST' && !seg[1]) {
+    if (needAuth()) return;
+    const name = S(body.name, 100);
+    if (name.length < 1) return err(res, 400, 'অ্যালবামের নাম দিন');
+    const r = run('INSERT INTO albums(owner_id,name) VALUES(?,?)', me.id, name);
+    return send(res, 201, { album: one('SELECT * FROM albums WHERE id=?', Number(r.lastInsertRowid)) });
+  }
+
   // --- posts / feed ---
   if (seg[0] === 'posts' && method === 'POST' && !seg[1]) {
     if (needAuth()) return;
@@ -556,7 +579,8 @@ async function api(req, res, url) {
       hashtags: S(body.hashtags, 300), headline: S(body.headline, 300),
       category: S(body.category, 80), place: S(body.place, 120),
       media_url: S(body.media_url, 500), media_kind: S(body.media_kind, 20),
-      audience: ['public', 'friends', 'private'].includes(body.audience) ? body.audience : 'public',
+      audience: body.audience === 'close' ? 'private'
+        : ['public', 'friends', 'private'].includes(body.audience) ? body.audience : 'public',
       group_id: body.group_id ? Number(body.group_id) : null,
       page_id: body.page_id ? Number(body.page_id) : null,
     };
@@ -589,6 +613,11 @@ async function api(req, res, url) {
     const isSpam = (spamText.match(/https?:\/\//g) || []).length >= 3 || /(.)\1{14,}/.test(spamText) || /ফ্রি টাকা|free money|ক্যাসিনো|casino/i.test(spamText);
     const remixOf = body.remix_of_id && one('SELECT id FROM posts WHERE id=?', Number(body.remix_of_id))
       ? Number(body.remix_of_id) : null;
+    const albumId = body.album_id && one('SELECT id FROM albums WHERE id=? AND owner_id=?', Number(body.album_id), me.id)
+      ? Number(body.album_id) : null;
+    const taggedIds = (Array.isArray(body.tagged_user_ids) ? body.tagged_user_ids : [])
+      .map(Number).filter((id, i, a) => id && id !== me.id && a.indexOf(id) === i
+        && one('SELECT id FROM users WHERE id=?', id)).slice(0, 20);
     // Unified spread switches captured at upload: body.spread = {platform:bool}
     // (legacy fb_crosspost still honoured). Staff skip approval; audience
     // items wait in the owner approval queue. Public audience only.
@@ -613,6 +642,11 @@ async function api(req, res, url) {
       linkUrl, S(body.link_title, 300), S(body.link_description, 1000), S(body.link_image, 1000),
       Number(body.age_gate) === 18 || body.age_gate === true ? 18 : 0,
       body.comment_approval ? 1 : 0, fbCross, fbCross ? spreadStatus : 'not_requested');
+    run('UPDATE posts SET album_id=?,ai_label=?,music_url=?,music_label=?,tagged_user_ids=?,audience_close=? WHERE id=?',
+      albumId, body.ai_label ? 1 : 0, S(body.music_url, 500), S(body.music_label, 200),
+      JSON.stringify(taggedIds), body.audience === 'close' ? 1 : 0, Number(r.lastInsertRowid));
+    for (const tid of taggedIds)
+      notify(tid, me.id, 'tag', `${me.name} আপনাকে পোস্টে ট্যাগ করেছেন`, Number(r.lastInsertRowid));
     let post = one('SELECT * FROM posts WHERE id=?', Number(r.lastInsertRowid));
     if (spreadPlatforms.length) {
       run('UPDATE posts SET spread_platforms=? WHERE id=?', JSON.stringify(spreadPlatforms), post.id);

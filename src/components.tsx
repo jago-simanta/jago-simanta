@@ -264,8 +264,8 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
           <div className="fb-post-meta">
             {p.group_name ? <>{p.group_name} গ্রুপে · </> : null}
             {relTime(p.created_at)} <span className="fb-dot">·</span>{' '}
-            <span title={p.audience === 'public' ? 'সবার জন্য' : p.audience === 'friends' ? 'বন্ধুদের জন্য' : 'শুধু আমি'} className="fb-aud">
-              {p.audience === 'public' ? <Icon name="globe" size={14} /> : p.audience === 'friends' ? <Icon name="friends" size={14} /> : 'শুধু আমি'}</span>
+            <span title={p.audience === 'public' ? 'সবার জন্য' : p.audience === 'close' ? 'ঘনিষ্ঠ বন্ধুদের জন্য' : p.audience === 'friends' ? 'বন্ধুদের জন্য' : 'শুধু আমি'} className="fb-aud">
+              {p.audience === 'public' ? <Icon name="globe" size={14} /> : p.audience === 'close' ? '⭐' : p.audience === 'friends' ? <Icon name="friends" size={14} /> : 'শুধু আমি'}</span>
             {p.views > 0 && <> <span className="fb-dot">·</span> {p.views} বার দেখা</>}
           </div>
         </div>
@@ -287,7 +287,11 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
         <h2>{p.headline}</h2>
       </>}
       {(p.type === 'video' || p.type === 'reel') && p.title && <h3>{p.title}</h3>}
-      {(p.feeling || p.checkin) && <div className="muted">{p.feeling && '😊 ' + p.feeling + ' '}{p.checkin && '📍 ' + p.checkin}</div>}
+      {(p.feeling || p.checkin || p.tagged_users?.length || p.album_name) && <div className="muted">
+        {p.feeling && '😊 ' + p.feeling + ' '}{p.checkin && '📍 ' + p.checkin + ' '}
+        {!!p.tagged_users?.length && '👥 ' + p.tagged_users.map((t) => t.name).join(', ') + '-এর সাথে '}
+        {p.album_name && '🖼 অ্যালবাম: ' + p.album_name}</div>}
+      {!!p.ai_label && <span className="pill">🤖 AI লেবেল</span>}
       {(p as any).fb_source === 'page_import' && <span className="pill">📘 ফেসবুক পেজ থেকে</span>}
       {p.pinned ? <span className="pill">📌 পিন করা</span> : null}
       {(p as any).age_gate ? <span className="pill">🔞 প্রাপ্তবয়স্কদের জন্য</span> : null}
@@ -331,6 +335,8 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
           {p.shared_post.media_url && p.shared_post.media_kind === 'video' &&
             <video src={p.shared_post.media_url} controls playsInline preload="metadata" />}
         </div>)}
+      {p.music_url && <div className="fbcomp-musicline">🎵 {p.music_label || 'নিজের গান'}
+        <audio src={p.music_url} controls preload="none" /></div>}
       {p.captions && <div className="muted">💬 ক্যাপশন: {p.captions}</div>}
       </div>
       {(p.reaction_total > 0 || p.comment_count > 0 || p.share_count > 0) && <div className="fb-counts">

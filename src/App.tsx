@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, setToken, getToken, uploadFile, User, Post } from './api';
 import { PostCard, Composer, Avatar, Empty, toast, errMsg } from './components';
+import { FbComposer } from './fbcomposer';
 import { AccountPanel, StoriesExtra, WatchExtra, MessengerExtra, MessageActions, FriendsExtra, GroupExtra, PageExtra,
   MarketExtra, ProductActions, EventExtra, GamesExtra, CreatorExtra, AdsExtra, FeedAds, BusinessExtra,
   SearchExtra, SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES } from './phase3';
@@ -47,7 +48,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [msgUnread, setMsgUnread] = useState(0);
   const [createKind, setCreateKind] = useState<string | null>(null);
-  const closeCreate = useBackClose(!!createKind, () => setCreateKind(null));
+  const closeCreate = useBackClose(createKind === 'news', () => setCreateKind(null));
   const closeHelp = useBackClose(helpOpen, () => setHelpOpen(false));
 
   useEffect(() => {
@@ -330,18 +331,19 @@ export default function App() {
         </aside>
       </div>
 
-      {createKind && me && <div className="modalback" onClick={closeCreate}>
-        <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="তৈরি করুন">
-          <div className="sheethead"><b>তৈরি করুন</b>
+      {createKind && me && createKind !== 'news' && (
+        <FbComposer me={me} initial={createKind as any}
+          onClose={() => setCreateKind(null)}
+          onNews={() => setCreateKind('news')}
+          onLive={() => { setCreateKind(null); go('live'); }}
+          onDone={(k) => { setCreateKind(null);
+            go(k === 'reel' ? 'reels' : k === 'video' ? 'watch' : k === 'photo' ? 'photos'
+              : k === 'story' ? 'stories' : 'home'); }} />)}
+      {createKind === 'news' && me && <div className="modalback" onClick={closeCreate}>
+        <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="খবর আপলোড">
+          <div className="sheethead"><b>📰 খবর আপলোড</b>
             <button className="topicon" aria-label="বন্ধ করুন" onClick={closeCreate}><Icon name="close" size={22} /></button></div>
-          <div className="chips">
-            {([['post', 'পোস্ট'], ['photo', 'ছবি'], ['video', 'ভিডিও'], ['reel', 'রিল'], ['news', 'খবর']] as const).map(([k, label]) => (
-              <button key={k} className={'chip' + (createKind === k ? ' active' : '')} onClick={() => setCreateKind(k)}>{label}</button>))}
-            <button className="chip" onClick={() => { closeCreate(); go('stories'); }}>স্টোরি</button>
-            <button className="chip" onClick={() => { closeCreate(); go('live'); }}>লাইভ</button>
-          </div>
-          <Composer kind={createKind as any} onDone={() => { const k = createKind; closeCreate();
-            go(k === 'news' ? 'news' : k === 'reel' ? 'reels' : k === 'video' ? 'watch' : k === 'photo' ? 'photos' : 'home'); }} />
+          <Composer kind="news" onDone={() => { closeCreate(); go('news'); }} />
         </div></div>}
       <nav className="bottomnav fb-bottomnav" aria-label="প্রধান মেনু">
         {([['reels', 'reels', L.reels], ['home', 'home', L.home], ['news', 'news', L.news], ['menu', 'menu', L.menu]] as const).map(([v, ic, label]) => (
@@ -425,7 +427,8 @@ function Home({ me, go }: { me: User | null; go: any }) {
   const [tab, setTab] = useState('all');
   const [rank, setRank] = useState('latest');
   const [composerOpen, setComposerOpen] = useState(false);
-  const closeComposer = useBackClose(composerOpen, () => setComposerOpen(false));
+  const [composerNews, setComposerNews] = useState(false);
+  const closeComposerNews = useBackClose(composerNews, () => setComposerNews(false));
   const { posts, load } = usePosts('/feed?tab=' + tab + (rank === 'recommended' ? '&rank=recommended' : ''));
   const [stories, setStories] = useState<any[]>([]);
   useEffect(() => { api('/stories').then((r) => setStories(r.stories)).catch(() => {}); }, []);
@@ -458,11 +461,16 @@ function Home({ me, go }: { me: User | null; go: any }) {
           <span className="fb-story-name">{st.author_name}</span>
         </button>))}
     </div>
-    {composerOpen && me && <div className="modalback" onClick={closeComposer}>
-      <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="পোস্ট তৈরি করুন">
-        <div className="sheethead"><b>পোস্ট তৈরি করুন</b>
-          <button className="topicon" aria-label="বন্ধ করুন" onClick={closeComposer}><Icon name="close" size={22} /></button></div>
-        <Composer kind="post" onDone={() => { closeComposer(); load(); }} />
+    {composerOpen && me && (
+      <FbComposer me={me} initial="post" onClose={() => setComposerOpen(false)}
+        onNews={() => { setComposerOpen(false); setComposerNews(true); }}
+        onLive={() => { setComposerOpen(false); go('live'); }}
+        onDone={() => { setComposerOpen(false); load(); }} />)}
+    {composerNews && me && <div className="modalback" onClick={closeComposerNews}>
+      <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="খবর আপলোড">
+        <div className="sheethead"><b>📰 খবর আপলোড</b>
+          <button className="topicon" aria-label="বন্ধ করুন" onClick={closeComposerNews}><Icon name="close" size={22} /></button></div>
+        <Composer kind="news" onDone={() => { closeComposerNews(); go('news'); }} />
       </div></div>}
     {me && <div className="fb-chips" role="tablist" aria-label="ফিড">
       {([['all', 'সব'], ['friends', 'বন্ধু'], ['following', 'ফলো'], ['latest', 'সর্বশেষ']] as const).map(([tb, label]) => (
@@ -492,7 +500,8 @@ function Section({ me, go, type, title, empty, composer }: any) {
       {me ? <button className="btn" onClick={() => setOpen(!open)}>{open ? '✖ বন্ধ করুন' : '➕ আপলোড'}</button>
         : <button className="btn" onClick={() => go('auth')}>➕ আপলোড</button>}
     </div></div>
-    {open && me && <Composer kind={composer} onDone={() => { setOpen(false); load(); }} />}
+    {open && me && <FbComposer me={me} initial={composer} onClose={() => setOpen(false)}
+      onDone={() => { setOpen(false); load(); }} />}
     {posts === null && <Empty text="লোড হচ্ছে…" />}
     {posts?.length === 0 && <Empty text={empty} />}
     {posts && posts.length > 0 && shown.length === 0 && <Empty text="এই বিভাগে খুঁজে কিছু পাওয়া যায়নি।" />}
@@ -513,7 +522,8 @@ function Reels({ me, go }: any) {
       {me ? <button className="btn" onClick={() => setOpen(!open)}>{open ? '✖ বন্ধ করুন' : '➕ রিল আপলোড'}</button>
         : <button className="btn" onClick={() => go('auth')}>➕ রিল আপলোড</button>}
     </div></div>
-    {open && me && <Composer kind="reel" onDone={() => { setOpen(false); load(); }} />}
+    {open && me && <FbComposer me={me} initial="reel" onClose={() => setOpen(false)}
+      onDone={() => { setOpen(false); load(); }} />}
     {posts?.length === 0 && <Empty text="এখনো কোনো রিল আপলোড হয়নি।" />}
     {posts && posts.length > 0 && shown.length === 0 && <Empty text="রিলসে খুঁজে কিছু পাওয়া যায়নি।" />}
     <div className="reel-wrap">{shown.map((p) => (
@@ -780,6 +790,15 @@ function Messenger({ me, initialUser }: { me: User; initialUser?: number }) {
   </div>;
 }
 
+function GroupPageComposer({ me, groupId, pageId, label, onDone }: any) {
+  const [open, setOpen] = useState(false);
+  return <div className="card">
+    <button className="btn" style={{ width: '100%' }} onClick={() => setOpen(true)}>{label}</button>
+    {open && <FbComposer me={me} initial="post" groupId={groupId} pageId={pageId}
+      onClose={() => setOpen(false)} onDone={() => { setOpen(false); onDone(); }} />}
+  </div>;
+}
+
 function Groups({ me, go, groupId }: any) {
   const [groups, setGroups] = useState<any[]>([]);
   const [detail, setDetail] = useState<any>(null);
@@ -800,7 +819,8 @@ function Groups({ me, go, groupId }: any) {
       {detail.group.announcement && <p>📣 {detail.group.announcement}</p>}
     </div>
     <GroupExtra group={detail.group} me={me} reload={() => open(detail.group.id)} />
-    {detail.group.joined && <Composer kind="post" groupId={detail.group.id} onDone={() => open(detail.group.id)} />}
+    {detail.group.joined && <GroupPageComposer me={me} groupId={detail.group.id}
+      label="✍️ গ্রুপে পোস্ট করুন" onDone={() => open(detail.group.id)} />}
     {detail.posts.length === 0 && <Empty text="গ্রুপে এখনো পোস্ট নেই।" />}
     {detail.posts.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={() => open(detail.group.id)} />)}
   </div>;
@@ -840,7 +860,8 @@ function Pages({ me, go, pageId }: any) {
       {detail.page.username && <div className="muted">@{detail.page.username}</div>}
     </div>
     <PageExtra page={detail.page} me={me} reload={() => open(detail.page.id)} />
-    {detail.page.owner_id === me.id && <Composer kind="post" pageId={detail.page.id} onDone={() => open(detail.page.id)} />}
+    {detail.page.owner_id === me.id && <GroupPageComposer me={me} pageId={detail.page.id}
+      label="✍️ পেজে পোস্ট করুন" onDone={() => open(detail.page.id)} />}
     {detail.posts.length === 0 && <Empty text="পেজে এখনো পোস্ট নেই।" />}
     {detail.posts.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={() => open(detail.page.id)} />)}
   </div>;
