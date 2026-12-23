@@ -145,12 +145,12 @@ export default function App() {
   // Pages, Reels, Find friends, Ads Manager, Gaming. Every extra service
   // lives inside the two tools 📚 বইঘর / 🛎 সেবা ঘর (see SebagharView).
   const menuDefs: [string, string, string, I18nKey][] = [
-    ['friends', 'friends', '#1877f2', 'friends'], ['memories', 'clock', '#f02849', 'memories'],
-    ['saved', 'bookmark', '#a033ff', 'saved'], ['groups', 'friends', '#1c9bd8', 'groups'],
-    ['watch', 'video', '#1877f2', 'watch'], ['market', 'store', '#0a9d8f', 'market'],
-    ['home', 'news', '#1877f2', 'feeds'], ['events', 'calendar', '#f02849', 'events'],
+    ['friends', 'friends', '#0d2a54', 'friends'], ['memories', 'clock', '#f02849', 'memories'],
+    ['saved', 'bookmark', '#a033ff', 'saved'], ['groups', 'friends', '#b8860b', 'groups'],
+    ['watch', 'video', '#0d2a54', 'watch'], ['market', 'store', '#0a9d8f', 'market'],
+    ['home', 'news', '#0d2a54', 'feeds'], ['events', 'calendar', '#f02849', 'events'],
     ['pages', 'flag', '#f5533d', 'pages'], ['reels', 'reels', '#e1306c', 'reels'],
-    ['findfriends', 'search', '#1877f2', 'findFriends'], ['ads', 'megaphone', '#1877f2', 'adsManager'],
+    ['findfriends', 'search', '#0d2a54', 'findFriends'], ['ads', 'megaphone', '#b8860b', 'adsManager'],
     ['games', 'game', '#7b3fe4', 'games'],
   ];
   const menu: [string, string, string, string][] = menuDefs.map(([v, ic, color, k]) => [v, ic, color, t(lang, k)]);
@@ -368,7 +368,7 @@ export default function App() {
                   <span className="menucard-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={30} filled /></span>
                   <span className="menucard-label">{label}</span></button>))}
                 <a className="menucard" href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">
-                  <span className="menucard-ic" style={{ color: '#1877f2', background: '#1877f21f' }}><Icon name="like" size={30} /></span>
+                  <span className="menucard-ic" style={{ color: '#0d2a54', background: '#c9a22726' }}><Icon name="like" size={30} /></span>
                   <span className="menucard-label">ফেসবুক ফলো করুন</span></a>
               </div></div>
             <div className="card fb-settings-list">
@@ -555,7 +555,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     {reels.length > 0 && <div className="fb-reels-shelf">
       <div className="row" style={{ justifyContent: 'space-between', padding: '10px 12px 4px' }}>
         <b>🎬 রিলস</b>
-        <button className="linkbtn" style={{ color: 'var(--fb-blue)' }} onClick={() => go('reels')}>সব রিলস দেখুন</button>
+        <button className="linkbtn" style={{ color: 'var(--brand)' }} onClick={() => go('reels')}>সব রিলস দেখুন</button>
       </div>
       <div className="fb-reels-shelf-row">
         {reels.map((r) => (
@@ -839,7 +839,7 @@ function Profile({ me, userId, go, setMe }: any) {
       display: 'flex', alignItems: 'center', gap: 13, width: '100%', textAlign: 'left',
       cursor: 'pointer', color: 'var(--text)', fontSize: 16,
     }}>
-      <span style={{ width: 44, height: 44, borderRadius: '50%', background: '#1877f2', color: '#fff',
+      <span style={{ width: 44, height: 44, borderRadius: '50%', background: '#0d2a54', color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, flex: 'none' }}>📊</span>
       <span style={{ flex: 1 }}><b style={{ display: 'block' }}>ক্রিয়েটর ড্যাশবোর্ড</b>
         <span className="muted" style={{ fontSize: 13.5 }}>ইনসাইট, আর্নিং, কনটেন্ট, দর্শক, কমিউনিটি</span></span>
@@ -860,7 +860,7 @@ function Profile({ me, userId, go, setMe }: any) {
     </div>}
     {tab === 'friends' && <div className="card">
       <div className="row" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>বন্ধু</h3>
-        {own && <button className="linkbtn" style={{ color: 'var(--fb-blue)' }} onClick={() => go('friends')}>সব বন্ধু দেখুন</button>}</div>
+        {own && <button className="linkbtn" style={{ color: 'var(--brand)' }} onClick={() => go('friends')}>সব বন্ধু দেখুন</button>}</div>
       <div className="muted" style={{ marginBottom: 10 }}>{u.friends} জন বন্ধু</div>
       {friendsList.length === 0 && <p className="muted">বন্ধু তালিকা দেখানো যাচ্ছে না বা এখনো বন্ধু নেই।</p>}
       <div className="fb-friends-grid">
@@ -888,7 +888,7 @@ function Profile({ me, userId, go, setMe }: any) {
       </div>
       {friendsList.length > 0 && <div className="card">
         <div className="row" style={{ justifyContent: 'space-between' }}><h3 style={{ margin: 0 }}>বন্ধু</h3>
-          <button className="linkbtn" style={{ color: 'var(--fb-blue)' }} onClick={() => setTab('friends')}>সব বন্ধু দেখুন</button></div>
+          <button className="linkbtn" style={{ color: 'var(--brand)' }} onClick={() => setTab('friends')}>সব বন্ধু দেখুন</button></div>
         <div className="muted" style={{ marginBottom: 10 }}>{u.friends} জন বন্ধু</div>
         <div className="fb-friends-grid">
           {friendsList.slice(0, 6).map((fr: any) => (
@@ -1595,7 +1595,7 @@ function Search({ me, go }: any) {
     {!res && recent.length > 0 && <div className="fb-search-recent">
       <div className="row" style={{ justifyContent: 'space-between', padding: '4px 2px' }}>
         <b>সাম্প্রতিক অনুসন্ধান</b>
-        <button className="linkbtn" style={{ color: 'var(--fb-blue)' }} onClick={() => { setRecent([]);
+        <button className="linkbtn" style={{ color: 'var(--brand)' }} onClick={() => { setRecent([]);
           try { localStorage.removeItem('js_recent_search'); } catch {}
           if (me) api('/search/history/clear', 'POST', {}).catch(() => {}); }}>সব মুছুন</button></div>
       {recent.map((t) => (

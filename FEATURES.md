@@ -7,6 +7,14 @@
 আসল JAGO SIMANTA ব্র্যান্ডিং, Facebook-এর লোগো/কোড নয়। অ্যাপ খালি অবস্থায়
 শুরু হয়; নমুনা ডাটা শুধু স্ক্রিনশটে, "নমুনা/ডেমো" লেখাসহ।
 
+## Brand colours: navy + gold, no Facebook blue (owner, 2026-12-24)
+
+Where Facebook uses its logo blue (active tabs, primary buttons, links,
+badges), we use our JS eagle logo colours: dark navy #040a28 / deep blue
+#0d2a54 gradient primary surfaces with white text, golden #c9a227/#e6c65c
+highlights (active underlines, story ring, focus ring, gold-tint active
+chips). Facebook blue #1877f2 removed everywhere in the UI.
+
 ## Side-by-side visual fixes (2026-12-24)
 
 Header search/create grey circles; tab icons bolder, filled when active

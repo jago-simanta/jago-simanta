@@ -11,7 +11,7 @@ import { useBackStack } from './nav';
    checklist + honest ৳0 payout card. No fake earnings anywhere. */
 
 const bnNum = (n: any) => Number(n || 0).toLocaleString('bn-BD');
-const BLUE = '#1877f2';
+const NAVY = '#0d2a54';
 
 const toolRow = (icon: string, color: string, name: string, desc: string, onClick: () => void) => (
   <button key={name} onClick={onClick} style={{
@@ -62,7 +62,7 @@ export function ProModeBenefits({ me, onClose, onChanged, go }: any) {
       {rows.map(([icon, name, desc]) => (
         <div key={name} style={{ display: 'flex', gap: 13, padding: '12px 4px', alignItems: 'flex-start' }}>
           <span style={{
-            width: 44, height: 44, borderRadius: '50%', background: BLUE, color: '#fff',
+            width: 44, height: 44, borderRadius: '50%', background: NAVY, color: '#fff',
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, flex: 'none',
           }}>{icon}</span>
           <span><b style={{ display: 'block', fontSize: 16.5 }}>{name}</b>
@@ -115,7 +115,7 @@ export function ProDashboard({ me, go, pageId }: any) {
       {([[7, 'শেষ ৭ দিন'], [28, 'শেষ ২৮ দিন'], [90, 'শেষ ৯০ দিন']] as const).map(([d, label]) => (
         <button key={d} role="tab" aria-selected={days === d} onClick={() => setDays(d)} style={{
           border: 0, borderRadius: 999, padding: '8px 16px', fontWeight: 700, cursor: 'pointer',
-          background: days === d ? BLUE : 'var(--btn)', color: days === d ? '#fff' : 'var(--text)',
+          background: days === d ? NAVY : 'var(--btn)', color: days === d ? '#fff' : 'var(--text)',
         }}>{label}</button>))}
     </div>
   );
@@ -133,7 +133,7 @@ export function ProDashboard({ me, go, pageId }: any) {
           {typeof c.target === 'number' && c.target > 0 && (
             <div style={{ height: 8, background: 'var(--btn)', borderRadius: 5, marginTop: 6 }}>
               <div style={{ height: 8, width: c.progress + '%', borderRadius: 5,
-                background: c.ok ? '#16a34a' : BLUE }} />
+                background: c.ok ? '#16a34a' : NAVY }} />
             </div>)}
         </div>))}
     </div>
@@ -147,7 +147,7 @@ export function ProDashboard({ me, go, pageId }: any) {
             <div className="muted" style={{ fontSize: 13.5, fontWeight: 700 }}>{m.label}</div>
             <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.25 }}>{bnNum(m.value)}</div>
             <div style={{ fontSize: 13.5, fontWeight: 700,
-              color: m.change_pct === null ? BLUE : m.change_pct >= 0 ? '#16a34a' : '#dc2626' }}>
+              color: m.change_pct === null ? NAVY : m.change_pct >= 0 ? '#16a34a' : '#dc2626' }}>
               {m.change_pct === null ? '🆕 নতুন (আগের সময়ে ০ ছিল)'
                 : (m.change_pct >= 0 ? '▲ ' : '▼ ') + bnNum(Math.abs(m.change_pct)) + '% আগের ' + bnNum(days) + ' দিনের তুলনায়'}
             </div>
@@ -197,7 +197,7 @@ export function ProDashboard({ me, go, pageId }: any) {
     <div className="card"><h3 style={{ marginTop: 0 }}>আয়ের প্রোগ্রাম</h3>
       {mon.programmes.map((p: any) => (
         <div key={p.key}>
-          {toolRow(p.icon, p.status === 'ready' ? '#16a34a' : BLUE, p.name,
+          {toolRow(p.icon, p.status === 'ready' ? '#16a34a' : NAVY, p.name,
             p.desc + ' — ' + p.status_label,
             () => setOpenProg(openProg === p.key ? null : p.key))}
           {openProg === p.key && <div style={{ padding: '4px 2px 10px' }}>
@@ -240,7 +240,7 @@ export function ProDashboard({ me, go, pageId }: any) {
     ];
     return <div><div className="card">{head('🗂 কনটেন্ট (Content)')}
       <p className="muted">মোট কনটেন্ট: <b>{bnNum(data.content.total)}</b>টি</p>
-      {labels.map(([t, icon, label]) => toolRow(icon, BLUE, label,
+      {labels.map(([t, icon, label]) => toolRow(icon, NAVY, label,
         bnNum(data.content.by_type[t] || 0) + 'টি আছে',
         () => go(t === 'reel' ? 'reels' : t === 'video' ? 'watch' : t === 'photo' ? 'photos'
           : t === 'news' ? 'news' : t === 'story' ? 'stories' : 'home')))}
@@ -294,7 +294,7 @@ export function ProDashboard({ me, go, pageId }: any) {
           : <Avatar user={{ name: idn.name } as any} size={64} />}
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ fontSize: 19, display: 'block' }}>{idn.name}
-            {idn.pro_mode && <span style={{ color: BLUE }} title="প্রফেশনাল মোড"> ⭐</span>}</b>
+            {idn.pro_mode && <span style={{ color: NAVY }} title="প্রফেশনাল মোড"> ⭐</span>}</b>
           <span className="muted" style={{ fontSize: 13.5 }}>
             {idn.username ? '@' + idn.username + ' · ' : ''}{idn.subtitle} · {bnNum(idn.followers)} ফলোয়ার
           </span>
@@ -305,7 +305,7 @@ export function ProDashboard({ me, go, pageId }: any) {
           ফলো সুবিধা ও আর্নিংয়ের রাস্তা খুলবে।</p>)}
     </div>
     <div className="card"><h3 style={{ marginTop: 0 }}>আপনার টুলস (Your tools)</h3>
-      {toolRow('📊', BLUE, 'ইনসাইট (Insights)',
+      {toolRow('📊', NAVY, 'ইনসাইট (Insights)',
         'ভিউ ' + bnNum(data.metrics[0].value) + ' · এনগেজমেন্ট ' + bnNum(data.metrics[2].value) + ' (শেষ ' + bnNum(days) + ' দিন)',
         () => setScreen('insights'))}
       {toolRow('💰', '#16a34a', 'আর্নিং (Monetisation)',

@@ -66,7 +66,7 @@ export function relTime(iso: string) {
 }
 
 export const REACTION_COLORS: Record<string, string> = {
-  like: '#1877f2', love: '#f33e58', care: '#f7b125', haha: '#f7b125',
+  like: '#0d2a54', love: '#f33e58', care: '#f7b125', haha: '#f7b125',
   wow: '#f7b125', sad: '#f7b125', angry: '#e9710f',
 };
 export const postLink = (id: number) => window.location.origin + '/posts/' + id;
@@ -187,7 +187,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
         {busy ? 'অপেক্ষা করুন…' : 'এখনই শেয়ার করুন'}</button>
       <div className="fbshare-row">
         {opt('➕', 'নিজের স্টোরি', toStory, 'var(--btn)')}
-        {opt('💬', 'Messenger', () => ext('fb-messenger://share?link=' + encodeURIComponent(link)), '#e7f3ff')}
+        {opt('💬', 'Messenger', () => ext('fb-messenger://share?link=' + encodeURIComponent(link)), '#f7efdb')}
         {opt('🟢', 'WhatsApp', () => ext('https://wa.me/?text=' + encodeURIComponent(text)), '#dcf8e3')}
         {opt('⭕', 'WhatsApp Status', whatsStatus, '#dcf8e3')}
         {opt('👨‍👩‍👧', 'গ্রুপ', openGroups, 'var(--btn)')}
@@ -195,7 +195,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
           try { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে ✅'); }
           catch { toast('কপি করা যায়নি'); }
         }, 'var(--btn)')}
-        {opt('📘', 'Facebook', () => ext('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)), '#e7f3ff')}
+        {opt('📘', 'Facebook', () => ext('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)), '#f7efdb')}
       </div>
       {groups !== null && <div className="fbshare-groups">
         <b>কোন গ্রুপে শেয়ার করবেন?</b>
