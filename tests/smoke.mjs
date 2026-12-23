@@ -3089,6 +3089,22 @@ try {
   check('en feed chips/story/recommended translated',
     /Recommend|Suggested/.test(enDict['প্রস্তাবিত'] || '') && /Recommended/.test(enDict['⭐ আপনার জন্য প্রস্তাবিত'] || ''));
 
+  // Audit round: composer/search strings + dicts, sliding 90d session
+  const appSrc = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const i18nSrc = fs.readFileSync(new URL('../src/i18n.ts', import.meta.url), 'utf8');
+  check('composer placeholder status update (bn)',
+    i18nSrc.includes('একটি স্ট্যাটাস আপডেট পোস্ট করুন')
+    && appSrc.includes('একটি স্ট্যাটাস আপডেট পোস্ট করুন'));
+  check('search placeholder brand, filters only with results',
+    appSrc.includes('JAGO SIMANTA-এ খুঁজুন') && appSrc.includes('{res && <div className="fb-search-chips"'));
+  check('dicts translate new audit strings',
+    !!enDict['একটি স্ট্যাটাস আপডেট পোস্ট করুন'] && !!enDict['JAGO SIMANTA-এ খুঁজুন']
+    && enDict['বিবরণ'] === 'Details');
+  const secSessions = await call('GET', '/account/security', A);
+  const cur = (secSessions.data.sessions || []).find((x) => x.current);
+  check('session long-lived (90d sliding)',
+    !!cur && new Date(cur.expires_at).getTime() - Date.now() > 80 * 864e5,
+    cur?.expires_at || 'no current session');
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

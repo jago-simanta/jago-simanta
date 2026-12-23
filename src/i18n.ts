@@ -179,7 +179,7 @@ const bn = {
   close: 'বন্ধ করুন',
   send: 'পাঠান',
   loading: 'লোড হচ্ছে…',
-  whatsOnMind: 'কী ভাবছেন?',
+  whatsOnMind: 'একটি স্ট্যাটাস আপডেট পোস্ট করুন',
   create: 'তৈরি করুন',
   createPost: 'পোস্ট তৈরি করুন',
   newPost: 'নতুন পোস্ট',

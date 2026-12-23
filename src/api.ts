@@ -19,7 +19,7 @@ export async function api<T = any>(path: string, method = 'GET', body?: any): Pr
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'সমস্যা হয়েছে');
+  if (!res.ok) { const e: any = new Error(data.error || 'সমস্যা হয়েছে'); e.status = res.status; throw e; }
   return data as T;
 }
 

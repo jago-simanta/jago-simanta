@@ -86,8 +86,11 @@ export default function App() {
     window.addEventListener('js-toast', h);
     if (getToken()) api('/me')
       .then((r) => { setMe(r.user); setAuthLoading(false); })
-      .catch(() => { setToken(''); setMe(null); setAuthLoading(false);
-        try { localStorage.removeItem('js_me_cache'); } catch {} });
+      .catch((e: any) => { setAuthLoading(false);
+        // Session must not drop quickly: only a real 401 ends it.
+        // Network/429/5xx (free server waking) keeps token + cached user.
+        if (e?.status === 401) { setToken(''); setMe(null);
+          try { localStorage.removeItem('js_me_cache'); } catch {} } });
     else setAuthLoading(false);
     api('/platform').then(setPlatform).catch(() => setPlatform(null));
     initAccessibility(null);
@@ -211,11 +214,11 @@ export default function App() {
         {([['home', 'home', L.home], ['reels', 'reels', L.reels]] as const).map(([v, ic, label]) => (
           <button key={v} title={label} aria-label={label} className={view === v ? 'active' : ''} onClick={() => go(v)}><Icon name={ic} size={24} filled={view === v} /></button>))}
         <button title={t(lang, 'messages')} aria-label={t(lang, 'messages')} className={view === 'messenger' ? 'active' : ''}
-          onClick={() => me ? go('messenger') : go('auth')}><span className="naviconwrap"><Icon name="chat" size={24} filled={view === 'messenger'} />{me && msgUnread > 0 && <span className="badge">{msgUnread > 9 ? '9+' : msgUnread}</span>}</span></button>
+          onClick={() => needLogin('messenger')}><span className="naviconwrap"><Icon name="chat" size={24} filled={view === 'messenger'} />{me && msgUnread > 0 && <span className="badge">{msgUnread > 9 ? '9+' : msgUnread}</span>}</span></button>
         <button title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} className={view === 'notifications' ? 'active' : ''}
-          onClick={() => me ? go('notifications') : go('auth')}><span className="naviconwrap"><Icon name="bell" size={24} filled={view === 'notifications'} />{me && unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</span></button>
+          onClick={() => needLogin('notifications')}><span className="naviconwrap"><Icon name="bell" size={24} filled={view === 'notifications'} />{me && unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</span></button>
         <button title={t(lang, 'groups')} aria-label={t(lang, 'groups')} className={view === 'groups' ? 'active' : ''}
-          onClick={() => me ? go('groups') : go('auth')}><Icon name="friends" size={24} filled={view === 'groups'} /></button>
+          onClick={() => needLogin('groups')}><Icon name="friends" size={24} filled={view === 'groups'} /></button>
         <button title={L.menu} aria-label={L.menu} className={view === 'menu' ? 'active' : ''} onClick={() => go('menu')}><Icon name="menu" size={24} filled={view === 'menu'} /></button>
       </nav>}
       {platform?.announcement && <div className="announcebar" role="status">📣 {platform.announcement}</div>}
@@ -342,7 +345,7 @@ export default function App() {
             <div className="card fb-menu-head"><h2>{L.menu}</h2>
               <div className="row">
                 <button className="fb-roundbtn" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={22} /></button>
-                <button className="fb-roundbtn" title={t(lang, 'settings')} aria-label={t(lang, 'settings')} onClick={() => me ? go('settings') : go('auth')}><Icon name="gear" size={22} /></button>
+                <button className="fb-roundbtn" title={t(lang, 'settings')} aria-label={t(lang, 'settings')} onClick={() => needLogin('settings')}><Icon name="gear" size={22} /></button>
               </div></div>
             {me ? <button className="card fb-menu-profile" onClick={() => go('profile', me.id)}>
               <Avatar user={me} size={52} /><span><b>{me.name}</b><span className="muted" style={{ display: 'block' }}>{t(lang, 'seeYourProfile')}</span></span><span className="fb-chev">›</span>
@@ -372,8 +375,14 @@ export default function App() {
                   <span className="menucard-label">ফেসবুক ফলো করুন</span></a>
               </div></div>
             <div className="card fb-settings-list">
-              <button className="fb-setrow" onClick={() => me ? go('support') : go('auth')}><span className="fb-setic">❓</span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></button>
-              <button className="fb-setrow" onClick={() => me ? go('settings') : go('auth')}><span className="fb-setic">⚙️</span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></button>
+              <details className="fb-menu-accordion">
+                <summary><span className="fb-setic">❓</span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></summary>
+                <button className="fb-setrow" onClick={() => needLogin('support')}><span className="fb-setic">🆘</span> {t(lang, 'helpSupport')} <span className="fb-chev">›</span></button>
+                </details>
+              <details className="fb-menu-accordion">
+                <summary><span className="fb-setic">⚙️</span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></summary>
+                <button className="fb-setrow" onClick={() => needLogin('settings')}><span className="fb-setic">⚙️</span> {t(lang, 'settingsPrivacy')} <span className="fb-chev">›</span></button>
+              </details>
               <button className="fb-setrow" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><span className="fb-setic">{theme === 'dark' ? '☀️' : '🌙'}</span> {theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} <span className="fb-chev">›</span></button>
               <button className="fb-setrow" onClick={() => setHelpOpen(true)}><span className="fb-setic">⌨️</span> কিবোর্ড শর্টকাট (?) <span className="fb-chev">›</span></button>
               <button className="fb-setrow" onClick={() => go('language')}>
@@ -524,12 +533,14 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
   const openComposer = () => me ? setComposerOpen(true) : go('auth');
   return <div className="fb-feed">
     <UploadProgressCard />
-    <div className="fb-composer-row">
-      <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
-        {me ? <Avatar user={me} size={40} online /> : <img className="avatar" style={{ width: 40, height: 40 }} src="/logo.jpg?v=js2" alt="" />}</span>
-      <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
+    <div className="fb-composer">
+      <div className="fb-composer-row">
+        <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
+          {me ? <Avatar user={me} size={40} online /> : <img className="avatar" style={{ width: 40, height: 40 }} src="/logo.jpg?v=js2" alt="" />}</span>
+        <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
+      </div>
       <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
-        <Icon name="photo" size={28} /><span>ফটো</span></button>
+        <Icon name="photo" size={24} /><span>ফটো</span></button>
     </div>
     <div className="fb-stories" aria-label="স্টোরি">
       <button className="fb-story fb-story-create" onClick={() => me ? go('stories') : go('auth')}>
@@ -771,8 +782,8 @@ function Profile({ me, userId, go, setMe }: any) {
         {u.bio && <p style={{ margin: '8px 0 0' }}>{u.bio}</p>}
         <div className="fb-profile-actions">
           {own && <>
-            <button className="fb-pillbtn primary" onClick={() => go('stories')}>➕ স্টোরিতে দিন</button>
-            <button className="fb-pillbtn" onClick={() => setEdit(!edit)}>✏️ প্রোফাইল বদলান</button>
+            <button className="fb-pillbtn primary" onClick={() => go('stories')}>➕ স্টোরিতে যোগ করুন</button>
+            <button className="fb-pillbtn" onClick={() => setEdit(!edit)}>✏️ প্রোফাইল এডিট করুন</button>
             <button className="fb-pillbtn icon" aria-label="আরও অপশন" onClick={() => setMoreOpen(!moreOpen)}>…</button>
           </>}
           {me && !own && <>
@@ -852,7 +863,7 @@ function Profile({ me, userId, go, setMe }: any) {
       </div>
     </div>
     {tab === 'about' && <div className="card fb-details">
-      <h3>বিস্তারিত</h3>
+      <h3>বিবরণ</h3>
       {details.length === 0 && <p className="muted">এখনো বিস্তারিত তথ্য দেওয়া হয়নি।</p>}
       {details.map(([ic, text], i) => <div key={i} className="fb-detail-row"><span className="fb-detail-ic">{ic}</span><span>{text}</span></div>)}
       {u.bio && <p>{u.bio}</p>}
@@ -882,7 +893,7 @@ function Profile({ me, userId, go, setMe }: any) {
     </div>}
     {tab === 'posts' && <>
       <div className="card fb-details">
-        <h3>বিস্তারিত</h3>
+        <h3>বিবরণ</h3>
         {details.length === 0 && <p className="muted">এখনো বিস্তারিত তথ্য দেওয়া হয়নি।</p>}
         {details.slice(0, 5).map(([ic, text], i) => <div key={i} className="fb-detail-row"><span className="fb-detail-ic">{ic}</span><span>{text}</span></div>)}
       </div>
@@ -899,11 +910,13 @@ function Profile({ me, userId, go, setMe }: any) {
         </div>
       </div>}
       {own && <div className="card">
-        <div className="fb-composer-row" style={{ padding: 0 }}>
-          <Avatar user={me} size={40} online />
-          <button className="fb-composer-pill" onClick={() => setComposerOpen(true)}>কী ভাবছেন?</button>
+        <div className="fb-composer fb-composer-inset">
+          <div className="fb-composer-row">
+            <Avatar user={me} size={40} online />
+            <button className="fb-composer-pill" onClick={() => setComposerOpen(true)}>একটি স্ট্যাটাস আপডেট পোস্ট করুন</button>
+          </div>
           <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={() => setComposerOpen(true)}>
-            <Icon name="photo" size={28} /><span>ফটো</span></button>
+            <Icon name="photo" size={24} /><span>ফটো</span></button>
         </div>
         {composerOpen && <FbComposer me={me} initial="post" onClose={() => setComposerOpen(false)}
           onNews={() => { setComposerOpen(false); go('news'); }}
@@ -1580,18 +1593,18 @@ function Search({ me, go }: any) {
         <Icon name="back" size={26} /></button>
       <label className="fb-search-field">
         <Icon name="search" size={20} />
-        <input autoFocus placeholder="খুঁজুন" value={q} onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && run()} aria-label="খুঁজুন" />
+        <input autoFocus placeholder="JAGO SIMANTA-এ খুঁজুন" value={q} onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && run()} aria-label="JAGO SIMANTA-এ খুঁজুন" />
         {q && <button type="button" className="fb-search-clear" aria-label="মুছুন"
           onClick={() => { setQ(''); setRes(null); }}>✕</button>}
       </label>
     </div>
-    <div className="fb-search-chips" role="tablist" aria-label="খোঁজের ধরন">
+    {res && <div className="fb-search-chips" role="tablist" aria-label="খোঁজের ধরন">
       {chips.map(([v, label]) => (
         <button key={v} role="tab" aria-selected={type === v}
           className={'fb-chip' + (type === v ? ' active' : '')}
           onClick={() => { setType(v); if (q.trim()) run(q, v); }}>{label}</button>))}
-    </div>
+    </div>}
     {!res && recent.length > 0 && <div className="fb-search-recent">
       <div className="row" style={{ justifyContent: 'space-between', padding: '4px 2px' }}>
         <b>সাম্প্রতিক অনুসন্ধান</b>
@@ -1898,16 +1911,22 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
       <div className="card"><RecycleBin /></div></>}
   </div>;
   const groups: [string, [string, string, string, string][]][] = [
+    // Facebook order: Account, Preferences, Audience & visibility,
+    // Permissions, Your activity, Community standards / safety.
     [t(lang, 'account'), [
-      ['👤', t(lang, 'profileAccount'), 'ব্যক্তিগত তথ্য, ইউজারনেম', 'profile'],
+      ['👤', t(lang, 'profileAccount'), 'ব্যক্তিগত তথ্য, ইউজারনেম, যোগাযোগ', 'profile'],
       ['🔒', t(lang, 'passwordSecurity'), 'পাসওয়ার্ড, 2FA, লগইন সেশন', 'security'],
-      ['🗑', t(lang, 'recycleBin'), 'মুছে ফেলা পোস্ট ফেরত আনুন', 'recycle'],
     ]],
-    [t(lang, 'preferencesPrivacy'), [
-      ['🛡', t(lang, 'preferencesPrivacy'), 'কে দেখতে পারবে, থিম', 'account'],
+    ['পছন্দ', [
       ['🌐', t(lang, 'languageRegion'), languageOption(lang)?.native || lang, 'language'],
-      ['♿', t(lang, 'accessibility'), 'লেখার আকার, ডেটা সাশ্রয়', 'access'],
+      ['♿', t(lang, 'accessibility'), 'লেখার আকার, ডেটা সাশ্রয়, ডার্ক মোড', 'access'],
+    ]],
+    ['দর্শক ও দৃশ্যমানতা', [
+      ['🛡', t(lang, 'preferencesPrivacy'), 'প্রোফাইল ও পোস্ট কে দেখতে পারবে, থিম', 'account'],
       ['🦺', t(lang, 'safety'), 'ব্লক, রিপোর্ট, সুরক্ষা সেটিংস', 'safety'],
+    ]],
+    ['আপনার কার্যকলাপ', [
+      ['🗑', t(lang, 'recycleBin'), 'মুছে ফেলা পোস্ট ফেরত আনুন', 'recycle'],
     ]],
   ];
   const shownGroups = groups

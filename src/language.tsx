@@ -37,7 +37,7 @@ export function LanguageScreen({ lang, onPick, onBack }: {
       <div className="fb-screen-head">
         <button className="fb-search-back" aria-label={t(lang, 'back')} onClick={onBack}>
           <Icon name="back" size={26} /></button>
-        <h2 style={{ margin: 0 }}>{t(lang, 'languageRegion')}</h2>
+        <h2 style={{ margin: 0 }}>{t(lang, 'language')}</h2>
       </div>
       <p className="muted fb-lang-note">🌐 {t(lang, 'languageNote')}</p>
       <h3 className="fb-setgroup">{t(lang, 'suggested')}</h3>

@@ -1293,3 +1293,37 @@ input[type=range]{accent-color:var(--navy2)}
 .fb-bottomnav button.active::before{background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .fbcomp-done,.fbradio-seeall{color:var(--accent)}
 .reelcreate-step.active .reelcreate-stepic{background:var(--primary);color:var(--gold2)}
+
+/* ===== Audit round: composer/story/profile/menu FB placement ===== */
+.fb-composer{background:var(--card);border-bottom:1px solid var(--fb-line,var(--border));padding:10px 12px 6px}
+.fb-composer .fb-composer-row{padding:0;border-bottom:0}
+.fb-composer-inset{padding:0;border-bottom:0}
+.fb-composer-photo{flex-direction:row;align-items:center;gap:7px;width:auto;height:36px;
+  padding:4px 10px 4px 2px;margin-top:6px;justify-content:flex-start}
+.fb-composer-photo span{font-size:14px;font-weight:600;color:var(--fb-grey,#65676b)}
+/* story card FB ratio (~112x200), white strip, label unobscured */
+.fb-story{width:112px;height:200px;border-radius:12px}
+.fb-story-create{background:var(--card)}
+.fb-story-create-photo{height:150px;flex:none}
+.fb-story-plus{top:130px;width:40px;height:40px;font-size:24px;z-index:3;
+  background:var(--primary);color:var(--gold2);border-color:var(--card)}
+.fb-story-create-label{flex:1;display:flex;align-items:flex-end;justify-content:center;
+  background:var(--card);color:var(--text);margin-top:0;padding:22px 6px 9px;
+  font-size:13px;position:relative;z-index:2}
+/* profile: left avatar/name, camera badges, followers, underline tabs */
+.fb-profile-main{text-align:left}
+.fb-avatarwrap{margin-left:0}
+.fb-profile-name{text-align:left}
+.fb-profile-card .cover{width:100%;object-fit:cover}
+.fb-cover-cam,.fb-avatar-cam{z-index:4}
+.fb-details h3{font-size:17px}
+/* menu: white profile card left-aligned, accordions */
+.fb-menu-profile{background:var(--card);text-align:left;justify-content:flex-start}
+.fb-menu-profile>span:nth-child(2){flex:1;min-width:0;text-align:left}
+.fb-menu-accordion{border-bottom:1px solid var(--fb-line,var(--border))}
+.fb-menu-accordion>summary{display:flex;align-items:center;gap:13px;list-style:none;
+  cursor:pointer;font-size:16px;font-weight:600;padding:13px 2px;color:var(--text)}
+.fb-menu-accordion>summary::-webkit-details-marker{display:none}
+.fb-menu-accordion[open]>summary .fb-chev{transform:rotate(90deg)}
+.fb-menu-accordion .fb-setrow{padding-left:18px}
+.menugrid{grid-template-columns:1fr 1fr}

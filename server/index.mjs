@@ -383,6 +383,11 @@ function authUser(req) {
   if (!s || s.expires_at < now()) return null;
   const u = one('SELECT * FROM users WHERE id=?', s.user_id);
   if (!u || u.status !== 'active' || u.deactivated_at) return null;
+  // Sliding session: active use renews to 90 days (throttled to when
+  // under 89 days remain) so login does not drop during regular use.
+  if (new Date(s.expires_at).getTime() - Date.now() < 89 * 864e5)
+    run('UPDATE sessions SET expires_at=? WHERE token=?',
+      new Date(Date.now() + 90 * 864e5).toISOString(), token);
   run('UPDATE users SET last_active_at=? WHERE id=?', now(), u.id);
   return u;
 }
@@ -515,7 +520,7 @@ async function api(req, res, url) {
     const id = Number(r.lastInsertRowid);
     run('INSERT INTO profiles(user_id) VALUES(?)', id);
     const token = crypto.randomBytes(32).toString('hex');
-    run('INSERT INTO sessions(token,user_id,expires_at,user_agent,ip) VALUES(?,?,?,?,?)', token, id, new Date(Date.now() + 30 * 864e5).toISOString(), S(req.headers['user-agent'], 200), ip);
+    run('INSERT INTO sessions(token,user_id,expires_at,user_agent,ip) VALUES(?,?,?,?,?)', token, id, new Date(Date.now() + 90 * 864e5).toISOString(), S(req.headers['user-agent'], 200), ip);
     run('INSERT INTO login_activity(user_id,ip,user_agent,success) VALUES(?,?,?,1)', id, ip, S(req.headers['user-agent'], 200));
     return send(res, 201, { token, user: publicUser(one('SELECT * FROM users WHERE id=?', id)), first_user_admin: first });
   }
@@ -539,7 +544,7 @@ async function api(req, res, url) {
       return send(res, 401, { error: 'দুই ধাপ যাচাই: Authenticator অ্যাপের ৬ সংখ্যার কোড দিন', totp_required: true });
     if (u.deactivated_at) run("UPDATE users SET deactivated_at='' WHERE id=?", u.id);
     const token = crypto.randomBytes(32).toString('hex');
-    run('INSERT INTO sessions(token,user_id,expires_at,user_agent,ip) VALUES(?,?,?,?,?)', token, u.id, new Date(Date.now() + 30 * 864e5).toISOString(), S(req.headers['user-agent'], 200), ip);
+    run('INSERT INTO sessions(token,user_id,expires_at,user_agent,ip) VALUES(?,?,?,?,?)', token, u.id, new Date(Date.now() + 90 * 864e5).toISOString(), S(req.headers['user-agent'], 200), ip);
     run('INSERT INTO login_activity(user_id,ip,user_agent,success) VALUES(?,?,?,1)', u.id, ip, S(req.headers['user-agent'], 200));
     recordDevice(u.id, req, ip);
     run('INSERT INTO notifications(user_id,actor_id,type,text,ref_id) VALUES(?,?,?,?,NULL)',
@@ -2353,7 +2358,7 @@ async function api(req, res, url) {
   if (seg[0] === 'users' && seg[2] === 'snooze' && method === 'POST') {
     if (needAuth()) return;
     run('INSERT INTO snoozed_authors(user_id,author_id,until) VALUES(?,?,?) ON CONFLICT(user_id,author_id) DO UPDATE SET until=excluded.until',
-      me.id, Number(seg[1]), new Date(Date.now() + 30 * 864e5).toISOString());
+      me.id, Number(seg[1]), new Date(Date.now() + 90 * 864e5).toISOString());
     return send(res, 200, { ok: true, note: '৩০ দিন এই লেখকের পোস্ট ফিডে আসবে না' });
   }
   if (seg[0] === 'friends' && seg[1] === 'suggested' && method === 'GET') {
