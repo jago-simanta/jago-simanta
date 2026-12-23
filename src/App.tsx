@@ -188,30 +188,30 @@ export default function App() {
         </div>
         <nav className="centernav desktop-only">
           {([['home','home',t(lang,'home')],['reels','reels',t(lang,'reels')],['messenger','chat',t(lang,'messages')],['notifications','bell',t(lang,'notifications')],['groups','friends',t(lang,'groups')],['menu','menu',t(lang,'menu')]] as const).map(([v,ic,label])=>(
-            <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','reels','menu'].includes(v)?go(v):needLogin(v)}><Icon name={ic} size={25} /></button>))}
+            <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','reels','menu'].includes(v)?go(v):needLogin(v)}><Icon name={ic} size={24} /></button>))}
         </nav>
         <div className="spacer" />
         <button className="btn small grey desktop-only" title={t(lang, 'languageRegion')}
           aria-label={t(lang, 'languageRegion')} onClick={() => go('language')}>
           🌐 {languageOption(lang)?.native || lang}</button>
         <button className="iconbtn desktop-only" title={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} aria-label={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
-        <button className="topicon" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateKind('post') : go('auth')}><Icon name="plusSquare" size={27} /></button>
-        <button className="topicon" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={27} /></button>
+        <button className="topicon" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateKind('post') : go('auth')}><Icon name="plusSquare" size={24} /></button>
+        <button className="topicon" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
         {me ? <>
-          <button className="topicon desktop-only" title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} onClick={() => go('notifications')}><Icon name="bell" size={25} />{unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</button>
+          <button className="topicon desktop-only" title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} onClick={() => go('notifications')}><Icon name="bell" size={24} />{unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</button>
           <span onClick={() => go('profile', me.id)} style={{ cursor: 'pointer', flex: '0 0 auto' }} title={t(lang, 'profile')}><Avatar user={me} size={38} /></span>
         </> : <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>}
       </header>
       <nav className="fb-tabbar" aria-label="প্রধান ট্যাব">
         {([['home', 'home', L.home], ['reels', 'reels', L.reels]] as const).map(([v, ic, label]) => (
-          <button key={v} title={label} aria-label={label} className={view === v ? 'active' : ''} onClick={() => go(v)}><Icon name={ic} size={27} /></button>))}
+          <button key={v} title={label} aria-label={label} className={view === v ? 'active' : ''} onClick={() => go(v)}><Icon name={ic} size={24} /></button>))}
         <button title={t(lang, 'messages')} aria-label={t(lang, 'messages')} className={view === 'messenger' ? 'active' : ''}
-          onClick={() => me ? go('messenger') : go('auth')}><span className="naviconwrap"><Icon name="chat" size={27} />{me && msgUnread > 0 && <span className="badge">{msgUnread > 9 ? '9+' : msgUnread}</span>}</span></button>
+          onClick={() => me ? go('messenger') : go('auth')}><span className="naviconwrap"><Icon name="chat" size={24} />{me && msgUnread > 0 && <span className="badge">{msgUnread > 9 ? '9+' : msgUnread}</span>}</span></button>
         <button title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} className={view === 'notifications' ? 'active' : ''}
-          onClick={() => me ? go('notifications') : go('auth')}><span className="naviconwrap"><Icon name="bell" size={27} />{me && unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</span></button>
+          onClick={() => me ? go('notifications') : go('auth')}><span className="naviconwrap"><Icon name="bell" size={24} />{me && unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}</span></button>
         <button title={t(lang, 'groups')} aria-label={t(lang, 'groups')} className={view === 'groups' ? 'active' : ''}
-          onClick={() => me ? go('groups') : go('auth')}><Icon name="friends" size={27} /></button>
-        <button title={L.menu} aria-label={L.menu} className={view === 'menu' ? 'active' : ''} onClick={() => go('menu')}><Icon name="menu" size={27} /></button>
+          onClick={() => me ? go('groups') : go('auth')}><Icon name="friends" size={24} /></button>
+        <button title={L.menu} aria-label={L.menu} className={view === 'menu' ? 'active' : ''} onClick={() => go('menu')}><Icon name="menu" size={24} /></button>
       </nav>
       {platform?.announcement && <div className="announcebar" role="status">📣 {platform.announcement}</div>}
       {platform?.maintenance_mode && me?.role !== 'admin' &&
@@ -488,9 +488,9 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     <UploadProgressCard />
     <div className="fb-composer-row">
       <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
-        {me ? <Avatar user={me} size={42} /> : <img className="avatar" style={{ width: 42, height: 42 }} src="/logo.jpg?v=js2" alt="" />}</span>
+        {me ? <Avatar user={me} size={40} /> : <img className="avatar" style={{ width: 40, height: 40 }} src="/logo.jpg?v=js2" alt="" />}</span>
       <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
-      <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}><Icon name="photo" size={27} /></button>
+      <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}><Icon name="photo" size={24} /></button>
     </div>
     <div className="fb-stories" aria-label="স্টোরি">
       <button className="fb-story fb-story-create" onClick={() => me ? go('stories') : go('auth')}>
@@ -861,9 +861,9 @@ function Profile({ me, userId, go, setMe }: any) {
       </div>}
       {own && <div className="card">
         <div className="fb-composer-row" style={{ padding: 0 }}>
-          <Avatar user={me} size={42} />
+          <Avatar user={me} size={40} />
           <button className="fb-composer-pill" onClick={() => setComposerOpen(true)}>কী ভাবছেন?</button>
-          <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={() => setComposerOpen(true)}><Icon name="photo" size={27} /></button>
+          <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={() => setComposerOpen(true)}><Icon name="photo" size={24} /></button>
         </div>
         {composerOpen && <FbComposer me={me} initial="post" onClose={() => setComposerOpen(false)}
           onNews={() => { setComposerOpen(false); go('news'); }}
@@ -1074,7 +1074,7 @@ function Groups({ me, go, groupId }: any) {
       {friends.length === 0 && <p className="muted">ডাকার মতো বন্ধু নেই — পরে গ্রুপ থেকেও ডাকতে পারবেন।</p>}
       {friends.map((u) => (
         <label key={u.id} className="fbcomp-pickrow">
-          <Avatar user={u} size={42} />
+          <Avatar user={u} size={40} />
           <span style={{ flex: 1, minWidth: 0 }}><b>{u.name}</b></span>
           <input type="checkbox" style={{ width: 24, height: 24 }} checked={inviteIds.includes(u.id)}
             onChange={() => setInviteIds(inviteIds.includes(u.id)

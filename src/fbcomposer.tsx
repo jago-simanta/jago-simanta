@@ -241,7 +241,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
         </div>
         <div className="fbcomp-body">
           <div className="fbcomp-who">
-            <Avatar user={me} size={46} />
+            <Avatar user={me} size={40} />
             <div style={{ minWidth: 0 }}>
               <b>{me.name}</b>
               <div>
@@ -311,7 +311,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
         </div>
         <div className="fbcomp-bottom">
           <button className="fbcomp-gallery" aria-label="গ্যালারি থেকে ছবি/ভিডিও"
-            onClick={() => galleryRef.current?.click()}><Icon name="photo" size={28} /></button>
+            onClick={() => galleryRef.current?.click()}><Icon name="photo" size={24} /></button>
           <button className="fbcomp-next" disabled={uploading > 0} onClick={next}>
             {uploading > 0 ? t(currentLang(), 'loading') : t(currentLang(), 'next')}</button>
         </div>
@@ -404,7 +404,7 @@ function ReviewScreen(props: any) {
       <div className="fbcomp-body">
         <div className="fbcomp-preview">
           <div className="fbcomp-who">
-            <Avatar user={me} size={42} />
+            <Avatar user={me} size={40} />
             <div style={{ minWidth: 0 }}><b>{me.name}</b>
               <div className="muted">Just now{metaLine ? ' · ' + metaLine : ''}</div></div>
           </div>
@@ -571,7 +571,7 @@ function PeoplePanel({ tagged, setTagged }: any) {
       <p className="muted">কোনো বন্ধু পাওয়া যায়নি — আগে বন্ধু যোগ করুন।</p>}
     {shown.map((u) => (
       <label key={u.id} className="fbcomp-pickrow">
-        <Avatar user={u} size={42} />
+        <Avatar user={u} size={40} />
         <span style={{ flex: 1, minWidth: 0 }}><b>{u.name}</b></span>
         <input type="checkbox" style={{ width: 24, height: 24 }}
           checked={tagged.some((t: any) => t.id === u.id)} onChange={() => toggle(u)} />

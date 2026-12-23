@@ -995,3 +995,110 @@ a{color:var(--fb-blue)}
   font-weight:800;font-size:13px;border-radius:7px;padding:4px 9px}
 
 @media(min-width:681px){.fbcomp.reelcreate-shell{width:min(1080px,96vw)}}
+
+/* ===== Facebook mobile size normalization (owner rule 2026-12-23:
+   button/icon sizes exactly like Facebook mobile, neither bigger nor smaller) ===== */
+body{font-size:15px;line-height:1.4}
+h2{font-size:20px}h3{font-size:17px}
+.card h2{font-size:20px}.card h3{font-size:17px}
+/* header: logo/avatar 40, wordmark 24, circular buttons 40, icons 24 */
+.topbar img.logo{width:40px;height:40px}
+.fb-topbar .brand{font-size:24px}
+.iconbtn,.fb-roundbtn{width:40px;height:40px;font-size:18px}
+.topicon{width:40px;height:40px;padding:0}
+@media(max-width:680px){
+  .topbar img.logo{width:40px;height:40px}
+  .iconbtn{width:40px;height:40px}
+  .fb-topbar .brand{font-size:24px}
+  .fb-tabbar{height:48px}
+  .fb-bottomnav{height:52px}
+  .fb-bottomnav button{min-height:52px}
+}
+/* avatars: post/list 40 */
+.avatar{width:40px;height:40px}
+@media(max-width:680px){.avatar{width:40px;height:40px}}
+.fb-post-avatar{width:40px;height:40px;font-size:16px}
+.fb-story-avatar{width:40px;height:40px}
+.fb-story-name{font-size:13px}
+.fb-avatarwrap{width:120px;margin-top:-60px}
+.fb-avatarwrap .bigavatar{width:120px;height:120px}
+.bigavatar{width:120px;height:120px}
+.fb-profile-name{font-size:24px}
+.fb-menu-head h2{font-size:24px}
+/* composer pill 40 high, 15px */
+.fb-composer-pill{height:40px;padding:0 16px;font-size:15px}
+.fb-composer-photo{width:40px;height:40px;align-items:center;justify-content:center}
+/* post text: name 15 bold, body 15, meta/counts 13 */
+.fb-post-name{font-size:15px}
+.fb-follow{font-size:15px}
+.fb-post-meta{font-size:13px}
+.fb-post-body p{font-size:15px;line-height:1.4}
+.fb-counts{font-size:13px}
+.linkbtn{font-size:13px}
+.fb-headbtn{width:36px;height:36px;align-items:center;justify-content:center;padding:0}
+/* post action pills 36 high, label 15 */
+.fb-actions>button,.fb-like-wrap>button{height:36px;padding:0 4px;font-size:15px}
+.actions button{min-height:36px;font-size:15px}
+/* primary/grey buttons 36 high (full-width primary 40), label 15 */
+.btn{min-height:36px;padding:8px 16px;font-size:15px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.small{min-height:32px;padding:6px 12px;font-size:14px}
+.fb-pillbtn{height:36px;padding:0 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
+.fb-pillbtn.icon{flex:0 0 36px;font-size:18px}
+.fb-pillbtn.small{height:32px;padding:0 14px;font-size:14px}
+.fbshare-now{min-height:40px;padding:10px;font-size:15px;border-radius:8px}
+.fb-bigblue{padding:10px;font-size:15px;border-radius:8px;min-height:40px}
+.fb-logout{padding:10px;font-size:15px;min-height:40px}
+.fbcomp-next{min-height:40px;padding:10px 28px;font-size:15px;border-radius:8px}
+.fbcomp-post{min-height:40px;padding:10px;font-size:15px;border-radius:8px}
+.fbconfirm-cancel{padding:10px;font-size:15px;min-height:40px;border-radius:8px}
+.fbshare-group{min-height:44px;padding:10px 14px;font-size:15px}
+/* chips/tabs 32-36 high */
+.fb-chip{height:32px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center}
+.chip{min-height:32px;padding:6px 13px;font-size:14px}
+.tabs button{min-height:36px;padding:8px;font-size:14px}
+.fbcomp-mode{min-height:36px;padding:8px 6px;font-size:15px}
+.fbcomp-chip{min-height:36px;padding:8px 14px;font-size:14px}
+.fbcomp-audchip{min-height:36px;padding:8px 14px;font-size:14px}
+.fbcomp-feel{min-height:48px;padding:12px 10px;font-size:15px}
+.fb-profile-tabs button{padding:11px 10px;font-size:15px}
+/* inputs 40 high, 15px */
+input,select{height:40px;padding:8px 12px;font-size:15px}
+input[type=checkbox],input[type=radio]{height:auto}
+.fb-comment-input input{height:40px;padding:8px 16px}
+.fbsearch-pill{padding:8px 16px!important;height:40px}
+/* list rows 56-64 */
+.menu button,.menu a{min-height:48px;padding:8px 10px;font-size:15px}
+.fbcomp-row{min-height:56px;padding:10px 2px}
+.fbcomp-rowmain b{font-size:15px}
+.fbcomp-rowic{font-size:22px;width:32px}
+.fbcomp-pickrow{min-height:56px;padding:8px 2px}
+.fbradio{padding:10px 4px;font-size:15px;min-height:60px}
+.fbradio-ic{width:40px;height:40px;font-size:19px}
+.fb-privacyrow{padding:10px 4px;font-size:15px;min-height:56px}
+.fb-lang-row{padding:10px 4px;font-size:15px;min-height:56px}
+.fb-setrow{padding:10px 2px;font-size:15px;min-height:56px}
+.fb-setic{width:36px;height:36px;font-size:17px}
+.fb-post-menu>button{font-size:15px;padding:10px;min-height:44px}
+.menugrid .btn{min-height:56px;font-size:15px}
+.p7-chatcard,.p7-newsrow{min-height:56px}
+/* sheets/headers */
+.fbsheet-head{font-size:20px;padding:10px 16px}
+.fbsheet-x{width:36px;height:36px}
+.sheethead{font-size:20px}
+.fbcomp-head b{font-size:17px}
+.fbcomp-x{width:36px;height:36px;font-size:24px}
+.fbcomp-who b{font-size:15px}
+.fbcomp-meta{font-size:13px}
+.fbcomp-caption{font-size:17px;min-height:56px}
+.fbcomp-textarea{font-size:17px}
+.fbshare-caption{font-size:15px;min-height:52px}
+/* reactions 40, stickers stay 56 like FB */
+.fb-reaction-bar button{width:40px;height:40px;font-size:27px}
+.fb-reactions button{font-size:20px}
+/* notifications: avatar 56, badge 24, text 15 */
+.fb-notif-badge{width:24px;height:24px;font-size:12px}
+.fb-notif-main{font-size:15px}
+.fb-notif-row{padding:10px}
+/* reel rail icons 44 */
+.fb-reel-railic{width:44px;height:44px;font-size:20px}
+.fb-comment-ic{width:40px;height:40px;font-size:20px}

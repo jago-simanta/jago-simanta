@@ -123,7 +123,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
   return (
     <FbSheet title="শেয়ার করুন" onClose={onClose}>
       <div className="fbshare-who">
-        {me ? <><Avatar user={me} size={44} /><div><b>{me.name}</b>
+        {me ? <><Avatar user={me} size={40} /><div><b>{me.name}</b>
           <div className="fbshare-aud">
             <select aria-label="কারা দেখতে পাবেন" value={audience} onChange={(e) => setAudience(e.target.value)}>
               <option value="public">🌍 সবার জন্য (Public)</option>
@@ -370,11 +370,11 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
             {p.my_reaction
               ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
                   {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>
-              : <><Icon name="like" size={21} /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>}
+              : <><Icon name="like" size={20} /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>}
           </button>
         </span>
-        <button onClick={() => setShowComments(true)}><Icon name="comment" size={21} /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
-        <button onClick={() => setShowShare(true)}><Icon name="share" size={21} /> {t(currentLang(), 'share')}{p.share_count > 0 ? ' · ' + p.share_count : ''}</button>
+        <button onClick={() => setShowComments(true)}><Icon name="comment" size={20} /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
+        <button onClick={() => setShowShare(true)}><Icon name="share" size={20} /> {t(currentLang(), 'share')}{p.share_count > 0 ? ' · ' + p.share_count : ''}</button>
       </div>
       {showComments && (
         <FbSheet tall title={'মন্তব্য' + (p.comment_count ? ' (' + p.comment_count + ')' : '')}
