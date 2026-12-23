@@ -13,7 +13,9 @@ Owner said the live mobile design did not look like Facebook. Rebuilt to his
 screenshot structure (original জাগো সীমান্ত name/eagle only): white top bar
 (☰, bold dark title, ⊕ create, search, messenger with real unread badge),
 one-line pill composer opening the full composer as a sheet (all options kept),
-tall story cards (Create story first, blue +), small feed chips, Facebook-style
+tall story cards (Create story first, blue +), no feed-filter chips row
+(Facebook home has none — removed 2026-12-24; composer → stories → posts),
+Facebook-style
 post cards (square-rounded avatar, bold name + blue follow, grey relative time ·
 globe, … menu with all extra actions, ✕ hide, full-bleed media, counts row,
 Like/Comment/Share SVG row, 7 reactions kept), icon-only white bottom nav

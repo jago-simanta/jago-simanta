@@ -1,6 +1,9 @@
 :root{--bg:#f0f2f5;--card:#fff;--text:#111;--muted:#65676b;--border:#ced0d4;--accent:#1877f2;--accent2:#0a7d3b;--btn:#e4e6eb}
 [data-theme=dark]{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--border:#3e4042;--btn:#3a3b3c}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,'Noto Sans Bengali',sans-serif;background:var(--bg);color:var(--text)}
+/* one typeface everywhere (owner 2026-12-24): buttons/inputs inherit the page font
+   instead of the browser's own button font, so home text designs match */
+button,input,textarea,select{font:inherit}
 a{color:var(--accent);text-decoration:none}
 .topbar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:6px 12px}
 .topbar img.logo{width:42px;height:42px;border-radius:50%;object-fit:cover}
@@ -520,7 +523,7 @@ a{color:var(--fb-blue)}
 /* one-line composer */
 .fb-composer-row{display:flex;align-items:center;gap:10px;background:var(--card);padding:10px 12px;border-bottom:1px solid var(--fb-line)}
 .fb-composer-pill{flex:1;min-width:0;text-align:left;background:none;border:1px solid var(--border);color:var(--text);
-  border-radius:24px;padding:11px 16px;font-size:16px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  border-radius:24px;padding:11px 16px;font-size:15px;font-weight:400;line-height:1.4;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-composer-photo{background:none;border:0;color:var(--fb-grey);cursor:pointer;padding:4px;display:inline-flex;flex:0 0 auto}
 /* stories */
 .fb-stories{display:flex;gap:8px;overflow-x:auto;background:var(--card);padding:10px 12px 14px;border-bottom:1px solid var(--fb-line);scrollbar-width:none}
@@ -541,7 +544,10 @@ a{color:var(--fb-blue)}
 /* feed chips */
 .fb-chips{display:flex;gap:7px;overflow-x:auto;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--fb-line);scrollbar-width:none;align-items:center}
 .fb-chips::-webkit-scrollbar{display:none}
-.fb-chip{flex:0 0 auto;background:var(--btn);color:var(--text);border:0;border-radius:18px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
+/* chip text = composer "কী ভাবছেন?" text design (owner 2026-12-24): same family
+   (inherited), 15px, weight 400, line-height 1.4, colour var(--text);
+   only the active chip keeps Facebook blue so the chosen filter is visible */
+.fb-chip{flex:0 0 auto;background:var(--btn);color:var(--text);border:0;border-radius:18px;padding:7px 14px;font-size:15px;font-weight:400;line-height:1.4;cursor:pointer}
 .fb-chip.active{background:#e7f3ff;color:var(--fb-blue)}
 [data-theme=dark] .fb-chip.active{background:#263951;color:#7ab8ff}
 .fb-chip-sep{flex:0 0 1px;height:20px;background:var(--border)}
@@ -1025,8 +1031,8 @@ h2{font-size:20px}h3{font-size:17px}
 .bigavatar{width:120px;height:120px}
 .fb-profile-name{font-size:24px}
 .fb-menu-head h2{font-size:24px}
-/* composer pill 40 high, 15px */
-.fb-composer-pill{height:40px;padding:0 16px;font-size:15px}
+/* composer pill 40 high, 15px/400 — feed chips below use the identical text design */
+.fb-composer-pill{height:40px;padding:0 16px;font-size:15px;font-weight:400;line-height:1.4;color:var(--text)}
 .fb-composer-photo{width:40px;height:40px;align-items:center;justify-content:center}
 /* post text: name 15 bold, body 15, meta/counts 13 */
 .fb-post-name{font-size:15px}
@@ -1053,7 +1059,7 @@ h2{font-size:20px}h3{font-size:17px}
 .fbconfirm-cancel{padding:10px;font-size:15px;min-height:40px;border-radius:8px}
 .fbshare-group{min-height:44px;padding:10px 14px;font-size:15px}
 /* chips/tabs 32-36 high */
-.fb-chip{height:32px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center}
+.fb-chip{height:32px;padding:0 14px;font-size:15px;font-weight:400;line-height:1.4;color:var(--text);display:inline-flex;align-items:center}
 .chip{min-height:32px;padding:6px 13px;font-size:14px}
 .tabs button{min-height:36px;padding:8px;font-size:14px}
 .fbcomp-mode{min-height:36px;padding:8px 6px;font-size:15px}

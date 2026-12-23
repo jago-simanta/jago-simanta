@@ -435,12 +435,12 @@ function SinglePost({ me, go, postId }: any) {
 }
 
 function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string }) {
-  const [tab, setTab] = useState('all');
-  const [rank, setRank] = useState('latest');
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerNews, setComposerNews] = useState(false);
   const closeComposerNews = useBackClose(composerNews, () => setComposerNews(false));
-  const { posts, load } = usePosts('/feed?tab=' + tab + (rank === 'recommended' ? '&rank=recommended' : ''));
+  // Facebook home has no feed-filter chips row (owner 2026-12-24): composer,
+  // stories, then posts — the feed itself stays the default all/latest feed.
+  const { posts, load } = usePosts('/feed?tab=all');
   const [stories, setStories] = useState<any[]>([]);
   const [reels, setReels] = useState<any[]>([]);
   useEffect(() => { api('/stories').then((r) => setStories(r.stories)).catch(() => {});
@@ -450,7 +450,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     window.addEventListener('js-feed-reload', h);
     return () => window.removeEventListener('js-feed-reload', h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, rank]);
+  }, []);
   const openComposer = () => me ? setComposerOpen(true) : go('auth');
   return <div className="fb-feed">
     <UploadProgressCard />
@@ -505,13 +505,6 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
           <button className="topicon" aria-label="বন্ধ করুন" onClick={closeComposerNews}><Icon name="close" size={22} /></button></div>
         <Composer kind="news" onDone={() => { closeComposerNews(); go('news'); }} />
       </div></div>}
-    {me && <div className="fb-chips" role="tablist" aria-label="ফিড">
-      {([['all', 'সব'], ['friends', 'বন্ধু'], ['following', 'ফলো'], ['latest', 'সর্বশেষ']] as const).map(([tb, label]) => (
-        <button key={tb} className={'fb-chip' + (tab === tb ? ' active' : '')} onClick={() => setTab(tb)}>{label}</button>))}
-      <span className="fb-chip-sep" />
-      <button className={'fb-chip' + (rank === 'latest' ? ' active' : '')} onClick={() => setRank('latest')}>সর্বশেষ আগে</button>
-      <button className={'fb-chip' + (rank === 'recommended' ? ' active' : '')} onClick={() => setRank('recommended')}>প্রস্তাবিত</button>
-    </div>}
     {posts === null && <Empty text="লোড হচ্ছে…" />}
     {posts?.length === 0 && <Empty text="এখনো কোনো পোস্ট নেই। প্রথম পোস্টটি আপনিই করুন!" />}
     {posts?.map((post) => <React.Fragment key={post.id}>
