@@ -4,6 +4,7 @@ import { api, uploadFile, REACTIONS, Post, User } from './api';
 import { PollBlock, PostExtras, CommentsBlock } from './phase3';
 import { VideoPlayer, ChannelSubscribe, FavoriteButton, EmojiPicker, parseJson } from './phase4';
 import { Icon } from './icons';
+import { openSheet } from './nav';
 
 export const toast = (msg: string) => window.dispatchEvent(new CustomEvent('js-toast', { detail: msg }));
 export const errMsg = (e: any) => toast(e?.message || 'সমস্যা হয়েছে');
@@ -35,26 +36,17 @@ export const postShareText = (p: Post) =>
 
 /* Facebook-style bottom sheet: slides over the feed, mobile back button
    closes the sheet first (history entry), feed scroll position untouched. */
-let sheetSeq = 0;
 export function FbSheet({ title, onClose, children, tall }: { title: string; onClose: () => void; children: React.ReactNode; tall?: boolean }) {
-  const idRef = React.useRef(++sheetSeq);
-  const closedRef = React.useRef(false);
-  const close = React.useCallback(() => {
-    if (closedRef.current) return; closedRef.current = true;
-    if ((window.history.state as any)?.jsSheet === idRef.current) window.history.back();
-    else onClose();
-  }, [onClose]);
+  const closeRef = React.useRef<(() => void) | null>(null);
+  const close = React.useCallback(() => { closeRef.current?.(); }, []);
   React.useEffect(() => {
     const y = window.scrollY;
-    window.history.pushState({ jsSheet: idRef.current }, '', window.location.href);
+    closeRef.current = openSheet(onClose);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onPop = () => { if (!closedRef.current) { closedRef.current = true; onClose(); } };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-    window.addEventListener('popstate', onPop);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('popstate', onPop);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
       window.scrollTo(0, y);

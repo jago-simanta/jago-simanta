@@ -28,6 +28,7 @@ import { Studio11View, Design11View, Docs11View, Deen11View, Qurbani11View,
   Access11View } from './phase11';
 import { t, LANG_DIR, I18nKey } from './i18n';
 import { Icon } from './icons';
+import { initNav, navigate, useBackClose } from './nav';
 
 type View = string;
 export type Platform = { site_name?: string; tagline?: string; registration_open?: boolean;
@@ -46,6 +47,8 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [msgUnread, setMsgUnread] = useState(0);
   const [createKind, setCreateKind] = useState<string | null>(null);
+  const closeCreate = useBackClose(!!createKind, () => setCreateKind(null));
+  const closeHelp = useBackClose(helpOpen, () => setHelpOpen(false));
 
   useEffect(() => {
     const h = (e: any) => { setToastMsg(e.detail); setTimeout(() => setToastMsg(''), 3200); };
@@ -53,11 +56,12 @@ export default function App() {
     if (getToken()) api('/me').then((r) => setMe(r.user)).catch(() => setToken(''));
     api('/platform').then(setPlatform).catch(() => setPlatform(null));
     initAccessibility(null);
+    initNav((v, id) => { setView(v); setViewId(id); });
     const pm = window.location.hash.match(/^#post-(\d+)$/);
-    if (pm) { setView('post'); setViewId(Number(pm[1])); }
+    if (pm) navigate('post', Number(pm[1]), (v, id) => { setView(v); setViewId(id); });
     const um = window.location.pathname.match(/^\/@(.+)$/);
     if (um) api('/users/by-username/' + encodeURIComponent(decodeURIComponent(um[1])))
-      .then((r) => { setView('profile'); setViewId(r.user.id); }).catch(() => {});
+      .then((r) => navigate('profile', r.user.id, (v, id) => { setView(v); setViewId(id); })).catch(() => {});
     return () => window.removeEventListener('js-toast', h);
   }, []);
   useEffect(() => {
@@ -74,7 +78,7 @@ export default function App() {
     load(); const t = setInterval(load, 30000); return () => clearInterval(t);
   }, [me, view]);
 
-  const go = (v: View, id?: number) => { setView(v); setViewId(id); window.scrollTo(0, 0); };
+  const go = (v: View, id?: number) => navigate(v, id, (nv, nid) => { setView(nv); setViewId(nid); });
   useKeyboardShortcuts(go, () => setHelpOpen(true));
   const needLogin = (v: View) => { if (!me) { go('auth'); toast('আগে লগইন করুন'); } else go(v); };
 
@@ -326,17 +330,17 @@ export default function App() {
         </aside>
       </div>
 
-      {createKind && me && <div className="modalback" onClick={() => setCreateKind(null)}>
+      {createKind && me && <div className="modalback" onClick={closeCreate}>
         <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="তৈরি করুন">
           <div className="sheethead"><b>তৈরি করুন</b>
-            <button className="topicon" aria-label="বন্ধ করুন" onClick={() => setCreateKind(null)}><Icon name="close" size={22} /></button></div>
+            <button className="topicon" aria-label="বন্ধ করুন" onClick={closeCreate}><Icon name="close" size={22} /></button></div>
           <div className="chips">
             {([['post', 'পোস্ট'], ['photo', 'ছবি'], ['video', 'ভিডিও'], ['reel', 'রিল'], ['news', 'খবর']] as const).map(([k, label]) => (
               <button key={k} className={'chip' + (createKind === k ? ' active' : '')} onClick={() => setCreateKind(k)}>{label}</button>))}
-            <button className="chip" onClick={() => { setCreateKind(null); go('stories'); }}>স্টোরি</button>
-            <button className="chip" onClick={() => { setCreateKind(null); go('live'); }}>লাইভ</button>
+            <button className="chip" onClick={() => { closeCreate(); go('stories'); }}>স্টোরি</button>
+            <button className="chip" onClick={() => { closeCreate(); go('live'); }}>লাইভ</button>
           </div>
-          <Composer kind={createKind as any} onDone={() => { const k = createKind; setCreateKind(null);
+          <Composer kind={createKind as any} onDone={() => { const k = createKind; closeCreate();
             go(k === 'news' ? 'news' : k === 'reel' ? 'reels' : k === 'video' ? 'watch' : k === 'photo' ? 'photos' : 'home'); }} />
         </div></div>}
       <nav className="bottomnav fb-bottomnav" aria-label="প্রধান মেনু">
@@ -349,7 +353,7 @@ export default function App() {
           onClick={() => me ? go('profile', me.id) : go('auth')}>{me ? <Avatar user={me} size={29} /> : <Icon name="friends" size={27} />}</button>
       </nav>
       {me && <CallProvider me={me} />}
-      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <ShortcutsHelp onClose={closeHelp} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </div>
   );
@@ -413,7 +417,7 @@ function SinglePost({ me, go, postId }: any) {
   useEffect(() => { load(); }, [postId]);
   if (err) return <Empty text={err} />;
   if (!post) return <Empty text="লোড হচ্ছে…" />;
-  return <div><button className="btn small grey" style={{ marginBottom: 10 }} onClick={() => go('home')}>⬅ হোমে ফিরুন</button>
+  return <div><button className="btn small grey" style={{ marginBottom: 10 }} onClick={() => window.history.back()}>⬅ ফিরে যান</button>
     <PostCard post={post} me={me} go={go} onChange={load} /></div>;
 }
 
@@ -421,6 +425,7 @@ function Home({ me, go }: { me: User | null; go: any }) {
   const [tab, setTab] = useState('all');
   const [rank, setRank] = useState('latest');
   const [composerOpen, setComposerOpen] = useState(false);
+  const closeComposer = useBackClose(composerOpen, () => setComposerOpen(false));
   const { posts, load } = usePosts('/feed?tab=' + tab + (rank === 'recommended' ? '&rank=recommended' : ''));
   const [stories, setStories] = useState<any[]>([]);
   useEffect(() => { api('/stories').then((r) => setStories(r.stories)).catch(() => {}); }, []);
@@ -453,11 +458,11 @@ function Home({ me, go }: { me: User | null; go: any }) {
           <span className="fb-story-name">{st.author_name}</span>
         </button>))}
     </div>
-    {composerOpen && me && <div className="modalback" onClick={() => setComposerOpen(false)}>
+    {composerOpen && me && <div className="modalback" onClick={closeComposer}>
       <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="পোস্ট তৈরি করুন">
         <div className="sheethead"><b>পোস্ট তৈরি করুন</b>
-          <button className="topicon" aria-label="বন্ধ করুন" onClick={() => setComposerOpen(false)}><Icon name="close" size={22} /></button></div>
-        <Composer kind="post" onDone={() => { setComposerOpen(false); load(); }} />
+          <button className="topicon" aria-label="বন্ধ করুন" onClick={closeComposer}><Icon name="close" size={22} /></button></div>
+        <Composer kind="post" onDone={() => { closeComposer(); load(); }} />
       </div></div>}
     {me && <div className="fb-chips" role="tablist" aria-label="ফিড">
       {([['all', 'সব'], ['friends', 'বন্ধু'], ['following', 'ফলো'], ['latest', 'সর্বশেষ']] as const).map(([tb, label]) => (
