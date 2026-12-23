@@ -22,8 +22,29 @@ const P: Record<string, React.ReactNode> = {
   bookmark: <path d="M6.5 4h11v16l-5.5-4-5.5 4z" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" /></>,
   moon: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />,
+  back: <path d="M14.5 5.5L8 12l6.5 6.5" />,
+  gear: <><circle cx="12" cy="12" r="3.2" /><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9L18 18M18 6l-2.1 2.1M8.1 15.9L6 18" /></>,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3.2 2" /></>,
+  calendar: <><rect x="4" y="5.5" width="16" height="15" rx="2.5" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
+  flag: <><path d="M5.5 21V4" /><path d="M5.5 4.5c4-2 7 2 12.5 0v8c-5.5 2-8.5-2-12.5 0" /></>,
+  game: <><rect x="3" y="7.5" width="18" height="10" rx="5" /><path d="M8 10.8v3.4M6.3 12.5h3.4" /><circle cx="15.8" cy="11.3" r="1" fill="currentColor" stroke="none" /><circle cx="18" cy="13.8" r="1" fill="currentColor" stroke="none" /></>,
+  megaphone: <><path d="M4 10.5v3l11 4.5v-12z" /><path d="M15 8.5a4.5 4.5 0 0 1 0 7M7 14l1.2 5h3L10 14.8" /></>,
+  shield: <path d="M12 3.5l7 2.5v5.5c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6z" />,
+  camera: <><rect x="3.5" y="7" width="17" height="13" rx="3" /><circle cx="12" cy="13.5" r="3.6" /><path d="M8.5 7l1.4-2.5h4.2L15.5 7" /></>,
 };
-export function Icon({ name, size = 24 }: { name: string; size?: number }) {
+/* Filled variants for the active tab (Facebook tab icons are solid when
+   selected, bold outline otherwise) — original shapes, same 24px box. */
+const F: Record<string, React.ReactNode> = {
+  home: <path d="M12 3.2l8.8 7.6h-2.6V20a1.5 1.5 0 0 1-1.5 1.5h-3.4v-5.6h-2.6v5.6H7.3A1.5 1.5 0 0 1 5.8 20v-9.2H3.2z" />,
+  reels: <><rect x="3.5" y="4" width="17" height="16" rx="4" /><path d="M10 9.2v5.6l5-2.8z" fill="#fff" stroke="none" /></>,
+  chat: <path d="M12 3.5c4.9 0 8.5 3.4 8.5 7.7 0 4.3-3.6 7.8-8.5 7.8-1 0-2-.15-2.9-.45L5 20l1.1-3.3C4.2 15.2 3.5 13.3 3.5 11.2 3.5 6.9 7.1 3.5 12 3.5z" />,
+  bell: <path d="M12 3a6 6 0 0 1 6 6v4.5l1.8 3.5H4.2L6 13.5V9a6 6 0 0 1 6-6zm-2.2 16.5a2.3 2.3 0 0 0 4.4 0z" />,
+  friends: <><circle cx="9" cy="8.2" r="3.8" /><path d="M2.8 20.2c.5-3.8 3-5.7 6.2-5.7s5.7 1.9 6.2 5.7z" /><path d="M15.6 4.9a3.8 3.8 0 0 1 0 6.9c1.9.8 3.1 2.6 3.5 5.4h-2.6c-.4-3-1.5-4.8-3.4-5.6a5.2 5.2 0 0 0 2.5-6.7z" /></>,
+  menu: <><rect x="3.5" y="6" width="17" height="2.8" rx="1.4" /><rect x="3.5" y="10.6" width="17" height="2.8" rx="1.4" /><rect x="3.5" y="15.2" width="17" height="2.8" rx="1.4" /></>,
+};
+export function Icon({ name, size = 24, filled }: { name: string; size?: number; filled?: boolean }) {
+  if (filled && F[name]) return <svg className="svgicon" width={size} height={size} viewBox="0 0 24 24"
+    fill="currentColor" stroke="none" aria-hidden="true">{F[name]}</svg>;
   return <svg className="svgicon" width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[name]}</svg>;
+    stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[name]}</svg>;
 }

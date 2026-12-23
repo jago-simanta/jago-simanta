@@ -77,6 +77,8 @@ function publicUser(u) {
     dob: p.dob || '', gender: p.gender || '', email_verified: !!u.email_verified,
     pro_mode: !!p.pro_mode,
     strikes: u.strikes || 0, last_active_at: u.last_active_at || '',
+    online: !!u.last_active_at && (Date.now() - new Date(u.last_active_at).getTime() < 5 * 60 * 1000),
+    has_story: !!one("SELECT 1 x FROM stories WHERE author_id=? AND expires_at > datetime('now') LIMIT 1", u.id),
     profile_url: p.username ? '/@' + p.username : '/users/' + u.id,
     followers: one('SELECT COUNT(*) c FROM followers WHERE following_id=?', u.id).c,
     following: one('SELECT COUNT(*) c FROM followers WHERE follower_id=?', u.id).c,

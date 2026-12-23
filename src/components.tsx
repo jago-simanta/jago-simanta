@@ -11,19 +11,27 @@ import { currentLang, t } from './i18n';
 export const toast = (msg: string) => window.dispatchEvent(new CustomEvent('js-toast', { detail: msg }));
 export const errMsg = (e: any) => toast(e?.message || 'সমস্যা হয়েছে');
 
-export function Avatar({ user, size }: { user?: any; size?: number }) {
+export function Avatar({ user, size, online, ring }: { user?: any; size?: number; online?: boolean; ring?: boolean }) {
   const s = size || 40;
   const url = user?.avatar_url || user?.author_avatar || user?.other_avatar || '';
   const name = user?.name || user?.author_name || user?.other_name || '?';
   const [failed, setFailed] = React.useState(false);
   React.useEffect(() => setFailed(false), [url]);
-  if (url && !failed) return (
+  // Facebook: blue ring = has an unseen story, green dot = active now.
+  const showRing = ring ?? !!(user?.has_story || user?.author_has_story);
+  const showDot = online ?? !!(user?.online || user?.author_online
+    || (user?.last_active_at && Date.now() - new Date(user.last_active_at).getTime() < 5 * 60 * 1000));
+  const inner = (url && !failed) ? (
     <span className="avatar avatar-img" style={{ width: s, height: s }} aria-label={name}>
       <span aria-hidden>{name.slice(0, 1)}</span>
       <img src={url} alt="" loading="eager" decoding="async"
         onError={() => setFailed(true)} />
-    </span>);
-  return <span className="avatar" style={{ width: s, height: s }}>{name.slice(0, 1)}</span>;
+    </span>)
+    : <span className="avatar" style={{ width: s, height: s }}>{name.slice(0, 1)}</span>;
+  if (!showRing && !showDot) return inner;
+  return <span className={'avatar-wrap' + (showRing ? ' story-ring' : '')}
+    style={{ width: s, height: s }}>{inner}
+    {showDot && <span className="avatar-dot" aria-label="অনলাইন" />}</span>;
 }
 /* Parse server timestamps correctly in every shape: SQLite UTC
    "YYYY-MM-DD HH:MM:SS", ISO with Z/offset, or epoch-ish strings. */
@@ -313,9 +321,9 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         </div>
         {(p.type === 'video' || p.type === 'reel') && <ChannelSubscribe userId={p.author_id} me={me} />}
         <button className="fb-headbtn" title="আরও অপশন" aria-label="আরও অপশন" onClick={() => setMenuOpen(!menuOpen)}><Icon name="dots" size={24} /></button>
-        <button className="fb-headbtn" title="লুকান" aria-label="পোস্ট লুকান" onClick={() => setHidden(true)}><Icon name="close" size={22} /></button>
       </div>
       {menuOpen && <div className="fb-post-menu">
+        <button onClick={() => { setMenuOpen(false); setHidden(true); }}>পোস্ট লুকান</button>
         <button onClick={copyShareText}>শেয়ারের লেখা কপি করুন</button>
         <button onClick={() => me ? save() : toast('আগে লগইন করুন')}>{p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}</button>
         {me && <FavoriteButton type="post" refId={p.id} />}
@@ -381,8 +389,17 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         <audio src={p.music_url} controls preload="none" /></div>}
       {p.captions && <div className="muted">💬 ক্যাপশন: {p.captions}</div>}
       </div>
-      {p.reaction_total > 0 && <div className="fb-counts">
-        <span>{REACTIONS.filter(([t]) => p.reaction_counts[t]).map(([t, ic]) => ic).join('')} {p.reaction_total}</span>
+      {(p.reaction_total > 0 || p.comment_count > 0 || p.share_count > 0) && <div className="fb-counts">
+        <span>{p.reaction_total > 0
+          ? <>{REACTIONS.filter(([t]) => p.reaction_counts[t]).map(([t, ic]) => ic).join('')} {fmtNum(p.reaction_total)}</>
+          : ''}</span>
+        <span className="fb-counts-right">
+          {p.comment_count > 0 && <button className="linkbtn" onClick={() => {
+            if (detail) commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else setShowComments(true);
+          }}>{fmtNum(p.comment_count)} মন্তব্য</button>}
+          {p.share_count > 0 && <span>{fmtNum(p.share_count)} শেয়ার</span>}
+        </span>
       </div>}
       {((p as any).fb_source === 'page_import' || p.type === 'video' || p.type === 'reel') &&
         <a className="btn" style={{ display: 'block', textAlign: 'center', margin: '8px 0' }}
@@ -403,8 +420,8 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             onPointerCancel={pressEnd} onContextMenu={(e) => e.preventDefault()}>
             {p.my_reaction
               ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
-                  {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>
-              : <><Icon name="like" size={20} /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>}
+                  {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}</>
+              : <><Icon name="like" size={20} /> {t(currentLang(), 'likeAction')}</>}
           </button>
         </span>
         <button onClick={() => {
@@ -413,8 +430,8 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             setTimeout(() => commentsRef.current
               ?.querySelector<HTMLInputElement>('.fb-comment-bar input')?.focus(), 350);
           } else setShowComments(true);
-        }}><Icon name="comment" size={20} /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
-        <button onClick={() => setShowShare(true)}><Icon name="share" size={20} /> {t(currentLang(), 'share')}{p.share_count > 0 ? ' · ' + p.share_count : ''}</button>
+        }}><Icon name="comment" size={20} /> {t(currentLang(), 'comment')}</button>
+        <button onClick={() => setShowShare(true)}><Icon name="share" size={20} /> {t(currentLang(), 'share')}</button>
       </div>
       {detail && (
         <div ref={commentsRef} className="fb-detail-comments">

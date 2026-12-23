@@ -7,6 +7,19 @@
 আসল JAGO SIMANTA ব্র্যান্ডিং, Facebook-এর লোগো/কোড নয়। অ্যাপ খালি অবস্থায়
 শুরু হয়; নমুনা ডাটা শুধু স্ক্রিনশটে, "নমুনা/ডেমো" লেখাসহ।
 
+## Side-by-side visual fixes (2026-12-24)
+
+Header search/create grey circles; tab icons bolder, filled when active
+(24px) with longer blue underline; composer avatar green online dot,
+green 28px photo icon labelled ফটো; story card স্টোরি তৈরি করুন; post
+✕ removed (hide-post inside … menu), avatar blue story ring + green
+online dot, counts row above actions; Reels full-screen black with no
+white header; menu shortcuts large coloured icon cards (two tools
+📚 বইঘর / 🛎 সেবা ঘর unchanged); Search = back + rounded field + filter
+chips, no top nav, no extra forms; Language = back + long list, no
+save button, no global header; Settings = back + search field filtering
+the rows. Brand JAGO SIMANTA unchanged.
+
 ## Facebook-style redesign (2026-12-23, owner screenshot)
 
 Owner said the live mobile design did not look like Facebook. Rebuilt to his

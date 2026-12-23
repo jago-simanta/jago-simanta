@@ -1,26 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ALL_LANGUAGES_SORTED, SUGGESTED_LANGUAGES, LanguageOption,
   isTranslatedLang, t,
 } from './i18n';
+import { Icon } from './icons';
 
-/* Settings → Language and region (Facebook-notes): Suggested group +
-   All languages alphabetical, each row in its own native name.
-   Tap applies immediately — there is NO save button. The caller persists
-   (localStorage + profile language). Untranslated languages honestly
-   fall back to English UI strings (note shown on screen). */
+/* Language (Facebook-notes): back arrow + title, then one long list —
+   Suggested group, then All languages alphabetical, each row in its own
+   native name. Tap applies immediately — there is NO save button and no
+   global app header on this screen. The caller persists (localStorage +
+   profile language). Untranslated languages honestly fall back to
+   English UI strings ('· English' in the row). */
 export function LanguageScreen({ lang, onPick, onBack }: {
   lang: string;
   onPick: (code: string) => void;
   onBack: () => void;
 }) {
-  const [q, setQ] = useState('');
-  const match = (l: LanguageOption) => !q
-    || l.native.toLowerCase().includes(q.toLowerCase())
-    || l.english.toLowerCase().includes(q.toLowerCase())
-    || l.code.toLowerCase() === q.toLowerCase();
-  const suggested = SUGGESTED_LANGUAGES.filter(match);
-  const all = ALL_LANGUAGES_SORTED.filter(match);
   const row = (l: LanguageOption) => (
     <button key={l.code} type="button" role="radio" aria-checked={lang === l.code}
       className={'fb-lang-row' + (lang === l.code ? ' active' : '')}
@@ -38,28 +33,21 @@ export function LanguageScreen({ lang, onPick, onBack }: {
     </button>
   );
   return (
-    <div className="fb-settings">
-      <div className="card fb-settings-head">
-        <button className="fb-roundbtn" aria-label={t(lang, 'back')} onClick={onBack}>‹</button>
+    <div className="fb-language">
+      <div className="fb-screen-head">
+        <button className="fb-search-back" aria-label={t(lang, 'back')} onClick={onBack}>
+          <Icon name="back" size={26} /></button>
         <h2 style={{ margin: 0 }}>{t(lang, 'languageRegion')}</h2>
       </div>
-      <div className="card">
-        <input className="fbsearch-pill" placeholder={'🔎 ' + t(lang, 'searchPlaceholder')}
-          value={q} onChange={(e) => setQ(e.target.value)}
-          aria-label={t(lang, 'search')} />
-        <p className="muted" style={{ margin: '10px 2px 0', lineHeight: 1.55 }}>
-          🌐 {t(lang, 'languageNote')}
-        </p>
+      <p className="muted fb-lang-note">🌐 {t(lang, 'languageNote')}</p>
+      <h3 className="fb-setgroup">{t(lang, 'suggested')}</h3>
+      <div role="radiogroup" aria-label={t(lang, 'suggested')}>
+        {SUGGESTED_LANGUAGES.map(row)}
       </div>
-      {suggested.length > 0 && (
-        <div className="card fb-settings-list">
-          <h3 className="fb-setgroup">{t(lang, 'suggested')} ({suggested.length})</h3>
-          <div role="radiogroup" aria-label={t(lang, 'suggested')}>{suggested.map(row)}</div>
-        </div>)}
-      <div className="card fb-settings-list">
-        <h3 className="fb-setgroup">{t(lang, 'allLanguages')} ({all.length})</h3>
-        <div role="radiogroup" aria-label={t(lang, 'allLanguages')}>{all.map(row)}</div>
-        {all.length === 0 && <p className="muted">কোনো ভাষা পাওয়া যায়নি।</p>}
+      <h3 className="fb-setgroup" style={{ marginTop: 18 }}>
+        {t(lang, 'allLanguages')} ({ALL_LANGUAGES_SORTED.length})</h3>
+      <div role="radiogroup" aria-label={t(lang, 'allLanguages')}>
+        {ALL_LANGUAGES_SORTED.map(row)}
       </div>
     </div>
   );
