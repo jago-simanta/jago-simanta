@@ -54,6 +54,12 @@ function migrate(db) {
   add('groups_tbl', 'cover_url', "TEXT DEFAULT ''");
   add('pages', 'username', "TEXT DEFAULT ''");
   add('pages', 'cover_url', "TEXT DEFAULT ''");
+  // Facebook-notes alignment: custom/exclude audience, event cover/privacy
+  add('posts', 'audience_include', "TEXT DEFAULT '[]'");
+  add('posts', 'audience_exclude', "TEXT DEFAULT '[]'");
+  add('events', 'cover_url', "TEXT DEFAULT ''");
+  add('events', 'privacy', "TEXT NOT NULL DEFAULT 'public'");
+  add('events', 'ends_at', "TEXT DEFAULT ''");
   add('support_tickets', 'assignee_id', 'INTEGER');
   add('support_tickets', 'category', "TEXT DEFAULT 'general'");
   add('reports', 'appeal_status', "TEXT DEFAULT ''");

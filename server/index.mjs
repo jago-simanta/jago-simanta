@@ -260,7 +260,9 @@ function decoratePost(p, meId) {
     cover_url: '', link_image: '', captions: '' } : p;
   return {
     ...shown,
-    audience: p.audience_close ? 'close' : p.audience,
+    audience: p.audience_close ? 'close'
+      : parseJson(p.audience_include, []).length ? 'custom'
+      : parseJson(p.audience_exclude, []).length ? 'exclude' : p.audience,
     album_name: p.album_id ? (one('SELECT name FROM albums WHERE id=?', p.album_id)?.name || '') : '',
     tagged_users: parseJson(p.tagged_user_ids, []).map((id) => {
       const u = one('SELECT id,name FROM users WHERE id=?', Number(id));
@@ -292,6 +294,9 @@ function canSeePost(p, me) {
   if (p.status !== 'active') return me && (me.role === 'admin' || me.role === 'moderator');
   if (!me) return p.audience === 'public';
   if (p.author_id === me.id || me.role === 'admin') return true;
+  if (parseJson(p.audience_exclude, []).map(Number).includes(me.id)) return false;
+  const audInclude = parseJson(p.audience_include, []).map(Number);
+  if (audInclude.length) return audInclude.includes(me.id);
   if (one('SELECT 1 x FROM blocks WHERE blocker_id=? AND blocked_id=?', p.author_id, me.id)) return false;
   if (p.publish_state && p.publish_state !== 'published' && p.author_id !== me.id && !isStaff(me)) return false;
   if (one('SELECT 1 x FROM restricted_users WHERE user_id=? AND restricted_id=?', p.author_id, me.id) && p.audience !== 'public') return false;
@@ -585,7 +590,8 @@ async function api(req, res, url) {
       hashtags: S(body.hashtags, 300), headline: S(body.headline, 300),
       category: S(body.category, 80), place: S(body.place, 120),
       media_url: S(body.media_url, 500), media_kind: S(body.media_kind, 20),
-      audience: body.audience === 'close' ? 'private'
+      audience: body.audience === 'close' || body.audience === 'custom' ? 'private'
+        : body.audience === 'exclude' ? 'friends'
         : ['public', 'friends', 'private'].includes(body.audience) ? body.audience : 'public',
       group_id: body.group_id ? Number(body.group_id) : null,
       page_id: body.page_id ? Number(body.page_id) : null,
@@ -648,9 +654,15 @@ async function api(req, res, url) {
       linkUrl, S(body.link_title, 300), S(body.link_description, 1000), S(body.link_image, 1000),
       Number(body.age_gate) === 18 || body.age_gate === true ? 18 : 0,
       body.comment_approval ? 1 : 0, fbCross, fbCross ? spreadStatus : 'not_requested');
-    run('UPDATE posts SET album_id=?,ai_label=?,music_url=?,music_label=?,tagged_user_ids=?,audience_close=? WHERE id=?',
+    const audIds = (v) => (Array.isArray(v) ? v : []).map(Number)
+      .filter((id, i, a) => id && id !== me.id && a.indexOf(id) === i
+        && one('SELECT id FROM users WHERE id=?', id)).slice(0, 100);
+    run('UPDATE posts SET album_id=?,ai_label=?,music_url=?,music_label=?,tagged_user_ids=?,audience_close=?,audience_include=?,audience_exclude=? WHERE id=?',
       albumId, body.ai_label ? 1 : 0, S(body.music_url, 500), S(body.music_label, 200),
-      JSON.stringify(taggedIds), body.audience === 'close' ? 1 : 0, Number(r.lastInsertRowid));
+      JSON.stringify(taggedIds), body.audience === 'close' ? 1 : 0,
+      JSON.stringify(body.audience === 'custom' ? audIds(body.audience_include_ids) : []),
+      JSON.stringify(body.audience === 'exclude' ? audIds(body.audience_exclude_ids) : []),
+      Number(r.lastInsertRowid));
     for (const tid of taggedIds)
       notify(tid, me.id, 'tag', `${me.name} আপনাকে পোস্টে ট্যাগ করেছেন`, Number(r.lastInsertRowid));
     let post = one('SELECT * FROM posts WHERE id=?', Number(r.lastInsertRowid));
@@ -929,6 +941,12 @@ async function api(req, res, url) {
       S(body.rules, 2000), body.approval_required ? 1 : 0);
     const gid = Number(r.lastInsertRowid);
     run("INSERT INTO group_members(group_id,user_id,role) VALUES(?,?,'admin')", gid, me.id);
+    for (const uid of (Array.isArray(body.invite_user_ids) ? body.invite_user_ids : [])
+      .map(Number).filter((id, i, a) => id && id !== me.id && a.indexOf(id) === i
+        && one('SELECT id FROM users WHERE id=?', id)).slice(0, 50)) {
+      run('INSERT INTO group_invites(group_id,inviter_id,invitee_id) VALUES(?,?,?)', gid, me.id, uid);
+      notify(uid, me.id, 'group_invite', `${me.name} আপনাকে “${S(body.name, 100)}” গ্রুপে ডেকেছেন`, gid);
+    }
     return send(res, 201, { group: one('SELECT * FROM groups_tbl WHERE id=?', gid) });
   }
   if (seg[0] === 'groups' && seg[1] && method === 'GET' && !seg[2]) {
@@ -1177,13 +1195,18 @@ async function api(req, res, url) {
       (SELECT COUNT(*) FROM event_rsvps r WHERE r.event_id=e.id AND r.status='going') going_count,
       (SELECT COUNT(*) FROM event_rsvps r WHERE r.event_id=e.id AND r.status='interested') interested_count
       FROM events e JOIN users u ON u.id=e.owner_id ORDER BY e.starts_at`);
-    return send(res, 200, { events: rows.map((e) => ({ ...e, my_rsvp: me ? one('SELECT status FROM event_rsvps WHERE event_id=? AND user_id=?', e.id, me.id)?.status || null : null })) });
+    const visible = rows.filter((e) => !e.privacy || e.privacy === 'public'
+      || (me && e.owner_id === me.id)
+      || (e.privacy === 'friends' && me && !!one("SELECT 1 x FROM friends WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))", e.owner_id, me.id, me.id, e.owner_id)));
+    return send(res, 200, { events: visible.map((e) => ({ ...e, my_rsvp: me ? one('SELECT status FROM event_rsvps WHERE event_id=? AND user_id=?', e.id, me.id)?.status || null : null })) });
   }
   if (seg[0] === 'events' && method === 'POST' && !seg[1]) {
     if (needAuth()) return;
     if (S(body.title, 150).length < 2 || !S(body.starts_at, 40)) return err(res, 400, 'শিরোনাম ও তারিখ/সময় দিন');
-    const r = run('INSERT INTO events(title,description,location,starts_at,owner_id) VALUES(?,?,?,?,?)',
-      S(body.title, 150), S(body.description), S(body.location, 200), S(body.starts_at, 40), me.id);
+    const evPrivacy = ['public', 'friends', 'private'].includes(body.privacy) ? body.privacy : 'public';
+    const r = run('INSERT INTO events(title,description,location,starts_at,owner_id,cover_url,privacy,ends_at) VALUES(?,?,?,?,?,?,?,?)',
+      S(body.title, 150), S(body.description), S(body.location, 200), S(body.starts_at, 40), me.id,
+      S(body.cover_url, 500), evPrivacy, S(body.ends_at, 40));
     return send(res, 201, { event: one('SELECT * FROM events WHERE id=?', Number(r.lastInsertRowid)) });
   }
   if (seg[0] === 'events' && seg[2] === 'rsvp' && method === 'POST') {
@@ -1195,6 +1218,20 @@ async function api(req, res, url) {
       e.id, me.id, body.status);
     notify(e.owner_id, me.id, 'event_rsvp', `${me.name} আপনার ইভেন্টে সাড়া দিয়েছেন`, e.id);
     return send(res, 200, { ok: true, status: body.status });
+  }
+
+  // --- recycle bin (soft-deleted own posts, restore) ---
+  if (seg[0] === 'recycle' && method === 'GET' && !seg[1]) {
+    if (needAuth()) return;
+    const rows = q("SELECT * FROM posts WHERE author_id=? AND status='removed' ORDER BY id DESC LIMIT 50", me.id);
+    return send(res, 200, { posts: rows.map((p) => decoratePost(p, me.id)) });
+  }
+  if (seg[0] === 'recycle' && seg[2] === 'restore' && method === 'POST') {
+    if (needAuth()) return;
+    const p = one("SELECT * FROM posts WHERE id=? AND author_id=? AND status='removed'", Number(seg[1]), me.id);
+    if (!p) return err(res, 404, 'রিসাইকেল বিনে পাওয়া যায়নি');
+    run("UPDATE posts SET status='active' WHERE id=?", p.id);
+    return send(res, 200, { ok: true, post: decoratePost(one('SELECT * FROM posts WHERE id=?', p.id), me.id) });
   }
 
   // --- search (typed: section search returns only that type) ---

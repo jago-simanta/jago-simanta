@@ -5,6 +5,7 @@ import { PollBlock, PostExtras, CommentsBlock } from './phase3';
 import { VideoPlayer, ChannelSubscribe, FavoriteButton, EmojiPicker, parseJson } from './phase4';
 import { Icon } from './icons';
 import { openSheet } from './nav';
+import { ConfirmSheet } from './fbsheets';
 
 export const toast = (msg: string) => window.dispatchEvent(new CustomEvent('js-toast', { detail: msg }));
 export const errMsg = (e: any) => toast(e?.message || 'সমস্যা হয়েছে');
@@ -177,6 +178,7 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
   const longPressed = React.useRef(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [hidden, setHidden] = useState(false);
   React.useEffect(() => setP(post), [post]);
 
@@ -235,8 +237,9 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
     catch (e) { errMsg(e); }
   };
   const remove = async () => {
-    if (!confirm('সত্যিই মুছে ফেলবেন?')) return;
-    try { await api('/posts/' + p.id, 'DELETE'); toast('মুছে ফেলা হয়েছে'); onChange?.(); }
+    setConfirmDelete(false); setMenuOpen(false);
+    try { await api('/posts/' + p.id, 'DELETE');
+      toast('রিসাইকেল বিনে পাঠানো হয়েছে 🗑 (সেটিংস থেকে ফেরত আনা যাবে)'); onChange?.(); }
     catch (e) { errMsg(e); }
   };
   const follow = async () => {
@@ -282,7 +285,7 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
         <button onClick={() => me ? save() : toast('আগে লগইন করুন')}>{p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}</button>
         {me && <FavoriteButton type="post" refId={p.id} />}
         {me && p.author_id !== me.id && <button onClick={report}>রিপোর্ট করুন</button>}
-        {me && (p.author_id === me.id || me.role !== 'user') && <button onClick={remove}>মুছুন</button>}
+        {me && (p.author_id === me.id || me.role !== 'user') && <button onClick={() => setConfirmDelete(true)}>🗑 রিসাইকেল বিনে পাঠান</button>}
         {me && <PostExtras post={p} me={me} go={go} onChange={onChange} />}
       </div>}
       <div className="fb-post-body">
@@ -377,6 +380,11 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
           onClose={() => { setShowComments(false); refreshCounts(); }}>
           <CommentsBlock post={p} me={me} sheet onChanged={refreshCounts} />
         </FbSheet>)}
+      {confirmDelete && (
+        <ConfirmSheet title="রিসাইকেল বিনে পাঠাবেন?"
+          body="পোস্টটি ফিড থেকে সরে রিসাইকেল বিনে যাবে। পরে সেটিংস → রিসাইকেল বিন থেকে ফেরত আনতে পারবেন।"
+          confirmLabel="রিসাইকেল বিনে পাঠান"
+          onConfirm={remove} onClose={() => setConfirmDelete(false)} />)}
       {showShare && (
         <ShareSheet post={p} me={me} go={go} onClose={() => setShowShare(false)}
           onShared={() => { refreshCounts(); onChange?.(); }} />)}

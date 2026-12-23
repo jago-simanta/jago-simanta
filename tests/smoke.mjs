@@ -2889,6 +2889,40 @@ try {
     && fbEmbed('https://fb.watch/abc')?.kind === 'video');
   udb.close();
 
+
+  // Facebook-notes alignment: custom/exclude audience, event privacy, group invite, recycle bin
+  const customPost = await call('POST', '/posts', A, { type: 'text', body: 'কাস্টম দর্শক পোস্ট', audience: 'custom', audience_include_ids: [bId] });
+  check('custom audience post created', customPost.status === 201 && customPost.data.post.audience === 'custom', JSON.stringify(customPost.data).slice(0, 200));
+  const customSeenB = await call('GET', '/posts/' + customPost.data.post.id, B);
+  check('custom audience: chosen friend sees', customSeenB.status === 200);
+  const customSeenC = await call('GET', '/posts/' + customPost.data.post.id, C);
+  check('custom audience: others cannot see', customSeenC.status === 403 || customSeenC.status === 404, String(customSeenC.status));
+  const excludePost = await call('POST', '/posts', A, { type: 'text', body: 'বাদ দেওয়া পোস্ট', audience: 'exclude', audience_exclude_ids: [bId] });
+  check('exclude audience post created', excludePost.status === 201 && excludePost.data.post.audience === 'exclude');
+  const excludeSeenB = await call('GET', '/posts/' + excludePost.data.post.id, B);
+  check('exclude audience: excluded friend cannot see', excludeSeenB.status === 403 || excludeSeenB.status === 404, String(excludeSeenB.status));
+
+  const evPriv = await call('POST', '/events', A, { title: 'গোপন ইভেন্ট', starts_at: '2027-01-10T10:00', privacy: 'private', cover_url: '/uploads/x.jpg' });
+  check('private event with cover created', evPriv.status === 201 && evPriv.data.event.privacy === 'private' && evPriv.data.event.cover_url === '/uploads/x.jpg');
+  const evListB = await call('GET', '/events', B);
+  check('private event hidden from others', !evListB.data.events.some((e) => e.id === evPriv.data.event.id));
+  const evListA = await call('GET', '/events', A);
+  check('private event visible to owner', evListA.data.events.some((e) => e.id === evPriv.data.event.id));
+
+  const grpInvite = await call('POST', '/groups', A, { name: 'আমন্ত্রণ গ্রুপ', privacy_level: 'private', invite_user_ids: [bId] });
+  check('group create with invite', grpInvite.status === 201 && grpInvite.data.group.privacy_level === 'private');
+  const notifB2 = await call('GET', '/notifications', B);
+  check('group invite notification sent', notifB2.data.notifications.some((n) => n.type === 'group_invite'));
+
+  const delPost = await call('POST', '/posts', A, { type: 'text', body: 'রিসাইকেল পরীক্ষা' });
+  await call('DELETE', '/posts/' + delPost.data.post.id, A);
+  const bin = await call('GET', '/recycle', A);
+  check('deleted post in recycle bin', bin.data.posts.some((x) => x.id === delPost.data.post.id));
+  const restored = await call('POST', '/recycle/' + delPost.data.post.id + '/restore', A, {});
+  check('recycle restore works', restored.status === 200 && restored.data.ok === true);
+  const bin2 = await call('GET', '/recycle', A);
+  check('restored post leaves recycle bin', !bin2.data.posts.some((x) => x.id === delPost.data.post.id));
+
   // CSRF: cookie-only request (no Authorization) must be 401 — API is Bearer-only
   const cookieOnly = await fetch(BASE + '/posts', {
     method: 'POST',

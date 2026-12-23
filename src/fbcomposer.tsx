@@ -4,6 +4,7 @@ import { api, uploadFile, User } from './api';
 import { Avatar, SPREAD_PLATFORMS, toast, errMsg } from './components';
 import { Icon } from './icons';
 import { useBackStack } from './nav';
+import { AudienceSheet, AUDIENCE_LABEL, startUploadProgress } from './fbsheets';
 
 /* ONE Facebook-style composer flow (owner screenshots):
    নতুন পোস্ট (chips + কী ভাবছেন? + Add media + Next)
@@ -14,7 +15,7 @@ import { useBackStack } from './nav';
    Back button steps back screen by screen via one useBackStack entry:
    edit entry stays mounted under text/review/panel overlays. */
 
-type Media = { url: string; kind: string; preview: string; name: string };
+type Media = { url: string; kind: string; preview: string; name: string; size?: number };
 type Mode = 'post' | 'reel' | 'story';
 type Panel = 'feeling' | 'location' | 'people' | 'album' | 'music' | 'groups' | 'apps' | null;
 
@@ -46,6 +47,10 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
   const [album, setAlbum] = useState<{ id: number; name: string } | null>(null);
   const [music, setMusic] = useState<{ url: string; label: string } | null>(null);
   const [audience, setAudience] = useState('public');
+  const [audInclude, setAudInclude] = useState<number[]>([]);
+  const [audExclude, setAudExclude] = useState<number[]>([]);
+  const [audSheet, setAudSheet] = useState(false);
+  const [hashtags, setHashtags] = useState('');
   const [aiLabel, setAiLabel] = useState(false);
   const [spread, setSpread] = useState<any>(spreadDefault);
   const [groupIds, setGroupIds] = useState<number[]>([]);
@@ -63,6 +68,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
   // One history entry for the whole flow: back steps panel -> review/text
   // -> edit -> exit, exactly like Facebook.
   const consumeEdit = useBackStack(() => {
+    if (audSheet) { setAudSheet(false); return true; }
     if (panel) { setPanel(null); return true; }
     if (step !== 'edit') { setStep('edit'); return true; }
     onClose(); return false;
@@ -100,7 +106,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
     for (const file of chosen) {
       try {
         const r = await uploadFile(file);
-        added.push({ url: r.url, kind: r.kind, preview: URL.createObjectURL(file), name: file.name });
+        added.push({ url: r.url, kind: r.kind, preview: URL.createObjectURL(file), name: file.name, size: file.size });
       } catch (e) { errMsg(e); }
       setUploading((n) => n - 1);
     }
@@ -141,28 +147,41 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
 
   const publish = async () => {
     if (busy || uploading) return;
-    setBusy(true);
-    try {
+    // Facebook behaviour: back to home at once, "Posting/Uploading" card
+    // on the feed + black toast, then "Finishing". Draft payload is kept
+    // for the retry button if the request fails.
+    const label = title.trim() || caption.trim().split('\n')[0].slice(0, 80)
+      || (mode === 'story' ? 'স্টোরি' : mode === 'reel' ? 'রিল' : 'পোস্ট');
+    const progress = startUploadProgress(label);
+    const runPublish = async (prog = progress): Promise<void> => {
       if (mode === 'story') {
-        const aud = audience === 'private' ? 'close' : audience;
+        const aud = audience === 'private' || audience === 'custom' || audience === 'exclude'
+          ? 'close' : audience;
         await api('/stories', 'POST', {
           body: caption.trim().slice(0, 500), media_url: media[0]?.url || '',
           audience: aud, music_label: music?.label || '',
         });
+        prog.finishing();
         toast('স্টোরি দেওয়া হয়েছে ✅ (২৪ ঘণ্টা থাকবে)');
-        consumeEdit(); onDone('story'); return;
+        window.dispatchEvent(new CustomEvent('js-feed-reload'));
+        return;
       }
-      const tags = (caption.match(/#[^\s#]+/g) || []).join(' ');
+      const tagSet = new Set<string>();
+      for (const t of [...(caption.match(/#[^\s#]+/g) || []),
+        ...hashtags.split(/[\s,]+/).filter(Boolean).map((t) => t.startsWith('#') ? t : '#' + t)])
+        tagSet.add(t);
+      const tags = [...tagSet].join(' ');
       const isVideo = !!video;
       const payload: any = {
         type: mode === 'reel' ? 'reel' : isVideo ? 'video' : images.length ? 'photo' : 'text',
         body: isVideo ? '' : caption.trim(),
         title: isVideo ? (title.trim() || caption.trim().split('\n')[0].slice(0, 120)) : '',
         description: isVideo ? caption.trim() : '',
-        hashtags: isVideo ? tags : '',
+        hashtags: tags,
         media_url: media[0]?.url || '', media_kind: media[0]?.kind || '',
         media_urls: images.length > 1 ? images.map((m) => m.url) : [],
-        audience, group_id: groupId, page_id: pageId,
+        audience, audience_include_ids: audInclude, audience_exclude_ids: audExclude,
+        group_id: groupId, page_id: pageId,
         feeling, checkin, bg_color: media.length ? '' : bg,
         album_id: album?.id, ai_label: aiLabel,
         music_url: music?.url || '', music_label: music?.label || '',
@@ -180,10 +199,20 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
         try { await api('/posts/' + r.post.id + '/share', 'POST', { group_id: gid, audience: 'public' }); }
         catch { groupNote = ' (কোনো গ্রুপে শেয়ার হয়নি)'; }
       }
+      prog.finishing();
       toast((r.note || 'প্রকাশ হয়েছে ✅') + groupNote);
-      consumeEdit();
-      onDone(payload.type);
-    } catch (e) { errMsg(e); setBusy(false); }
+      window.dispatchEvent(new CustomEvent('js-feed-reload'));
+    };
+    consumeEdit();
+    onDone(mode === 'story' ? 'story' : mode === 'reel' ? 'reel' : video ? 'video' : images.length ? 'photo' : 'post');
+    try { await runPublish(); }
+    catch (e) {
+      progress.failed(() => {
+        const retry = startUploadProgress(label);
+        runPublish(retry).catch((err) => { retry.failed(); errMsg(err); });
+      });
+      errMsg(e);
+    }
   };
 
   const metaLine = [
@@ -206,13 +235,20 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
         <div className="fbcomp-head">
           <button className="fbcomp-x" aria-label="বন্ধ করুন" onClick={closeAll}>✕</button>
           <b>{mode === 'reel' ? 'নতুন রিল' : mode === 'story' ? 'নতুন স্টোরি' : 'নতুন পোস্ট'}</b>
-          <span className="fbcomp-headsp" />
+          <button className={'fbcomp-postpill' + (hasContent ? ' ready' : '')}
+            disabled={!hasContent || uploading > 0} onClick={next}>পোস্ট</button>
         </div>
         <div className="fbcomp-body">
           <div className="fbcomp-who">
             <Avatar user={me} size={46} />
             <div style={{ minWidth: 0 }}>
               <b>{me.name}</b>
+              <div>
+                <button className="fbcomp-audpill" aria-label="কে দেখতে পারবে বাছুন"
+                  onClick={() => setAudSheet(true)}>
+                  {AUDIENCE_LABEL[audience] || audience} ▾</button>
+                {aiLabel && <span className="fbcomp-audpill" style={{ marginLeft: 6 }}>✨ AI</span>}
+              </div>
               {metaLine && <div className="fbcomp-meta">{metaLine}</div>}
             </div>
           </div>
@@ -261,6 +297,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
                   <button aria-label="মুছে ফেলুন" title="মুছে ফেলুন"
                     onClick={() => setMedia((prev) => prev.filter((x) => x.url !== m.url))}>🗑</button>
                 </div>
+                {!!m.size && <div className="fbcomp-mediasize">{m.name} · {(m.size / 1024 / 1024).toFixed(1)} MB</div>}
                 {mode !== 'story' && video && m.kind === 'video' && (
                   <label className="fbcomp-reeltoggle">
                     <input type="checkbox" checked={mode === 'reel'}
@@ -285,6 +322,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
       {/* ---- Step 2: লেখা যোগ করুন ---- */}
       {step === 'text' && (
         <TextScreen caption={caption} setCaption={setCaption} title={title} setTitle={setTitle}
+          hashtags={hashtags} setHashtags={setHashtags}
           showTitle={!!video} onBack={() => setStep('edit')} />)}
 
       {/* ---- Step 3: যাচাই / review ---- */}
@@ -299,7 +337,13 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
           extras={{ bg, setBg, link, setLink, pollOn, setPollOn, pollQ, setPollQ,
             pollOpts, setPollOpts, draft, setDraft, scheduled, setScheduled,
             commentApproval, setCommentApproval, ageGate, setAgeGate, hasMedia: media.length > 0 }}
-          openPanel={setPanel} onBack={() => setStep('edit')} onPublish={publish} />)}
+          openPanel={setPanel} openAudience={() => setAudSheet(true)} onBack={() => setStep('edit')} onPublish={publish} />)}
+
+      {audSheet && (
+        <AudienceSheet value={audience} includeIds={audInclude} excludeIds={audExclude}
+          allowPrivate={mode !== 'story'}
+          onClose={() => setAudSheet(false)}
+          onDone={(v, inc, exc) => { setAudience(v); setAudInclude(inc); setAudExclude(exc); setAudSheet(false); }} />)}
 
       {/* ---- Panels (chips / review rows) ---- */}
       {panel && (
@@ -314,7 +358,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
     </div>, document.body);
 }
 
-function TextScreen({ caption, setCaption, title, setTitle, showTitle, onBack }: any) {
+function TextScreen({ caption, setCaption, title, setTitle, hashtags, setHashtags, showTitle, onBack }: any) {
   const done = onBack;
   return (
     <div className="fbcomp-screen fbcomp-overlay">
@@ -326,8 +370,11 @@ function TextScreen({ caption, setCaption, title, setTitle, showTitle, onBack }:
       <div className="fbcomp-body">
         {showTitle && <input className="fbcomp-titleinput" placeholder="Title (শিরোনাম)"
           value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />}
-        <textarea className="fbcomp-textarea" placeholder="আপনার মন মতো লিখুন… হ্যাশট্যাগও দিন (#jagosimanto)"
+        <textarea className="fbcomp-textarea"
+          placeholder={showTitle ? 'Description (বর্ণনা) লিখুন…' : 'আপনার মন মতো লিখুন… হ্যাশট্যাগও দিন (#jagosimanto)'}
           value={caption} onChange={(e) => setCaption(e.target.value)} autoFocus={!showTitle} />
+        {showTitle && <input className="fbcomp-titleinput" placeholder="Hashtag (#jagosimanto #খবর)"
+          value={hashtags} onChange={(e) => setHashtags(e.target.value)} aria-label="হ্যাশট্যাগ" />}
         <p className="muted">লেখা শেষ হলে উপরে <b>Done</b> চাপুন — আগের পর্দায় ফিরে যাবেন, তারপর Next দিয়ে যাচাই করে পোস্ট করুন।</p>
       </div>
     </div>
@@ -339,10 +386,6 @@ function ReviewScreen(props: any) {
     aiLabel, setAiLabel, music, groupCount, spreadOn, hideApps, extras,
     openPanel, onBack, onPublish, busy } = props;
   const back = onBack;
-  const audChip = (v: string, label: string) => (
-    <button key={v} className={'fbcomp-audchip' + (audience === v ? ' active' : '')}
-      onClick={() => setAudience(v)}>{label}</button>
-  );
   const row = (icon: string, label: string, sub: string, fn: () => void) => (
     <button className="fbcomp-row" onClick={fn}>
       <span className="fbcomp-rowic">{icon}</span>
@@ -376,16 +419,14 @@ function ReviewScreen(props: any) {
 
         <div className="fbcomp-section">
           <div className="fbcomp-sechead">👁 দর্শক বাছুন</div>
-          <div className="fbcomp-audchips">
-            {audChip('public', '🌍 Public')}
-            {audChip('close', '⭐ Close Friends')}
-            {audChip('friends', '👥 Friends')}
-            {mode !== 'story' && audChip('private', '🔒 শুধু আমি')}
-          </div>
-          <p className="muted" style={{ margin: '6px 2px 0' }}>
-            {audience === 'public' ? 'সবাই দেখতে পাবেন।'
-              : audience === 'close' ? 'শুধু আপনার ঘনিষ্ঠ বন্ধুরা (Close Friends তালিকা) দেখতে পাবেন।'
-              : audience === 'friends' ? 'শুধু বন্ধুরা দেখতে পাবেন।' : 'শুধু আপনি দেখতে পাবেন।'}</p>
+          {row('👁', AUDIENCE_LABEL[audience] || audience,
+            audience === 'public' ? 'সবাই দেখতে পাবেন।'
+              : audience === 'close' ? 'শুধু আপনার ঘনিষ্ঠ বন্ধুরা দেখতে পাবেন।'
+              : audience === 'friends' ? 'শুধু বন্ধুরা দেখতে পাবেন।'
+              : audience === 'custom' ? 'শুধু বেছে নেওয়া বন্ধুরা দেখতে পাবেন।'
+              : audience === 'exclude' ? 'বন্ধুরা দেখতে পাবেন, বেছে নেওয়া জন বাদে।'
+              : 'শুধু আপনি দেখতে পাবেন।',
+            props.openAudience)}
         </div>
 
         <div className="fbcomp-section">
@@ -475,9 +516,12 @@ function PanelScreen(props: any) {
 
 function FeelingPanel({ feeling, setFeeling, close }: any) {
   const [custom, setCustom] = useState('');
+  const [q, setQ] = useState('');
   return <div>
-    <div className="fbcomp-feelgrid">
-      {FEELINGS.map((f) => (
+    <input className="fbsearch-pill" placeholder="🔎 অনুভূতি খুঁজুন…" value={q}
+      onChange={(e) => setQ(e.target.value)} aria-label="অনুভূতি খুঁজুন" />
+    <div className="fbcomp-feelgrid" style={{ marginTop: 12 }}>
+      {FEELINGS.filter((f) => !q || f.includes(q)).map((f) => (
         <button key={f} className={'fbcomp-feel' + (feeling === f ? ' active' : '')}
           onClick={() => { setFeeling(feeling === f ? '' : f); close(); }}>{f}</button>))}
     </div>
@@ -496,13 +540,13 @@ function LocationPanel({ checkin, setCheckin, close }: any) {
   const [text, setText] = useState(checkin || '');
   return <div>
     <div className="row">
-      <input placeholder="জায়গার নাম লিখুন…" value={text} onChange={(e) => setText(e.target.value)}
+      <input className="fbsearch-pill" placeholder="🔎 জায়গা খুঁজুন বা নাম লিখুন…" value={text} onChange={(e) => setText(e.target.value)}
         style={{ flex: 1 }} autoFocus />
       <button className="btn" disabled={!text.trim()}
         onClick={() => { setCheckin(text.trim()); close(); }}>দিন</button>
     </div>
     <div className="fbcomp-feelgrid" style={{ marginTop: 12 }}>
-      {PLACES.map((p) => (
+      {PLACES.filter((p) => !text || p.includes(text)).map((p) => (
         <button key={p} className={'fbcomp-feel' + (checkin === p ? ' active' : '')}
           onClick={() => { setCheckin(p); close(); }}>📍 {p}</button>))}
     </div>
@@ -520,7 +564,7 @@ function PeoplePanel({ tagged, setTagged }: any) {
   const shown = (friends || []).filter((u) => !q || u.name.toLowerCase().includes(q.toLowerCase()));
   return <div>
     <p className="muted">ট্যাগ করা বন্ধু পোস্টটি দেখতে পাবেন এবং খবর পাবেন।</p>
-    <input placeholder="বন্ধু খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
+    <input className="fbsearch-pill" placeholder="🔎 বন্ধু খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="বন্ধু খুঁজুন" />
     {friends === null && <p className="muted">লোড হচ্ছে…</p>}
     {friends !== null && shown.length === 0 &&
       <p className="muted">কোনো বন্ধু পাওয়া যায়নি — আগে বন্ধু যোগ করুন।</p>}

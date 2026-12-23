@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, setToken, getToken, uploadFile, User, Post } from './api';
 import { PostCard, Composer, Avatar, Empty, toast, errMsg } from './components';
 import { FbComposer } from './fbcomposer';
+import { PrivacySheet, ConfirmSheet, UploadProgressCard } from './fbsheets';
 import { AccountPanel, StoriesExtra, WatchExtra, MessengerExtra, MessageActions, FriendsExtra, GroupExtra, PageExtra,
   MarketExtra, ProductActions, EventExtra, GamesExtra, CreatorExtra, AdsExtra, FeedAds, BusinessExtra,
   SearchExtra, SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES } from './phase3';
@@ -451,8 +452,15 @@ function Home({ me, go }: { me: User | null; go: any }) {
   const [reels, setReels] = useState<any[]>([]);
   useEffect(() => { api('/stories').then((r) => setStories(r.stories)).catch(() => {});
     api('/feed?type=reel').then((r) => setReels((r.posts || []).slice(0, 10))).catch(() => {}); }, []);
+  useEffect(() => {
+    const h = () => load();
+    window.addEventListener('js-feed-reload', h);
+    return () => window.removeEventListener('js-feed-reload', h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, rank]);
   const openComposer = () => me ? setComposerOpen(true) : go('auth');
   return <div className="fb-feed">
+    <UploadProgressCard />
     <div className="fb-composer-row">
       <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
         {me ? <Avatar user={me} size={42} /> : <img className="avatar" style={{ width: 42, height: 42 }} src="/logo.jpg?v=js2" alt="" />}</span>
@@ -960,10 +968,14 @@ function Groups({ me, go, groupId }: any) {
   const [gtab, setGtab] = useState<'foryou' | 'yours' | 'discover' | 'create'>('foryou');
   const [dismissed, setDismissed] = useState<number[]>([]);
   const [f, setF] = useState<any>({ name: '', description: '', privacy: 'public', privacy_level: 'public', rules: '', approval_required: false });
+  const [privacySheet, setPrivacySheet] = useState(false);
+  const [inviteIds, setInviteIds] = useState<number[]>([]);
+  const [friends, setFriends] = useState<any[]>([]);
+  useEffect(() => { if (me) api('/friends').then((r) => setFriends(r.friends || [])).catch(() => {}); }, []);
   const load = () => api('/groups').then((r) => setGroups(r.groups)).catch(errMsg);
   const open = (id: number) => api('/groups/' + id).then(setDetail).catch(errMsg);
   useEffect(() => { load(); if (groupId) open(groupId); }, []);
-  const create = async () => { try { await api('/groups', 'POST', f); toast('গ্রুপ তৈরি হয়েছে ✅'); setF({ name: '', description: '', privacy: 'public', privacy_level: 'public', rules: '', approval_required: false }); load(); } catch (e) { errMsg(e); } };
+  const create = async () => { try { await api('/groups', 'POST', { ...f, invite_user_ids: inviteIds }); toast('গ্রুপ তৈরি হয়েছে ✅' + (inviteIds.length ? ' আমন্ত্রণ পাঠানো হয়েছে' : '')); setF({ name: '', description: '', privacy: 'public', privacy_level: 'public', rules: '', approval_required: false }); setInviteIds([]); setGtab('yours'); load(); } catch (e) { errMsg(e); } };
   const join = async (id: number) => { try { const r = await api(`/groups/${id}/join`, 'POST', {}); toast(r.joined ? 'যোগ দিয়েছেন ✅' : 'গ্রুপ ছেড়েছেন'); load(); if (detail) open(id); } catch (e) { errMsg(e); } };
   if (detail) return <div>
     <button className="btn small grey" onClick={() => setDetail(null)}>⬅ সব গ্রুপ</button>
@@ -990,15 +1002,40 @@ function Groups({ me, go, groupId }: any) {
           <button key={tb} role="tab" aria-selected={gtab === tb} className={gtab === tb ? 'active' : ''} onClick={() => setGtab(tb)}>{label}</button>))}
       </div></div>
     {gtab === 'create' && <div className="card"><h3>নতুন গ্রুপ তৈরি করুন</h3>
+      <label className="fb-fieldlabel">গ্রুপের নাম</label>
       <input placeholder="নতুন গ্রুপের নাম" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+      <button className="fb-privacyrow" onClick={() => setPrivacySheet(true)}>
+        <span className="fbradio-ic">{f.privacy_level === 'public' ? '🌍' : f.privacy_level === 'hidden' ? '🙈' : '🔒'}</span>
+        <span className="fbradio-main"><b>প্রাইভেসি বাছুন</b>
+          <span className="muted">{f.privacy_level === 'public' ? 'সবার জন্য (Public) — সবাই দেখতে ও যোগ দিতে পারবেন'
+            : f.privacy_level === 'hidden' ? 'লুকানো (Hidden) — শুধু সদস্যরা দেখতে পাবেন'
+            : 'ব্যক্তিগত (Private) — যোগ দিতে অনুমোদন লাগবে'}</span></span>
+        <span className="fbcomp-rowarrow">›</span>
+      </button>
+      {privacySheet && <PrivacySheet title="গ্রুপের প্রাইভেসি" value={f.privacy_level}
+        options={[
+          ['public', '🌍', 'সবার জন্য (Public)', 'সবাই গ্রুপ, সদস্য ও পোস্ট দেখতে পারবেন'],
+          ['private', '🔒', 'ব্যক্তিগত (Private)', 'গ্রুপ খুঁজে পাওয়া যাবে, পোস্ট শুধু সদস্যরা দেখবেন'],
+          ['hidden', '🙈', 'লুকানো (Hidden)', 'শুধু সদস্যরাই গ্রুপটি দেখতে পাবেন'],
+        ]}
+        onClose={() => setPrivacySheet(false)}
+        onDone={(v) => { setF({ ...f, privacy_level: v, privacy: v }); setPrivacySheet(false); }} />}
+      <label className="fb-fieldlabel">সদস্য ডাকুন (ঐচ্ছিক)</label>
+      {friends.length === 0 && <p className="muted">ডাকার মতো বন্ধু নেই — পরে গ্রুপ থেকেও ডাকতে পারবেন।</p>}
+      {friends.map((u) => (
+        <label key={u.id} className="fbcomp-pickrow">
+          <Avatar user={u} size={42} />
+          <span style={{ flex: 1, minWidth: 0 }}><b>{u.name}</b></span>
+          <input type="checkbox" style={{ width: 24, height: 24 }} checked={inviteIds.includes(u.id)}
+            onChange={() => setInviteIds(inviteIds.includes(u.id)
+              ? inviteIds.filter((x) => x !== u.id) : [...inviteIds, u.id])} />
+        </label>))}
+      <label className="fb-fieldlabel">গ্রুপ সম্পর্কে</label>
       <textarea placeholder="গ্রুপ সম্পর্কে" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-      <select value={f.privacy_level} onChange={(e) => setF({ ...f, privacy_level: e.target.value, privacy: e.target.value })}>
-        <option value="public">🌍 সবার জন্য (Public)</option><option value="private">🔒 ব্যক্তিগত (Private — অনুমোদন লাগবে)</option>
-        <option value="hidden">🙈 লুকানো (Hidden)</option></select>
       <textarea placeholder="গ্রুপের নিয়ম (Rules)" value={f.rules} onChange={(e) => setF({ ...f, rules: e.target.value })} />
       <label className="row"><input type="checkbox" style={{ width: 'auto' }} checked={!!f.approval_required}
         onChange={(e) => setF({ ...f, approval_required: e.target.checked })} /> পোস্ট অনুমোদন লাগবে (content approval)</label>
-      <button className="btn" onClick={create}>গ্রুপ তৈরি করুন</button></div>}
+      <button className="fb-bigblue" disabled={f.name.trim().length < 2} onClick={create}>গ্রুপ তৈরি করুন (Create)</button></div>}
     {gtab !== 'create' && visibleGroups.length === 0 &&
       <Empty text={gtab === 'yours' ? 'আপনি এখনো কোনো গ্রুপে যোগ দেননি।' : 'এখনো কোনো গ্রুপ নেই।'} />}
     {gtab !== 'create' && visibleGroups.map((g) => (
@@ -1026,10 +1063,11 @@ function Pages({ me, go, pageId }: any) {
   const [pages, setPages] = useState<any[]>([]);
   const [detail, setDetail] = useState<any>(null);
   const [f, setF] = useState({ name: '', category: '', description: '', username: '' });
+  const [step, setStep] = useState(0);
   const load = () => api('/pages').then((r) => setPages(r.pages)).catch(errMsg);
   const open = (id: number) => api('/pages/' + id).then(setDetail).catch(errMsg);
   useEffect(() => { load(); if (pageId) open(pageId); }, []);
-  const create = async () => { try { await api('/pages', 'POST', f); toast('পেজ তৈরি হয়েছে ✅'); setF({ name: '', category: '', description: '', username: '' }); load(); } catch (e) { errMsg(e); } };
+  const create = async () => { try { const r = await api('/pages', 'POST', f); toast('পেজ তৈরি হয়েছে ✅'); setF({ name: '', category: '', description: '', username: '' }); setStep(0); load(); if (r.page?.id) open(r.page.id); } catch (e) { errMsg(e); } };
   const follow = async (id: number) => { try { const r = await api(`/pages/${id}/follow`, 'POST', {}); toast(r.following ? 'ফলো করেছেন ✅' : 'আনফলো'); load(); if (detail) open(id); } catch (e) { errMsg(e); } };
   if (detail) return <div>
     <button className="btn small grey" onClick={() => setDetail(null)}>⬅ সব পেজ</button>
@@ -1046,11 +1084,34 @@ function Pages({ me, go, pageId }: any) {
     {detail.posts.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={() => open(detail.page.id)} />)}
   </div>;
   return <div><div className="card"><h2>🚩 পেজ</h2>
-    <input placeholder="নতুন পেজের নাম" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-    <input placeholder="ক্যাটাগরি (যেমন: সংবাদ, ব্যবসা)" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
-    <input placeholder="পেজ ইউজারনেম (ঐচ্ছিক)" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
-    <textarea placeholder="পেজ সম্পর্কে" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-    <button className="btn" onClick={create}>পেজ তৈরি করুন</button></div>
+    <div className="fb-steps" aria-hidden>{[0, 1, 2].map((i) =>
+      <span key={i} className={step >= i ? 'on' : ''} />)}</div>
+    {step === 0 && <div style={{ textAlign: 'center', padding: '10px 4px' }}>
+      <div style={{ fontSize: 44 }}>🚩</div>
+      <h3>নিজের পেজ বানান</h3>
+      <p className="muted">ব্যবসা, সংবাদ, সংগঠন বা নিজের কাজের জন্য পেজ বানান — মানুষ ফলো করে আপনার পোস্ট পাবেন।</p>
+      <button className="fb-bigblue" onClick={() => setStep(1)}>শুরু করুন (Get started)</button>
+    </div>}
+    {step === 1 && <div>
+      <label className="fb-fieldlabel">পেজের নাম কী হবে?</label>
+      <input placeholder="নতুন পেজের নাম" value={f.name} autoFocus
+        onChange={(e) => setF({ ...f, name: e.target.value })} />
+      <p className="muted">মানুষ এই নামেই পেজটি খুঁজে পাবেন।</p>
+      <button className="fb-bigblue" disabled={f.name.trim().length < 2}
+        onClick={() => setStep(2)}>পরের (Next)</button>
+      <button className="fbconfirm-cancel" onClick={() => setStep(0)}>ফিরে যান</button>
+    </div>}
+    {step === 2 && <div>
+      <label className="fb-fieldlabel">ক্যাটাগরি</label>
+      <input placeholder="ক্যাটাগরি (যেমন: সংবাদ, ব্যবসা)" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
+      <label className="fb-fieldlabel">পেজ ইউজারনেম (ঐচ্ছিক)</label>
+      <input placeholder="পেজ ইউজারনেম (ঐচ্ছিক)" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
+      <label className="fb-fieldlabel">পেজ সম্পর্কে</label>
+      <textarea placeholder="পেজ সম্পর্কে" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+      <button className="fb-bigblue" disabled={f.name.trim().length < 2} onClick={create}>পেজ তৈরি করুন</button>
+      <button className="fbconfirm-cancel" onClick={() => setStep(1)}>ফিরে যান</button>
+    </div>}
+    </div>
     {pages.length === 0 && <Empty text="এখনো কোনো পেজ নেই।" />}
     {pages.map((p) => <div key={p.id} className="card"><h3 style={{ cursor: 'pointer' }} onClick={() => open(p.id)}>{p.name}</h3>
       <p className="muted">{p.category} · {p.follower_count} ফলোয়ার</p>
@@ -1116,21 +1177,95 @@ function Market({ me, go }: any) {
 
 function Events({ me }: any) {
   const [events, setEvents] = useState<any[]>([]);
-  const [f, setF] = useState({ title: '', description: '', location: '', starts_at: '' });
+  const empty = { title: '', description: '', location: '', date: '', time: '', endDate: '', endTime: '', cover_url: '', privacy: 'public' };
+  const [f, setF] = useState<any>(empty);
+  const [creating, setCreating] = useState(false);
+  const [privacySheet, setPrivacySheet] = useState(false);
+  const [discardSheet, setDiscardSheet] = useState(false);
   const load = () => api('/events').then((r) => setEvents(r.events)).catch(errMsg);
   useEffect(() => { load(); }, []);
-  const create = async () => { try { await api('/events', 'POST', f); toast('ইভেন্ট তৈরি হয়েছে ✅'); load(); } catch (e) { errMsg(e); } };
+  const dirty = !!(f.title || f.description || f.location || f.date || f.cover_url);
+  const closeForm = () => { if (dirty) setDiscardSheet(true); else setCreating(false); };
+  const create = async () => {
+    try {
+      await api('/events', 'POST', {
+        title: f.title, description: f.description, location: f.location,
+        starts_at: f.date + (f.time ? 'T' + f.time : 'T00:00'),
+        ends_at: f.endDate ? f.endDate + (f.endTime ? 'T' + f.endTime : 'T23:59') : '',
+        cover_url: f.cover_url, privacy: f.privacy,
+      });
+      toast('ইভেন্ট তৈরি হয়েছে ✅'); setF(empty); setCreating(false); load();
+    } catch (e) { errMsg(e); }
+  };
+  const pickCover = async (file?: File) => {
+    if (!file) return;
+    try { const r = await uploadFile(file); setF({ ...f, cover_url: r.url }); toast('কভার ছবি যোগ হয়েছে ✅'); }
+    catch (e) { errMsg(e); }
+  };
   const rsvp = async (id: number, status: string) => { try { await api(`/events/${id}/rsvp`, 'POST', { status }); load(); } catch (e) { errMsg(e); } };
+  const privacyLabel: Record<string, string> = {
+    public: '🌍 সবার জন্য (Public)', friends: '👥 বন্ধুদের জন্য (Friends)', private: '🔒 শুধু আমি (Private)' };
   return <div><div className="card"><h2>📅 ইভেন্ট</h2>
-    {me && <><input placeholder="ইভেন্টের নাম *" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+    {me && !creating && <button className="fb-bigblue" onClick={() => setCreating(true)}>➕ ইভেন্ট তৈরি করুন</button>}
+    {me && creating && <div>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h3 style={{ margin: 0 }}>নতুন ইভেন্ট</h3>
+        <button className="fbsheet-x" aria-label="বন্ধ করুন" onClick={closeForm}>✕</button>
+      </div>
+      <label className="fb-create-cover" style={{ marginTop: 12 }}>
+        {f.cover_url ? <img src={f.cover_url} alt="" />
+          : <><span style={{ fontSize: 34 }}>🖼</span><span>কভার ছবি দিন</span></>}
+        <input type="file" accept="image/*" style={{ display: 'none' }}
+          onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
+      <label className="fb-fieldlabel">ইভেন্টের নাম *</label>
+      <input placeholder="ইভেন্টের নাম *" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <div className="grid2">
+        <div><label className="fb-fieldlabel">শুরুর তারিখ *</label>
+          <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
+        <div><label className="fb-fieldlabel">শুরুর সময়</label>
+          <input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
+        <div><label className="fb-fieldlabel">শেষের তারিখ</label>
+          <input type="date" value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></div>
+        <div><label className="fb-fieldlabel">শেষের সময়</label>
+          <input type="time" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} /></div>
+      </div>
+      <label className="fb-fieldlabel">জায়গা</label>
       <input placeholder="জায়গা" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} />
-      <input type="datetime-local" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} />
+      <label className="fb-fieldlabel">বিবরণ</label>
       <textarea placeholder="বিবরণ" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-      <button className="btn" onClick={create}>ইভেন্ট তৈরি করুন</button></>}
+      <button className="fb-privacyrow" onClick={() => setPrivacySheet(true)}>
+        <span className="fbradio-ic">👁</span>
+        <span className="fbradio-main"><b>কে দেখতে পারবে?</b>
+          <span className="muted">{privacyLabel[f.privacy]}</span></span>
+        <span className="fbcomp-rowarrow">›</span>
+      </button>
+      {privacySheet && <PrivacySheet title="ইভেন্টের প্রাইভেসি" value={f.privacy}
+        options={[
+          ['public', '🌍', 'সবার জন্য (Public)', 'সবাই ইভেন্টটি দেখতে পাবেন'],
+          ['friends', '👥', 'বন্ধুদের জন্য (Friends)', 'শুধু বন্ধুরা দেখতে পাবেন'],
+          ['private', '🔒', 'শুধু আমি (Private)', 'শুধু আপনি দেখতে পাবেন'],
+        ]}
+        onClose={() => setPrivacySheet(false)}
+        onDone={(v) => { setF({ ...f, privacy: v }); setPrivacySheet(false); }} />}
+      {discardSheet && <ConfirmSheet title="ড্রাফট ফেলে দেবেন?"
+        body="লেখা তথ্য সেভ হয়নি — ফেলে দিলে আবার নতুন করে লিখতে হবে।"
+        confirmLabel="ড্রাফট ফেলে দিন" cancelLabel="লেখা চালিয়ে যান"
+        onClose={() => setDiscardSheet(false)}
+        onConfirm={() => { setDiscardSheet(false); setF(empty); setCreating(false); }} />}
+      <button className="fb-bigblue" disabled={f.title.trim().length < 2 || !f.date}
+        onClick={create}>ইভেন্ট তৈরি করুন (Create)</button>
+    </div>}
   </div>
     {events.length === 0 && <Empty text="এখনো কোনো ইভেন্ট নেই।" />}
-    {events.map((e) => <div key={e.id} className="card"><h3>{e.title}</h3>
-      <div className="muted">🕐 {new Date(e.starts_at).toLocaleString('bn-BD')} {e.location && '· 📍' + e.location} · আয়োজক: {e.owner_name} · {e.going_count} জন যাচ্ছেন</div>
+    {events.map((e) => <div key={e.id} className="card">
+      {e.cover_url && <img loading="lazy" src={e.cover_url} alt=""
+        style={{ width: '100%', aspectRatio: '2.2/1', objectFit: 'cover', borderRadius: 12 }} />}
+      <h3>{e.title}</h3>
+      <div className="muted">🕐 {new Date(e.starts_at).toLocaleString('bn-BD')}
+        {e.ends_at ? ' — ' + new Date(e.ends_at).toLocaleString('bn-BD') : ''}
+        {e.location && ' · 📍' + e.location} · আয়োজক: {e.owner_name} · {e.going_count} জন যাচ্ছেন
+        {e.privacy && e.privacy !== 'public' ? ' · ' + privacyLabel[e.privacy] : ''}</div>
       <p>{e.description}</p>
       {me && <div className="row">
         <button className={'btn small ' + (e.my_rsvp === 'going' ? 'green' : 'grey')} onClick={() => rsvp(e.id, 'going')}>✅ যাব</button>
@@ -1508,9 +1643,36 @@ function Support({ me }: any) {
   </div>;
 }
 
+function RecycleBin() {
+  const [posts, setPosts] = useState<any[] | null>(null);
+  const load = () => api('/recycle').then((r) => setPosts(r.posts || [])).catch((e) => { errMsg(e); setPosts([]); });
+  useEffect(() => { load(); }, []);
+  const restore = async (id: number) => {
+    try { await api('/recycle/' + id + '/restore', 'POST', {}); toast('পোস্ট ফেরত আনা হয়েছে ✅'); load(); }
+    catch (e) { errMsg(e); }
+  };
+  if (posts === null) return <p className="muted">লোড হচ্ছে…</p>;
+  if (!posts.length) return <p className="muted">রিসাইকেল বিন খালি — মুছে ফেলা পোস্ট এখানে থাকবে, ফেরত আনা যাবে।</p>;
+  return <div>{posts.map((p) => (
+    <div key={p.id} className="row" style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
+      {p.media_url && p.media_kind !== 'video' &&
+        <img src={p.media_url} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 9 }} />}
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <b>{p.headline || p.title || (p.body || p.description || 'পোস্ট').slice(0, 60)}</b>
+        <span className="muted" style={{ display: 'block' }}>{relTimeLabel(p.created_at)}</span>
+      </span>
+      <button className="btn small" onClick={() => restore(p.id)}>ফেরত আনুন</button>
+    </div>))}</div>;
+}
+const relTimeLabel = (iso: string) => {
+  try { return new Date(String(iso).replace(' ', 'T') + 'Z').toLocaleString('bn-BD'); }
+  catch { return iso; }
+};
+
 function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
   const [f, setF] = useState<any>(me);
   const [pw, setPw] = useState({ current: '', next: '' });
+  const [sub, setSub] = useState<string | null>(null);
   const save = async () => {
     try { const r = await api('/profile', 'PUT', f); setMe(r.user); setLang(f.language); setTheme(f.theme); toast('সেভ হয়েছে ✅'); }
     catch (e) { errMsg(e); }
@@ -1526,40 +1688,75 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme }: any) {
     catch (e) { errMsg(e); }
   };
   const logout = async () => { try { await api('/auth/logout', 'POST', {}); } catch {} setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋'); };
+  const row = (icon: string, label: string, subText: string, key: string) => (
+    <button key={key} className="fb-setrow" onClick={() => setSub(key)}>
+      <span className="fb-setic">{icon}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>{label}
+        {subText && <span className="muted" style={{ display: 'block', fontSize: 13.5, fontWeight: 400 }}>{subText}</span>}</span>
+      <span className="fb-chev">›</span>
+    </button>
+  );
+  const subHead = (title: string) => (
+    <div className="card fb-settings-head">
+      <button className="fb-roundbtn" aria-label="ফিরে যান" onClick={() => setSub(null)}>‹</button>
+      <h2 style={{ margin: 0 }}>{title}</h2>
+    </div>
+  );
+  if (sub) return <div className="fb-settings">
+    {sub === 'account' && <>{subHead('অ্যাকাউন্ট ও প্রাইভেসি')}
+      <div className="card">
+      <label>প্রোফাইল কে দেখতে পারবে</label>
+      <select value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value })}>
+        <option value="public">🌍 সবাই</option><option value="friends">👥 বন্ধুরা</option><option value="private">🔒 শুধু আমি</option></select>
+      <label>নতুন পোস্টের ডিফল্ট দর্শক</label>
+      <select value={f.default_audience} onChange={(e) => setF({ ...f, default_audience: e.target.value })}>
+        <option value="public">🌍 সবার জন্য</option><option value="friends">👥 বন্ধুদের জন্য</option><option value="private">🔒 শুধু আমি</option></select>
+      <label>ভাষা</label>
+      <select value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>
+        <option value="bn">বাংলা</option><option value="en">English</option><option value="ar">العربية (RTL)</option></select>
+      <label>থিম</label>
+      <select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })}>
+        <option value="light">☀️ লাইট</option><option value="dark">🌙 ডার্ক</option><option value="system">📱 সিস্টেম অনুযায়ী</option></select>
+      <button className="btn" onClick={save}>সেভ করুন</button></div>
+      <div className="card"><h3>🛡 প্রাইভেসি চেকআপ</h3>
+        <div>{f.visibility === 'public' ? '🌍 আপনার প্রোফাইল সবাই দেখতে পায়' : f.visibility === 'friends' ? '👥 প্রোফাইল শুধু বন্ধুরা দেখে' : '🔒 প্রোফাইল শুধু আপনি দেখেন'}</div>
+        <div>{f.default_audience === 'public' ? '🌍 নতুন পোস্ট সবার জন্য যায়' : f.default_audience === 'friends' ? '👥 নতুন পোস্ট বন্ধুদের জন্য যায়' : '🔒 নতুন পোস্ট শুধু আপনার'}</div>
+        <div className="muted">উপরে বদলে "সেভ করুন" চাপলেই কার্যকর হবে। ফোন নম্বর/OTP যাচাই এখনো যুক্ত হয়নি (config-required)।</div>
+      </div></>}
+    {sub === 'profile' && <>{subHead('প্রোফাইল ও অ্যাকাউন্ট')}
+      <AccountPanel me={me} setMe={setMe} go={go} /></>}
+    {sub === 'security' && <>{subHead('পাসওয়ার্ড ও নিরাপত্তা')}
+      <SecurityPanel me={me} setMe={setMe} go={go} />
+      <div className="card"><h3>🔒 পাসওয়ার্ড বদলান</h3>
+        <input type="password" placeholder="বর্তমান পাসওয়ার্ড" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+        <input type="password" placeholder="নতুন পাসওয়ার্ড" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+        <button className="btn" onClick={changePw}>পাসওয়ার্ড বদলান</button></div></>}
+    {sub === 'access' && <>{subHead('অ্যাক্সেসিবিলিটি')}
+      <AccessibilityPanel /></>}
+    {sub === 'safety' && <>{subHead('সুরক্ষা')}
+      <SafetyPanel /></>}
+    {sub === 'recycle' && <>{subHead('রিসাইকেল বিন')}
+      <div className="card"><RecycleBin /></div></>}
+  </div>;
   return <div className="fb-settings">
     <div className="card fb-settings-head">
       <button className="fb-roundbtn" aria-label="ফিরে যান" onClick={() => window.history.back()}>‹</button>
       <h2 style={{ margin: 0 }}>সেটিংস ও প্রাইভেসি</h2>
     </div>
-    <div className="card"><h3 className="fb-setgroup">অ্যাকাউন্ট ও প্রাইভেসি</h3>
-    <label>প্রোফাইল কে দেখতে পারবে</label>
-    <select value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value })}>
-      <option value="public">🌍 সবাই</option><option value="friends">👥 বন্ধুরা</option><option value="private">🔒 শুধু আমি</option></select>
-    <label>নতুন পোস্টের ডিফল্ট দর্শক</label>
-    <select value={f.default_audience} onChange={(e) => setF({ ...f, default_audience: e.target.value })}>
-      <option value="public">🌍 সবার জন্য</option><option value="friends">👥 বন্ধুদের জন্য</option><option value="private">🔒 শুধু আমি</option></select>
-    <label>ভাষা</label>
-    <select value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>
-      <option value="bn">বাংলা</option><option value="en">English</option><option value="ar">العربية (RTL)</option></select>
-    <label>থিম</label>
-    <select value={f.theme} onChange={(e) => setF({ ...f, theme: e.target.value })}>
-      <option value="light">☀️ লাইট</option><option value="dark">🌙 ডার্ক</option><option value="system">📱 সিস্টেম অনুযায়ী</option></select>
-    <button className="btn" onClick={save}>সেভ করুন</button></div>
-    <div className="card"><h3>🛡 প্রাইভেসি চেকআপ</h3>
-      <div>{f.visibility === 'public' ? '🌍 আপনার প্রোফাইল সবাই দেখতে পায়' : f.visibility === 'friends' ? '👥 প্রোফাইল শুধু বন্ধুরা দেখে' : '🔒 প্রোফাইল শুধু আপনি দেখেন'}</div>
-      <div>{f.default_audience === 'public' ? '🌍 নতুন পোস্ট সবার জন্য যায়' : f.default_audience === 'friends' ? '👥 নতুন পোস্ট বন্ধুদের জন্য যায়' : '🔒 নতুন পোস্ট শুধু আপনার'}</div>
-      <div className="muted">উপরে বদলে "সেভ করুন" চাপলেই কার্যকর হবে। ফোন নম্বর/OTP যাচাই এখনো যুক্ত হয়নি (config-required)।</div>
+    <div className="card fb-settings-list">
+      <h3 className="fb-setgroup">অ্যাকাউন্ট</h3>
+      {row('👤', 'প্রোফাইল ও অ্যাকাউন্ট', 'ব্যক্তিগত তথ্য, ইউজারনেম', 'profile')}
+      {row('🔒', 'পাসওয়ার্ড ও নিরাপত্তা', 'পাসওয়ার্ড, 2FA, লগইন সেশন', 'security')}
+      {row('🗑', 'রিসাইকেল বিন', 'মুছে ফেলা পোস্ট ফেরত আনুন', 'recycle')}
     </div>
-    <AccessibilityPanel />
-    <SafetyPanel />
-    <AccountPanel me={me} setMe={setMe} go={go} />
-    <SecurityPanel me={me} setMe={setMe} go={go} />
-    <div className="card"><h3>🔒 পাসওয়ার্ড বদলান</h3>
-      <input type="password" placeholder="বর্তমান পাসওয়ার্ড" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-      <input type="password" placeholder="নতুন পাসওয়ার্ড" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
-      <button className="btn" onClick={changePw}>পাসওয়ার্ড বদলান</button></div>
+    <div className="card fb-settings-list">
+      <h3 className="fb-setgroup">পছন্দ ও প্রাইভেসি</h3>
+      {row('🛡', 'অ্যাকাউন্ট ও প্রাইভেসি', 'কে দেখতে পারবে, ভাষা, থিম', 'account')}
+      {row('♿', 'অ্যাক্সেসিবিলিটি', 'লেখার আকার, ডেটা সাশ্রয়', 'access')}
+      {row('🦺', 'সুরক্ষা', 'ব্লক, রিপোর্ট, সুরক্ষা সেটিংস', 'safety')}
+    </div>
     <div className="card">
-      <button className="btn grey" onClick={logout}>👋 লগআউট</button>{' '}
+      <button className="fb-logout" onClick={logout}>👋 লগআউট (Log out)</button>
       <button className="btn" onClick={deleteAccount}>🗑 অ্যাকাউন্ট মুছুন</button>
     </div></div>;
 }
