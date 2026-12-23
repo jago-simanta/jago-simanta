@@ -387,6 +387,31 @@ function authUser(req) {
 const isStaff = (u) => u && (u.role === 'admin' || u.role === 'moderator' || !!u.admin_role);
 const hasAdminRole = (u, roles) => u && (u.role === 'admin' || roles.includes(u.admin_role));
 
+// Upload types: video up to 200MB (owner's 40MB gallery video must fit;
+// Facebook web stopped it at 20MB — ours takes bigger, honestly stated).
+export const VIDEO_MAX_BYTES = 200_000_000;
+const UPLOAD_TYPES = {
+  'image/png': ['png', 'image', 8_000_000], 'image/jpeg': ['jpg', 'image', 8_000_000],
+  'image/jpg': ['jpg', 'image', 8_000_000], 'image/gif': ['gif', 'image', 8_000_000],
+  'image/webp': ['webp', 'image', 8_000_000],
+  'image/heic': ['heic', 'image', 8_000_000], 'image/heif': ['heif', 'image', 8_000_000],
+  'video/mp4': ['mp4', 'video', VIDEO_MAX_BYTES],
+  'video/webm': ['webm', 'video', VIDEO_MAX_BYTES],
+  'video/quicktime': ['mov', 'video', VIDEO_MAX_BYTES],
+  'video/x-matroska': ['mkv', 'video', VIDEO_MAX_BYTES],
+  'audio/webm': ['webm', 'audio', 10_000_000], 'audio/mpeg': ['mp3', 'audio', 10_000_000],
+  'audio/mp3': ['mp3', 'audio', 10_000_000], 'audio/mp4': ['m4a', 'audio', 10_000_000],
+  'audio/x-m4a': ['m4a', 'audio', 10_000_000], 'audio/ogg': ['ogg', 'audio', 10_000_000],
+  'audio/wav': ['wav', 'audio', 10_000_000], 'audio/x-wav': ['wav', 'audio', 10_000_000],
+  'application/pdf': ['pdf', 'file', 10_000_000], 'text/plain': ['txt', 'file', 2_000_000],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx', 'file', 10_000_000],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx', 'file', 10_000_000],
+  'application/zip': ['zip', 'file', 15_000_000], 'text/vtt': ['vtt', 'file', 1_000_000],
+};
+const uploadTooBig = (kind, maxSize, got) => kind === 'video'
+  ? `ভিডিওটি অনেক বড়${got ? ` (${(got / 1_000_000).toFixed(1)}MB)` : ''} — সর্বোচ্চ ${Math.round(maxSize / 1_000_000)}MB পর্যন্ত ভিডিও দেওয়া যাবে। ছোট করে আবার দিন।`
+  : `ফাইলটি অনেক বড়${got ? ` (${(got / 1_000_000).toFixed(1)}MB)` : ''} — সর্বোচ্চ ${Math.round(maxSize / 1_000_000)}MB পর্যন্ত দেওয়া যাবে।`;
+
 // ---------- API ----------
 async function api(req, res, url) {
   const method = req.method;
@@ -396,9 +421,49 @@ async function api(req, res, url) {
   if (rateLimited(ip, 'api', 1200, 60_000)) return err(res, 429, 'অনেক বেশি অনুরোধ — একটু পরে চেষ্টা করুন (rate limit)');
   const me = authUser(req);
   const needAuth = () => { if (!me) { err(res, 401, 'আগে লগইন করুন'); return true; } return false; };
+  // Raw binary upload: streamed straight to disk (no base64 blow-up),
+  // so videos up to 200MB work. Auth + type + size checked; oversize is
+  // drained and discarded, then a clear Bengali 413 is returned.
+  if (seg[0] === 'upload-raw' && method === 'POST') {
+    if (needAuth()) { req.resume(); return; }
+    const cfg = getPlatformConfig(one);
+    if (cfg.maintenance_mode && !isStaff(me)) { req.resume(); return err(res, 503, 'রক্ষণাবেক্ষণ চলছে — কিছুক্ষণ পরে আবার চেষ্টা করুন'); }
+    const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const spec = UPLOAD_TYPES[mime];
+    if (!spec) { req.resume(); return err(res, 400, 'এই ধরনের ফাইল দেওয়া যাবে না (ছবি/ভিডিও/অডিও/নথি/VTT চলবে)'); }
+    const [ext, kind, maxSize] = spec;
+    const declared = Number(req.headers['x-file-size'] || req.headers['content-length'] || 0);
+    let fileName = 'file.' + ext;
+    try { fileName = decodeURIComponent(String(req.headers['x-file-name'] || fileName)).slice(0, 200); } catch {}
+    const fname = `${me.id}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    const tmpPath = path.join(UPLOAD_DIR, '.tmp-' + fname);
+    const out = fs.createWriteStream(tmpPath);
+    let size = 0; let tooBig = declared > maxSize;
+    try {
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > maxSize) tooBig = true;
+        if (!tooBig && !out.write(chunk)) await new Promise((r) => out.once('drain', r));
+      }
+      await new Promise((resolve, reject) => { out.end(resolve); out.on('error', reject); });
+    } catch {
+      out.destroy();
+      try { fs.unlinkSync(tmpPath); } catch {}
+      return err(res, 400, 'আপলোড মাঝপথে থেমে গেছে — আবার চেষ্টা করুন');
+    }
+    if (tooBig) {
+      try { fs.unlinkSync(tmpPath); } catch {}
+      return err(res, 413, uploadTooBig(kind, maxSize, Math.max(size, declared)));
+    }
+    if (!size) { try { fs.unlinkSync(tmpPath); } catch {} return err(res, 400, 'খালি ফাইল দেওয়া যাবে না'); }
+    fs.renameSync(tmpPath, path.join(UPLOAD_DIR, fname));
+    const urlPath = '/uploads/' + fname;
+    run('INSERT INTO media(owner_id,url,kind,size) VALUES(?,?,?,?)', me.id, urlPath, kind, size);
+    return send(res, 201, { url: urlPath, kind, size, file_name: fileName, max_bytes: maxSize });
+  }
   let body = {};
   if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
-    try { body = await readJson(req, seg[0] === 'upload' ? 30_000_000 : seg[0] === 'vault' ? 8_000_000 : 2_000_000); }
+    try { body = await readJson(req, seg[0] === 'upload' ? 280_000_000 : seg[0] === 'vault' ? 8_000_000 : 2_000_000); }
     catch { return err(res, 400, 'ভুল তথ্য পাঠানো হয়েছে'); }
   }
   const S = (v, max = 5000) => String(v ?? '').trim().slice(0, max);
@@ -423,6 +488,7 @@ async function api(req, res, url) {
   if (seg[0] === 'config') return send(res, 200, {
     payments: { stripe: !!process.env.STRIPE_SECRET_KEY, bkash: !!process.env.BKASH_APP_KEY, status: (process.env.STRIPE_SECRET_KEY || process.env.BKASH_APP_KEY) ? 'configured' : 'config_required' },
     ai: { gemini: !!process.env.GEMINI_API_KEY, status: process.env.GEMINI_API_KEY ? 'configured' : 'config_required' },
+    upload: { video_max_bytes: VIDEO_MAX_BYTES, video_max_mb: Math.round(VIDEO_MAX_BYTES / 1_000_000) },
     facebook: { configured: fbConfig().configured, page_url: FB_PAGE_URL,
       status: fbConfig().configured ? 'configured' : 'config_required' },
     social: Object.fromEntries(PLATFORMS.map((p) => [p.id,
@@ -537,35 +603,20 @@ async function api(req, res, url) {
     return send(res, 200, { user: pub, relation: rel, posts, friends_list });
   }
 
-  // --- upload (base64 JSON; type/size checked) ---
+  // --- upload (base64 JSON; type/size checked; video up to 200MB) ---
   if (seg[0] === 'upload' && method === 'POST') {
     if (needAuth()) return;
-    const UPLOAD_TYPES = {
-      'image/png': ['png', 'image', 8_000_000], 'image/jpeg': ['jpg', 'image', 8_000_000],
-      'image/jpg': ['jpg', 'image', 8_000_000], 'image/gif': ['gif', 'image', 8_000_000],
-      'image/webp': ['webp', 'image', 8_000_000],
-      'video/mp4': ['mp4', 'video', 25_000_000], 'video/webm': ['webm', 'video', 25_000_000],
-      'video/quicktime': ['mov', 'video', 25_000_000],
-      'audio/webm': ['webm', 'audio', 10_000_000], 'audio/mpeg': ['mp3', 'audio', 10_000_000],
-      'audio/mp3': ['mp3', 'audio', 10_000_000], 'audio/mp4': ['m4a', 'audio', 10_000_000],
-      'audio/x-m4a': ['m4a', 'audio', 10_000_000], 'audio/ogg': ['ogg', 'audio', 10_000_000],
-      'audio/wav': ['wav', 'audio', 10_000_000], 'audio/x-wav': ['wav', 'audio', 10_000_000],
-      'application/pdf': ['pdf', 'file', 10_000_000], 'text/plain': ['txt', 'file', 2_000_000],
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx', 'file', 10_000_000],
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx', 'file', 10_000_000],
-      'application/zip': ['zip', 'file', 15_000_000], 'text/vtt': ['vtt', 'file', 1_000_000],
-    };
     const m = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+)(?:;[^;,]+)*;base64,(.+)$/i.exec(String(body.dataUrl || ''));
     const spec = m && UPLOAD_TYPES[m[1].toLowerCase()];
     if (!spec) return err(res, 400, 'এই ধরনের ফাইল দেওয়া যাবে না (ছবি/ভিডিও/অডিও/নথি/VTT চলবে)');
     const [ext, kind, maxSize] = spec;
     const buf = Buffer.from(m[2], 'base64');
-    if (buf.length > maxSize) return err(res, 413, `ফাইল অনেক বড় — সর্বোচ্চ ${Math.round(maxSize / 1_000_000)}MB`);
+    if (buf.length > maxSize) return err(res, 413, uploadTooBig(kind, maxSize, buf.length));
     const fname = `${me.id}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
     fs.writeFileSync(path.join(UPLOAD_DIR, fname), buf);
     const urlPath = '/uploads/' + fname;
     run('INSERT INTO media(owner_id,url,kind,size) VALUES(?,?,?,?)', me.id, urlPath, kind, buf.length);
-    return send(res, 201, { url: urlPath, kind, size: buf.length, file_name: S(body.name, 200) });
+    return send(res, 201, { url: urlPath, kind, size: buf.length, file_name: S(body.name, 200), max_bytes: maxSize });
   }
 
   // --- albums (Facebook-style composer) ---
@@ -1544,6 +1595,23 @@ async function api(req, res, url) {
   };
   const liveRow = (l) => ({ ...l, host: publicUser(one('SELECT * FROM users WHERE id=?', l.host_id)),
     viewer_count: one("SELECT COUNT(*) c FROM live_viewers WHERE live_id=? AND left_at=''", l.id).c });
+  // Live Producer eligibility (notes: account 60 days + 100 followers).
+  // Reported honestly; our live room/chat still opens, real broadcast
+  // needs a streaming server (config-required) either way.
+  const liveEligibility = (u) => {
+    const ageDays = Math.max(0, Math.floor((Date.now() - new Date(u.created_at + 'Z').getTime()) / 86400000) || 0);
+    const followers = one('SELECT COUNT(*) c FROM followers WHERE following_id=?', u.id).c;
+    return { account_age_days: ageDays, account_age_required: 60,
+      followers, followers_required: 100,
+      eligible: ageDays >= 60 && followers >= 100 };
+  };
+  const canSeeLive = (l, u) => {
+    if (!l.audience || l.audience === 'public') return true;
+    if (!u) return false;
+    if (l.host_id === u.id || isStaff(u)) return true;
+    if (l.audience === 'private') return false;
+    return isFriend(l.host_id, u.id);
+  };
 
   // --- account recovery / email verification (unauthenticated completion) ---
   if (seg[0] === 'auth' && seg[1] === 'recover' && method === 'POST') {
@@ -1712,22 +1780,28 @@ async function api(req, res, url) {
   if (seg[0] === 'live' && method === 'POST' && !seg[1]) {
     if (needAuth()) return;
     if (S(body.title, 150).length < 2) return err(res, 400, 'লাইভের শিরোনাম দিন');
-    const r = run('INSERT INTO live_sessions(host_id,title) VALUES(?,?)', me.id, S(body.title, 150));
+    const liveAud = ['public', 'friends', 'private'].includes(body.audience) ? body.audience : 'public';
+    const r = run('INSERT INTO live_sessions(host_id,title,description,audience) VALUES(?,?,?,?)',
+      me.id, S(body.title, 150), S(body.description, 1000), liveAud);
     const live = one('SELECT * FROM live_sessions WHERE id=?', Number(r.lastInsertRowid));
     run('INSERT OR IGNORE INTO live_viewers(live_id,user_id) VALUES(?,?)', live.id, me.id);
     for (const f of q('SELECT follower_id FROM followers WHERE following_id=?', me.id))
       notify(f.follower_id, me.id, 'live', `${me.name} লাইভে এসেছেন: ${live.title}`, live.id);
-    return send(res, 201, { live: liveRow(live),
+    return send(res, 201, { live: liveRow(live), eligibility: liveEligibility(me),
       note: 'লাইভ সেশন তৈরি হয়েছে — আসল ভিডিও স্ট্রিমিংয়ের জন্য streaming server যুক্ত করতে হবে (config required)' });
   }
   if (seg[0] === 'live' && method === 'GET' && !seg[1]) {
-    const rows = q("SELECT * FROM live_sessions WHERE status='live' ORDER BY id DESC LIMIT 50");
-    return send(res, 200, { live: rows.map(liveRow) });
+    const rows = q("SELECT * FROM live_sessions WHERE status='live' ORDER BY id DESC LIMIT 50")
+      .filter((l) => canSeeLive(l, me));
+    return send(res, 200, { live: rows.map(liveRow),
+      eligibility: me ? liveEligibility(me) : null,
+      streaming: { status: process.env.STREAMING_URL ? 'configured' : 'config_required' } });
   }
   if (seg[0] === 'live' && seg[1] && seg[2] === 'join' && method === 'POST') {
     if (needAuth()) return;
     const live = one('SELECT * FROM live_sessions WHERE id=?', Number(seg[1]));
     if (!live) return err(res, 404, 'লাইভ পাওয়া যায়নি');
+    if (!canSeeLive(live, me)) return err(res, 403, 'এই লাইভ আপনার জন্য নয় (দর্শক সীমিত)');
     if (live.status !== 'live') return err(res, 400, 'লাইভ শেষ হয়ে গেছে');
     run(`INSERT INTO live_viewers(live_id,user_id,joined_at,left_at) VALUES(?,?,datetime('now'),'')
       ON CONFLICT(live_id,user_id) DO UPDATE SET joined_at=datetime('now'), left_at=''`, live.id, me.id);
@@ -2077,7 +2151,7 @@ async function api(req, res, url) {
         ORDER BY member_count DESC, g.id DESC LIMIT 10`),
       pages: q(`SELECT pg.*, (SELECT COUNT(*) FROM page_followers f WHERE f.page_id=pg.id) follower_count
         FROM pages pg ORDER BY follower_count DESC, pg.id DESC LIMIT 10`),
-      live: q("SELECT * FROM live_sessions WHERE status='live' ORDER BY id DESC LIMIT 10").map(liveRow),
+      live: q("SELECT * FROM live_sessions WHERE status='live' ORDER BY id DESC LIMIT 10").filter((l) => canSeeLive(l, me)).map(liveRow),
     });
   }
   if (seg[0] === 'birthdays' && seg[1] === 'today' && method === 'GET') {

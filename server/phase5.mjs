@@ -508,8 +508,9 @@ export async function handlePhase5(ctx) {
     if (S(body.title, 150).length < 2) return err(res, 400, 'লাইভের শিরোনাম দিন'), true;
     const when = new Date(body.scheduled_at || '');
     if (Number.isNaN(when.getTime())) return err(res, 400, 'সঠিক সময় দিন'), true;
-    const r = run('INSERT INTO scheduled_lives(host_id,title,scheduled_at) VALUES(?,?,?)',
-      me.id, S(body.title, 150), when.toISOString());
+    const aud = ['public', 'friends', 'private'].includes(body.audience) ? body.audience : 'public';
+    const r = run('INSERT INTO scheduled_lives(host_id,title,scheduled_at,description,audience) VALUES(?,?,?,?,?)',
+      me.id, S(body.title, 150), when.toISOString(), S(body.description, 1000), aud);
     const row = one('SELECT * FROM scheduled_lives WHERE id=?', Number(r.lastInsertRowid));
     return send(res, 201, { scheduled: { ...row, host: publicUser(me), status: 'scheduled' } }), true;
   }

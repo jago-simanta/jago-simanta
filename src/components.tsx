@@ -6,6 +6,7 @@ import { VideoPlayer, ChannelSubscribe, FavoriteButton, EmojiPicker, parseJson }
 import { Icon } from './icons';
 import { openSheet } from './nav';
 import { ConfirmSheet } from './fbsheets';
+import { currentLang, t } from './i18n';
 
 export const toast = (msg: string) => window.dispatchEvent(new CustomEvent('js-toast', { detail: msg }));
 export const errMsg = (e: any) => toast(e?.message || 'সমস্যা হয়েছে');
@@ -369,11 +370,11 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
             {p.my_reaction
               ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
                   {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>
-              : <><Icon name="like" size={21} /> লাইক{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>}
+              : <><Icon name="like" size={21} /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 ? ' · ' + p.reaction_total : ''}</>}
           </button>
         </span>
-        <button onClick={() => setShowComments(true)}><Icon name="comment" size={21} /> মন্তব্য{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
-        <button onClick={() => setShowShare(true)}><Icon name="share" size={21} /> শেয়ার{p.share_count > 0 ? ' · ' + p.share_count : ''}</button>
+        <button onClick={() => setShowComments(true)}><Icon name="comment" size={21} /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' · ' + p.comment_count : ''}</button>
+        <button onClick={() => setShowShare(true)}><Icon name="share" size={21} /> {t(currentLang(), 'share')}{p.share_count > 0 ? ' · ' + p.share_count : ''}</button>
       </div>
       {showComments && (
         <FbSheet tall title={'মন্তব্য' + (p.comment_count ? ' (' + p.comment_count + ')' : '')}

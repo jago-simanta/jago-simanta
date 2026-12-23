@@ -320,3 +320,23 @@ needed). Checklist unchanged: ✅19 / 🟡11 / ⚙️2.
   env placeholders sync:false for all new vars. API rate limit raised
   600→1200/min (test suite + real use headroom). Tests 453 passed,
   0 failed; frontend build OK. Not deployed yet.
+
+- **Language / Reel creation / Live Producer / 200MB video
+  (2026-12-23, Facebook-notes deep pass):** Settings → Language and
+  region → Suggested 6 + All 107 languages alphabetical, native names,
+  search, tap applies immediately (no save button), persisted in
+  localStorage + profile `language`; real UI translation bn/en/ar/hi/ur
+  (95 keys: tab bar, composer, post like/comment/share, menu, settings
+  headings), other languages selectable with honest English fallback
+  (note on screen). Reel creation 3 steps (Add video 9:16/3–90s dashed
+  box → Edit trim/text/sticker/own audio → Share caption/audience/
+  schedule/Publish) with step rail + 9:16 phone preview; trim_start/
+  trim_end + overlay captions stored and honoured by the player.
+  Live Producer setup (title/description/audience sheet, camera preview
+  + mic toggle, Go Live) with honest eligibility checklist (account
+  60 days + 100 followers, real counts); private/friends live hidden
+  from others and join denied; real broadcast still streaming-server
+  config-required. Video upload limit 25MB → **200MB** via streamed
+  raw upload (`POST /api/upload-raw`, no base64 blow-up), clear Bengali
+  413 over the limit, client pre-check with the same message.
+  Tests 497 passed, 0 failed; build OK. Not deployed yet.

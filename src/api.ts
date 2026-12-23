@@ -46,10 +46,53 @@ export async function compressImage(file: File): Promise<File> {
     return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch { return file; }
 }
-export async function uploadFile(file: File): Promise<{ url: string; kind: string }> {
+export const VIDEO_MAX_BYTES = 200_000_000; // 200MB (owner's 40MB video must fit)
+export const UPLOAD_LIMITS: Record<string, number> = {
+  video: VIDEO_MAX_BYTES, image: 8_000_000, audio: 10_000_000, file: 15_000_000,
+};
+const EXT_MIME: Record<string, string> = {
+  mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+  webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav',
+  pdf: 'application/pdf', txt: 'text/plain', zip: 'application/zip', vtt: 'text/vtt',
+};
+export function uploadKind(file: File): string {
+  const mime = file.type || EXT_MIME[file.name.split('.').pop()?.toLowerCase() || ''] || '';
+  if (mime.startsWith('video/')) return 'video';
+  if (mime.startsWith('image/')) return 'image';
+  if (mime.startsWith('audio/')) return 'audio';
+  return 'file';
+}
+/* Raw binary upload (streamed by the server to disk) so a 200MB video
+   does not become a ~267MB base64 JSON body. Size is checked here first
+   so the owner gets a clear message before anything is sent. */
+export async function uploadFile(file: File): Promise<{ url: string; kind: string; size?: number }> {
   const f = await compressImage(file);
-  const dataUrl = await fileToDataUrl(f);
-  return api('/upload', 'POST', { dataUrl, filename: f.name, name: f.name, mime: f.type });
+  const kind = uploadKind(f);
+  const limit = UPLOAD_LIMITS[kind];
+  if (f.size > limit) {
+    const mb = Math.round(limit / 1_000_000);
+    const got = (f.size / 1_000_000).toFixed(1);
+    throw new Error(kind === 'video'
+      ? `ভিডিওটি অনেক বড় (${got}MB) — সর্বোচ্চ ${mb}MB পর্যন্ত ভিডিও দেওয়া যাবে। ছোট করে আবার দিন।`
+      : `ফাইলটি অনেক বড় (${got}MB) — সর্বোচ্চ ${mb}MB পর্যন্ত দেওয়া যাবে।`);
+  }
+  const mime = f.type || EXT_MIME[f.name.split('.').pop()?.toLowerCase() || '']
+    || 'application/octet-stream';
+  const res = await fetch('/api/upload-raw', {
+    method: 'POST',
+    headers: {
+      'Content-Type': mime,
+      'X-File-Name': encodeURIComponent(f.name),
+      'X-File-Size': String(f.size),
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    body: f,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'আপলোড হয়নি — আবার চেষ্টা করুন');
+  return data;
 }
 export const REACTIONS: [string, string, string][] = [
   ['like', '👍', 'লাইক'], ['love', '❤️', 'ভালোবাসা'], ['care', '🥰', 'যত্ন'],

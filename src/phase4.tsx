@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, uploadFile, setToken } from './api';
+import { AudienceSheet, AUDIENCE_LABEL } from './fbsheets';
+import { currentLang, t } from './i18n';
 
 // Phase 4: explore, live, fundraisers, favorites, contacts/birthdays, shop, orders,
 // account security, recovery, rich stories, video tools, messenger tools, marketplace/ads/
@@ -172,6 +174,11 @@ export function ExploreView({ me, go }: any) {
 export function LiveView({ me, go }: any) {
   const [rooms, setRooms] = useState<any[]>([]);
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [audience, setAudience] = useState('public');
+  const [audSheet, setAudSheet] = useState(false);
+  const [eligibility, setEligibility] = useState<any>(null);
+  const [muted, setMuted] = useState(false);
   const [active, setActive] = useState<any>(null);
   const [chat, setChat] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
@@ -209,7 +216,7 @@ export function LiveView({ me, go }: any) {
   };
   const scheduleLive = async () => {
     if (!sched.title.trim() || !sched.scheduled_at) { toast4('শিরোনাম ও সময় দুটোই দিন'); return; }
-    if (await act(() => api('/live/schedule', 'POST', sched), '🗓 লাইভের সময় ঠিক হয়েছে')) {
+    if (await act(() => api('/live/schedule', 'POST', { ...sched, description: description.trim(), audience }), '🗓 লাইভের সময় ঠিক হয়েছে')) {
       setSched({ title: '', scheduled_at: '' }); loadScheduled();
     }
   };
@@ -223,7 +230,7 @@ export function LiveView({ me, go }: any) {
   const isHost = !!(me && active && (active.host_id === me.id || active.author_id === me.id || detail?.host?.id === me.id || detail?.host_id === me.id));
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const load = () => api('/live').then((r: any) => setRooms(r.rooms || r.live || [])).catch(err4);
+  const load = () => api('/live').then((r: any) => { setRooms(r.rooms || r.live || []); if (r.eligibility) setEligibility(r.eligibility); }).catch(err4);
   useEffect(() => { load(); }, []);
   useEffect(() => {
     if (!active) return;
@@ -240,8 +247,18 @@ export function LiveView({ me, go }: any) {
     } catch { toast4('ক্যামেরা চালু করা যায়নি — ব্রাউজারে অনুমতি দিন'); }
   };
   const create = async () => {
-    const r = await act(() => api('/live', 'POST', { title }), '🔴 লাইভ রুম তৈরি হয়েছে');
-    if (r) { setTitle(''); load(); if (r.room || r.live) setActive(r.room || r.live); }
+    if (title.trim().length < 2) { toast4('লাইভের শিরোনাম দিন'); return; }
+    const r = await act(() => api('/live', 'POST',
+      { title: title.trim(), description: description.trim(), audience }),
+      '🔴 লাইভ রুম তৈরি হয়েছে');
+    if (r) {
+      if (r.eligibility) setEligibility(r.eligibility);
+      load(); if (r.room || r.live) setActive(r.room || r.live);
+    }
+  };
+  const toggleMute = () => {
+    const next = !muted; setMuted(next);
+    streamRef.current?.getAudioTracks().forEach((tr) => { tr.enabled = !next; });
   };
   const join = async (room: any) => {
     const r = await act(() => api(`/live/${room.id}/join`, 'POST', {}), 'লাইভে যোগ দিয়েছেন');
@@ -256,15 +273,57 @@ export function LiveView({ me, go }: any) {
     if (r) { setMsg(''); api(`/live/${active.id}/chat`).then((x: any) => setChat(x.messages || x.chat || [])).catch(() => {}); }
   };
   return <div>
-    <div className="card"><h2>🔴 লাইভ</h2>
-      <p className="muted">⚠️ সম্প্রচার এখনো যুক্ত নয় — শুধু নিজের ক্যামেরা প্রিভিউ + চ্যাট। আসল ভিডিও সম্প্রচারের জন্য স্ট্রিমিং সার্ভার (config) লাগবে। দর্শক সংখ্যা আসল (যারা যোগ দিয়েছেন)।</p>
-      {me ? <div className="row"><input placeholder="লাইভের শিরোনাম" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1 }} />
-        <button className="btn" onClick={create}>🔴 লাইভ রুম খুলুন</button></div>
-        : <button className="btn" onClick={() => go('auth')}>লাইভ করতে লগইন করুন</button>}
-      <div className="row" style={{ marginTop: 8 }}>
-        <button className="btn small grey" title="নিজের ক্যামেরা প্রিভিউ" onClick={camera}>{camOn ? '📷 ক্যামেরা বন্ধ করুন' : '📷 ক্যামেরা প্রিভিউ চালু করুন'}</button>
+    <div className="card live-producer">
+      <h2>🔴 {t(currentLang(), 'liveProducer')}</h2>
+      <p className="muted">⚠️ আসল ভিডিও সম্প্রচার এখনো যুক্ত নয় — স্ট্রিমিং সার্ভার (config) লাগবে।
+        এখন লাইভ রুম + নিজের ক্যামেরা প্রিভিউ + চ্যাট + আসল দর্শক সংখ্যা কাজ করে।
+        ভুয়া দর্শক/ভুয়া সম্প্রচার দেখানো হয় না।</p>
+      {me && eligibility && (
+        <div className="live-eligibility" aria-label="লাইভের যোগ্যতা">
+          <b>লাইভের যোগ্যতা (ফেসবুকের নিয়ম অনুযায়ী)</b>
+          <div>{eligibility.account_age_days >= eligibility.account_age_required ? '✅' : '⬜'}
+            {' '}অ্যাকাউন্টের বয়স {eligibility.account_age_days} দিন
+            (লাগবে {eligibility.account_age_required} দিন)</div>
+          <div>{eligibility.followers >= eligibility.followers_required ? '✅' : '⬜'}
+            {' '}ফলোয়ার {eligibility.followers} জন
+            (লাগবে {eligibility.followers_required} জন)</div>
+          <div className="muted">{eligibility.eligible
+            ? '✅ যোগ্যতা পূরণ হয়েছে।'
+            : 'যোগ্যতা এখনো পূরণ হয়নি — তবু আমাদের লাইভ রুম/চ্যাট খুলতে পারবেন; আসল সম্প্রচার স্ট্রিমিং সার্ভার যুক্ত হলে যোগ্যতা অনুযায়ী চালু হবে।'}</div>
+        </div>)}
+      {me ? <div>
+        <label className="fb-fieldlabel">{t(currentLang(), 'title')} *</label>
+        <input placeholder="লাইভের শিরোনাম" value={title}
+          onChange={(e) => setTitle(e.target.value)} />
+        <label className="fb-fieldlabel">{t(currentLang(), 'description')}</label>
+        <textarea placeholder="লাইভে কী হবে, লিখুন…" value={description} rows={3}
+          onChange={(e) => setDescription(e.target.value)} />
+        <label className="fb-fieldlabel">👁 {t(currentLang(), 'chooseAudience')}</label>
+        <button type="button" className="fb-privacyrow" onClick={() => setAudSheet(true)}>
+          <span className="fb-setic">👁</span>
+          <span style={{ flex: 1 }}>{AUDIENCE_LABEL[audience] || audience}</span>
+          <span className="fb-chev">›</span>
+        </button>
+        <div className="live-preview">
+          {camOn
+            ? <video ref={videoRef} autoPlay muted playsInline />
+            : <div className="live-preview-empty">
+                <span style={{ fontSize: 44 }}>📷</span>
+                <b>ক্যামেরা প্রিভিউ</b>
+                <span>ক্যামেরা চালু করলে এখানে নিজেকে দেখবেন</span>
+              </div>}
+          <span className="live-preview-badge">🔴 LIVE</span>
+        </div>
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="btn small grey" title="নিজের ক্যামেরা প্রিভিউ" onClick={camera}>
+            {camOn ? '📷 ক্যামেরা বন্ধ করুন' : '📷 ক্যামেরা প্রিভিউ চালু করুন'}</button>
+          {camOn && <button className="btn small grey" onClick={toggleMute}>
+            {muted ? '🎙 মাইক চালু করুন' : '🔇 মাইক বন্ধ করুন'}</button>}
+        </div>
+        <button className="fb-bigblue" style={{ marginTop: 12 }} onClick={create}>
+          🔴 {t(currentLang(), 'goLive')}</button>
       </div>
-      {camOn && <video ref={videoRef} autoPlay muted playsInline className="post-media" style={{ marginTop: 8 }} />}
+        : <button className="btn" onClick={() => go('auth')}>লাইভ করতে লগইন করুন</button>}
       {me && <div style={{ marginTop: 12 }}>
         <h3>🗓 লাইভের সময় আগে থেকে ঠিক করুন</h3>
         <input placeholder="লাইভের শিরোনাম" value={sched.title} onChange={(e) => setSched({ ...sched, title: e.target.value })} />
@@ -320,11 +379,20 @@ export function LiveView({ me, go }: any) {
       {rooms.length === 0 && <p className="muted">এখন কেউ লাইভে নেই।</p>}
       {rooms.map((r: any) => <div key={r.id} className="row" style={{ padding: '7px 0', borderBottom: '1px solid var(--border)' }}>
         <div style={{ flex: 1, minWidth: 0 }}><b>🔴 {r.title}</b>
-          <div className="muted">{r.host_name || r.author_name || ''} · 👁 {r.viewer_count ?? r.viewers ?? 0} দর্শক · {dt(r.created_at)}</div></div>
+          <div className="muted">{r.host?.name || r.host_name || r.author_name || ''} · 👁 {r.viewer_count ?? r.viewers ?? 0} দর্শক · {dt(r.created_at)}
+            {r.audience && r.audience !== 'public' ? ' · ' + (AUDIENCE_LABEL[r.audience] || r.audience) : ''}</div>
+          {r.description && <div className="muted">{r.description}</div>}</div>
         {me ? <button className="btn small green" onClick={() => join(r)}>যোগ দিন</button>
           : <button className="btn small grey" onClick={() => go('auth')}>লগইন করে যোগ দিন</button>}
       </div>)}
     </div>
+    {audSheet && (
+      <AudienceSheet value={audience} includeIds={[]} excludeIds={[]}
+        onClose={() => setAudSheet(false)}
+        onDone={(v) => {
+          setAudience(v === 'close' || v === 'custom' || v === 'exclude' ? 'private' : v);
+          setAudSheet(false);
+        }} />)}
   </div>;
 }
 

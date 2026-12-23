@@ -113,11 +113,16 @@ function migrate(db) {
   add('live_chat', 'pinned', 'INTEGER NOT NULL DEFAULT 0');
   add('live_chat', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
   add('live_sessions', 'slow_mode_seconds', 'INTEGER NOT NULL DEFAULT 0');
+  // Live Producer setup: description + audience on live/scheduled lives.
+  add('live_sessions', 'description', "TEXT DEFAULT ''");
+  add('live_sessions', 'audience', "TEXT NOT NULL DEFAULT 'public'");
   add('profiles', 'a11y_font_size', "TEXT NOT NULL DEFAULT 'normal'");
   add('profiles', 'a11y_reduce_motion', 'INTEGER NOT NULL DEFAULT 0');
   add('profiles', 'a11y_high_contrast', 'INTEGER NOT NULL DEFAULT 0');
   add('profiles', 'a11y_data_saver', 'INTEGER NOT NULL DEFAULT 0');
   db.exec(PHASE5_SCHEMA);
+  add('scheduled_lives', 'description', "TEXT DEFAULT ''");
+  add('scheduled_lives', 'audience', "TEXT NOT NULL DEFAULT 'public'");
   add('business_customers', 'phone', "TEXT DEFAULT ''");
   add('business_customers', 'email', "TEXT DEFAULT ''");
   db.exec(PHASE6_SCHEMA);

@@ -2955,6 +2955,77 @@ try {
   const bin2 = await call('GET', '/recycle', A);
   check('restored post leaves recycle bin', !bin2.data.posts.some((x) => x.id === delPost.data.post.id));
 
+  // Language system: tap applies immediately, persisted on profile
+  const langSet = await call('PUT', '/profile', B, { language: 'hi' });
+  check('language hi persisted on profile', langSet.status === 200 && langSet.data.user.language === 'hi');
+  const meLang = await call('GET', '/me', B);
+  check('language survives reload (/me)', meLang.data.user.language === 'hi');
+  const langFr = await call('PUT', '/profile', B, { language: 'fr' });
+  check('untranslated language selectable (fr, English fallback in UI)',
+    langFr.status === 200 && langFr.data.user.language === 'fr');
+  await call('PUT', '/profile', B, { language: 'bn' });
+
+  // Video upload limit raised: raw stream, 26MB (> old 25MB) accepted,
+  // declared >200MB rejected with a clear Bengali message.
+  const cfgUp = await call('GET', '/config', A);
+  check('config reports 200MB video limit',
+    cfgUp.data.upload?.video_max_bytes === 200_000_000 && cfgUp.data.upload?.video_max_mb === 200);
+  const rawBig = await fetch(BASE + '/upload-raw', {
+    method: 'POST',
+    headers: { 'Content-Type': 'video/mp4', 'X-File-Name': encodeURIComponent('বড় ভিডিও.mp4'),
+      'X-File-Size': String(26_000_001), Authorization: 'Bearer ' + A },
+    body: new Uint8Array(26_000_001),
+  });
+  const rawBigData = await rawBig.json().catch(() => ({}));
+  check('raw video upload 26MB accepted (above old limit)',
+    rawBig.status === 201 && rawBigData.kind === 'video' && rawBigData.size === 26_000_001,
+    JSON.stringify(rawBigData).slice(0, 200));
+  const rawTooBig = await fetch(BASE + '/upload-raw', {
+    method: 'POST',
+    headers: { 'Content-Type': 'video/mp4', 'X-File-Name': 'huge.mp4',
+      'X-File-Size': String(200_000_001), Authorization: 'Bearer ' + A },
+    body: new Uint8Array(1024),
+  });
+  const rawTooBigData = await rawTooBig.json().catch(() => ({}));
+  check('video over 200MB rejected 413 with clear message',
+    rawTooBig.status === 413 && String(rawTooBigData.error || '').includes('200MB'),
+    JSON.stringify(rawTooBigData).slice(0, 200));
+  const rawNoAuth = await fetch(BASE + '/upload-raw', {
+    method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: new Uint8Array(10) });
+  check('raw upload without login denied', rawNoAuth.status === 401);
+
+  // Reel 3-step payload: trim + overlay captions + schedule stored
+  const reel3 = await call('POST', '/posts', A, { type: 'reel', title: '৩ ধাপ রিল',
+    description: 'ক্যাপশন #reel', hashtags: '#reel', media_url: rawBigData.url,
+    media_kind: 'video', trim_start: 2, trim_end: 32, captions: '🔥 উখিয়া সীমান্ত',
+    audience: 'public' });
+  check('reel with trim + overlay text stored',
+    reel3.status === 201 && Number(reel3.data.post.trim_start) === 2
+    && Number(reel3.data.post.trim_end) === 32
+    && reel3.data.post.captions.includes('উখিয়া'));
+  const reelSched = await call('POST', '/posts', A, { type: 'reel', title: 'শিডিউল রিল',
+    media_url: '/uploads/sched-reel.mp4', media_kind: 'video',
+    scheduled_at: new Date(Date.now() + 3600_000).toISOString() });
+  check('reel schedule stored (not published yet)',
+    reelSched.status === 201 && reelSched.data.post.publish_state === 'scheduled');
+
+  // Live Producer: description + audience + honest eligibility
+  const liveProd = await call('POST', '/live', A,
+    { title: 'প্রোডিউসার লাইভ', description: 'সীমান্ত থেকে সরাসরি', audience: 'private' });
+  check('live producer description/audience stored',
+    liveProd.status === 201 && liveProd.data.live.description === 'সীমান্ত থেকে সরাসরি'
+    && liveProd.data.live.audience === 'private');
+  check('live eligibility honest (60 days + 100 followers, not yet)',
+    liveProd.data.eligibility?.account_age_required === 60
+    && liveProd.data.eligibility?.followers_required === 100
+    && liveProd.data.eligibility?.eligible === false);
+  const liveListPriv = await call('GET', '/live', B);
+  check('private live hidden from others',
+    !liveListPriv.data.live.some((l) => l.id === liveProd.data.live.id));
+  const liveJoinPriv = await call('POST', `/live/${liveProd.data.live.id}/join`, B, {});
+  check('private live join denied for others', liveJoinPriv.status === 403);
+  await call('POST', `/live/${liveProd.data.live.id}/end`, A, {});
+
   // CSRF: cookie-only request (no Authorization) must be 401 — API is Bearer-only
   const cookieOnly = await fetch(BASE + '/posts', {
     method: 'POST',

@@ -5,6 +5,7 @@ import { Avatar, SPREAD_PLATFORMS, toast, errMsg } from './components';
 import { Icon } from './icons';
 import { useBackStack } from './nav';
 import { AudienceSheet, AUDIENCE_LABEL, startUploadProgress } from './fbsheets';
+import { currentLang, t } from './i18n';
 
 /* ONE Facebook-style composer flow (owner screenshots):
    নতুন পোস্ট (chips + কী ভাবছেন? + Add media + Next)
@@ -234,9 +235,9 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
       <div className="fbcomp-screen">
         <div className="fbcomp-head">
           <button className="fbcomp-x" aria-label="বন্ধ করুন" onClick={closeAll}>✕</button>
-          <b>{mode === 'reel' ? 'নতুন রিল' : mode === 'story' ? 'নতুন স্টোরি' : 'নতুন পোস্ট'}</b>
+          <b>{mode === 'reel' ? t(currentLang(), 'newReel') : mode === 'story' ? t(currentLang(), 'newStory') : t(currentLang(), 'newPost')}</b>
           <button className={'fbcomp-postpill' + (hasContent ? ' ready' : '')}
-            disabled={!hasContent || uploading > 0} onClick={next}>পোস্ট</button>
+            disabled={!hasContent || uploading > 0} onClick={next}>{t(currentLang(), 'postAction')}</button>
         </div>
         <div className="fbcomp-body">
           <div className="fbcomp-who">
@@ -253,7 +254,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
             </div>
           </div>
           <div className="fbcomp-modes" role="tablist" aria-label="কী বানাবেন">
-            {([['post', '📝 পোস্ট'], ['reel', '🎬 রিল'], ['story', '⭕ স্টোরি']] as [Mode, string][]).map(([m, label]) => (
+            {([['post', '📝 ' + t(currentLang(), 'postAction')], ['reel', '🎬 ' + t(currentLang(), 'reels')], ['story', '⭕ ' + t(currentLang(), 'stories')]] as [Mode, string][]).map(([m, label]) => (
               <button key={m} className={'fbcomp-mode' + (mode === m ? ' active' : '')}
                 onClick={() => setMode(m)}>{label}</button>))}
           </div>
@@ -274,14 +275,14 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
             style={bg && !media.length && caption ? { background: bg, color: '#fff' } : undefined}>
             {caption.trim()
               ? <span style={{ whiteSpace: 'pre-wrap' }}>{caption}</span>
-              : <span className="fbcomp-placeholder">কী ভাবছেন?</span>}
+              : <span className="fbcomp-placeholder">{t(currentLang(), 'whatsOnMind')}</span>}
           </button>
           {title.trim() && video && <div className="fbcomp-titleline">🎬 {title}</div>}
           <div className="fbcomp-media">
             {media.length === 0 && (
               <button className="fbcomp-addmedia" onClick={() => galleryRef.current?.click()}>
                 <span className="fbcomp-addmedia-ic">🖼</span>
-                <b>{mode === 'reel' ? 'রিলের ভিডিও দিন' : 'ছবি/ভিডিও দিন'}</b>
+                <b>{mode === 'reel' ? t(currentLang(), 'addVideo') : t(currentLang(), 'addMedia')}</b>
                 <span className="muted">চাপ দিলে ফোনের গ্যালারি খুলবে</span>
               </button>)}
             {media.map((m) => (
@@ -312,7 +313,7 @@ export function FbComposer({ me, initial, groupId, pageId, onClose, onDone, onNe
           <button className="fbcomp-gallery" aria-label="গ্যালারি থেকে ছবি/ভিডিও"
             onClick={() => galleryRef.current?.click()}><Icon name="photo" size={28} /></button>
           <button className="fbcomp-next" disabled={uploading > 0} onClick={next}>
-            {uploading > 0 ? 'আপলোড হচ্ছে…' : 'পরের (Next)'}</button>
+            {uploading > 0 ? t(currentLang(), 'loading') : t(currentLang(), 'next')}</button>
         </div>
         <input ref={galleryRef} type="file" accept="image/*,video/*" multiple
           style={{ display: 'none' }} aria-label="গ্যালারি"
@@ -481,7 +482,7 @@ function ReviewScreen(props: any) {
       </div>
       <div className="fbcomp-bottom fbcomp-bottom-post">
         <button className="fbcomp-post" disabled={busy} onClick={onPublish}>
-          {busy ? 'অপেক্ষা করুন…' : mode === 'story' ? 'স্টোরি দিন' : 'পোস্ট করুন'}</button>
+          {busy ? t(currentLang(), 'loading') : mode === 'story' ? 'স্টোরি দিন' : t(currentLang(), 'publish')}</button>
       </div>
     </div>
   );
