@@ -269,6 +269,12 @@ try {
   check('share to group', shareGroup.status === 201 && shareGroup.data.post.group_id === gid);
   const shareMsg = await call('POST', `/posts/${postId}/share`, A, { user_id: bId });
   check('share via messenger', shareMsg.status === 201 && !!shareMsg.data.conversation_id);
+  const shareCap = await call('POST', `/posts/${postId}/share`, B, { note: 'দেখুন সবাই', audience: 'private' });
+  check('share caption + audience honoured', shareCap.status === 201 && shareCap.data.post.body === 'দেখুন সবাই'
+    && shareCap.data.post.audience === 'private' && shareCap.data.post.shared_from_id === postId
+    && !!shareCap.data.post.shared_post);
+  const shareBadAud = await call('POST', `/posts/${postId}/share`, B, { audience: 'bogus' });
+  check('share bad audience falls back public', shareBadAud.status === 201 && shareBadAud.data.post.audience === 'public');
 
   // stories: close friends, view/viewers, react, reply, archive, highlights
   await call('POST', '/account/close-friends', A, { user_id: bId });

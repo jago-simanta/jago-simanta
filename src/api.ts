@@ -3,6 +3,7 @@ export type Post = { id: number; author_id: number; type: string; body: string; 
   quality_urls?: { sd?: string; hd?: string } | string; caption_vtt_url?: string; trim_start?: number; trim_end?: number;
   cover_url?: string; remix_of_id?: number | null; media_urls?: string[] | string;
   link_url?: string; link_title?: string; link_description?: string; link_image?: string;
+  shared_from_id?: number | null; shared_post?: { id: number; author_name: string; headline: string; title: string; body: string; media_url: string; media_kind: string; type: string } | null;
   fb_crosspost?: number; fb_status?: string; fb_post_id?: string; fb_source?: string; fb_source_id?: string };
 
 let token = localStorage.getItem('js_token') || '';
@@ -50,5 +51,5 @@ export async function uploadFile(file: File): Promise<{ url: string; kind: strin
 }
 export const REACTIONS: [string, string, string][] = [
   ['like', '👍', 'লাইক'], ['love', '❤️', 'ভালোবাসা'], ['care', '🥰', 'যত্ন'],
-  ['haha', '😆', 'হাসি'], ['wow', '😮', 'অবাক'], ['sad', '😢', 'দুঃখ'], ['angry', '😡', 'রাগ'],
+  ['haha', '😂', 'হাসি'], ['wow', '😮', 'অবাক'], ['sad', '😢', 'দুঃখ'], ['angry', '😡', 'রাগ'],
 ];

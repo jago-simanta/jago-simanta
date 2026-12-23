@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, uploadFile, User, Post } from './api';
 import { toast, errMsg, Avatar, Empty } from './components';
-import { EmojiPicker } from './phase4';
+import { EmojiPicker, STICKERS } from './phase4';
 
 // uploadFile/User/Post imported per contract; referenced to keep types available to parents
 export type { User as Phase3User, Post as Phase3Post };
@@ -173,7 +173,7 @@ export function PostExtras({ post, me, go, onChange }: any) {
 }
 
 /* ---------------- Comments (threaded) ---------------- */
-export function CommentsBlock({ post, me }: any) {
+export function CommentsBlock({ post, me, sheet, onChanged }: any) {
   const [comments, setComments] = useState<any[]>([]);
   const [body, setBody] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
@@ -188,7 +188,9 @@ export function CommentsBlock({ post, me }: any) {
         <Avatar user={c.author} size={30} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <b>{c.author?.name || c.author_name || 'ব্যবহারকারী'}</b>{' '}
-          <span style={{ wordBreak: 'break-word' }}>{c.body}</span>
+          {STICKERS.includes((c.body || '').trim())
+            ? <span className="fb-sticker-comment">{c.body.trim()}</span>
+            : <span style={{ wordBreak: 'break-word' }}>{c.body}</span>}
           {c.media_url && <img className="post-media" loading="lazy" src={c.media_url} alt="" style={{ maxHeight: 260, marginTop: 6 }} />}
           <div className="muted" style={{ fontSize: 12 }}>{dt(c.created_at)} · ❤️ {c.reaction_count || 0}</div>
           <div className="actions">
@@ -205,15 +207,25 @@ export function CommentsBlock({ post, me }: any) {
     </div>
   );
   return (
-    <div className="card">
-      <h4 style={{ margin: '0 0 4px' }}>💬 মন্তব্য ({comments.length})</h4>
+    <div className={sheet ? 'fb-comments-sheet' : 'card'}>
+      {!sheet && <h4 style={{ margin: '0 0 4px' }}>💬 মন্তব্য ({comments.length})</h4>}
       {tops.length ? tops.map((c) => <Row key={c.id} c={c} />) : <p className="muted">এখনো মন্তব্য নেই — প্রথম মন্তব্য করুন</p>}
       {me ? (
-        <div style={{ marginTop: 10 }}>
+        <div className={sheet ? 'fb-comment-input' : undefined} style={{ marginTop: 10 }}>
           {parentId && <p className="muted">↩️ উত্তরে লিখছেন <button className="btn small grey" onClick={() => setParentId(null)}>বাতিল</button></p>}
           {mediaUrl && <img loading="lazy" src={mediaUrl} alt="" style={{ maxWidth: 160, borderRadius: 10, marginBottom: 6 }} />}
+          {sheet && <div className="fb-sticker-strip" aria-label="স্টিকার">
+            {STICKERS.map((st) => (
+              <button key={st} type="button" title="স্টিকার পাঠান" aria-label={'স্টিকার ' + st}
+                onClick={async () => {
+                  const r = await act(() => api(`/posts/${post.id}/comments`, 'POST',
+                    { body: st, parent_id: parentId }));
+                  if (r) { toast(r.held ? 'মন্তব্য অনুমোদনের অপেক্ষায় আছে' : 'স্টিকার পাঠানো হয়েছে ✅');
+                    setParentId(null); if (!r.held) { load(); onChanged?.(); } }
+                }}>{st}</button>))}
+          </div>}
           <div className="row">
-            <input placeholder="মন্তব্য লিখুন… (@username দিয়ে মেনশন)" value={body} onChange={(e) => setBody(e.target.value)} style={{ flex: 1 }}
+            <input autoFocus={!!sheet} placeholder="মন্তব্য লিখুন… (@username দিয়ে মেনশন)" value={body} onChange={(e) => setBody(e.target.value)} style={{ flex: 1 }}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget.nextElementSibling?.nextElementSibling?.nextElementSibling as HTMLElement)?.click(); }} />
             <EmojiPicker onPick={(e) => setBody(body + e)} />
             <label className="btn small grey" title="ছবি/GIF মন্তব্য">🖼<input type="file" accept="image/*" style={{ display: 'none' }}
@@ -222,7 +234,7 @@ export function CommentsBlock({ post, me }: any) {
             <button className="btn small green" onClick={async () => {
               if (!body.trim() && !mediaUrl) return;
               const r = await act(() => api(`/posts/${post.id}/comments`, 'POST', { body, parent_id: parentId, media_url: mediaUrl || undefined }));
-              if (r) { toast(r.held ? 'মন্তব্য অনুমোদনের অপেক্ষায় আছে' : '✅ মন্তব্য হয়েছে'); setBody(''); setMediaUrl(''); setParentId(null); if (!r.held) load(); }
+              if (r) { toast(r.held ? 'মন্তব্য অনুমোদনের অপেক্ষায় আছে' : '✅ মন্তব্য হয়েছে'); setBody(''); setMediaUrl(''); setParentId(null); if (!r.held) { load(); onChanged?.(); } }
             }}>পাঠান</button>
           </div>
         </div>

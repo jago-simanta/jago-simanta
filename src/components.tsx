@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, uploadFile, REACTIONS, Post, User } from './api';
 import { PollBlock, PostExtras, CommentsBlock } from './phase3';
 import { VideoPlayer, ChannelSubscribe, FavoriteButton, EmojiPicker, parseJson } from './phase4';
@@ -22,34 +23,205 @@ export function relTime(iso: string) {
   if (sec < 86400 * 7) return Math.floor(sec / 86400) + ' দিন';
   return d.toLocaleDateString('bn-BD');
 }
+
+export const REACTION_COLORS: Record<string, string> = {
+  like: '#1877f2', love: '#f33e58', care: '#f7b125', haha: '#f7b125',
+  wow: '#f7b125', sad: '#f7b125', angry: '#e9710f',
+};
+export const postLink = (id: number) => window.location.origin + '/#post-' + id;
+export const postShareText = (p: Post) =>
+  [p.headline || p.title || (p.body || '').slice(0, 200), postLink(p.id),
+   '👉 জাগো সীমান্ত ফেসবুক ফলো করুন: https://www.facebook.com/JagoSimanto'].filter(Boolean).join('\n');
+
+/* Facebook-style bottom sheet: slides over the feed, mobile back button
+   closes the sheet first (history entry), feed scroll position untouched. */
+let sheetSeq = 0;
+export function FbSheet({ title, onClose, children, tall }: { title: string; onClose: () => void; children: React.ReactNode; tall?: boolean }) {
+  const idRef = React.useRef(++sheetSeq);
+  const closedRef = React.useRef(false);
+  const close = React.useCallback(() => {
+    if (closedRef.current) return; closedRef.current = true;
+    if ((window.history.state as any)?.jsSheet === idRef.current) window.history.back();
+    else onClose();
+  }, [onClose]);
+  React.useEffect(() => {
+    const y = window.scrollY;
+    window.history.pushState({ jsSheet: idRef.current }, '', window.location.href);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onPop = () => { if (!closedRef.current) { closedRef.current = true; onClose(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      window.scrollTo(0, y);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return createPortal(
+    <div className="fbsheet-back" onClick={close}>
+      <div className={"fbsheet" + (tall ? " fbsheet-tall" : "")} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="fbsheet-grab" />
+        <div className="fbsheet-head"><b>{title}</b>
+          <button className="fbsheet-x" aria-label="বন্ধ করুন" onClick={close}>✕</button></div>
+        <div className="fbsheet-body">{children}</div>
+      </div>
+    </div>, document.body);
+}
+
+/* Facebook-style share sheet: caption + audience + Share now to own feed,
+   plus story / Messenger / WhatsApp / WhatsApp Status / group / Facebook. */
+export function ShareSheet({ post, me, go, onClose, onShared }:
+  { post: Post; me: User | null; go: (v: string, id?: number) => void; onClose: () => void; onShared?: () => void }) {
+  const [caption, setCaption] = useState('');
+  const [audience, setAudience] = useState('public');
+  const [busy, setBusy] = useState(false);
+  const [groups, setGroups] = useState<any[] | null>(null);
+  const link = postLink(post.id);
+  const text = postShareText(post);
+  const needLogin = () => { toast('আগে লগইন করুন'); onClose(); go('auth'); };
+  const done = (msg: string) => { toast(msg); onShared?.(); onClose(); };
+  const shareNow = async (groupId?: number) => {
+    if (!me) return needLogin();
+    setBusy(true);
+    try {
+      await api('/posts/' + post.id + '/share', 'POST',
+        { note: caption.trim(), audience, ...(groupId ? { group_id: groupId } : {}) });
+      done(groupId ? 'গ্রুপে শেয়ার হয়েছে ✅' : 'শেয়ার হয়েছে ✅');
+    } catch (e) { errMsg(e); }
+    setBusy(false);
+  };
+  const toStory = async () => {
+    if (!me) return needLogin();
+    setBusy(true);
+    try {
+      const body = [caption.trim(), post.headline || post.title || (post.body || '').slice(0, 160), link]
+        .filter(Boolean).join('\n').slice(0, 500);
+      await api('/stories', 'POST', { body, audience: 'public',
+        ...(post.media_url && post.media_kind !== 'video' ? { media_url: post.media_url } : {}) });
+      done('নিজের স্টোরিতে দেওয়া হয়েছে ✅ (২৪ ঘণ্টা থাকবে)');
+    } catch (e) { errMsg(e); }
+    setBusy(false);
+  };
+  const openGroups = async () => {
+    if (!me) return needLogin();
+    try { const r = await api('/groups'); setGroups((r.groups || []).filter((g: any) => g.joined)); }
+    catch (e) { errMsg(e); }
+  };
+  const ext = (url: string) => window.open(url, '_blank', 'noopener');
+  const whatsStatus = async () => {
+    // WhatsApp has no web URL for Status; the phone share menu offers it.
+    const nav: any = navigator;
+    if (nav.share) { try { await nav.share({ title: 'JAGO SIMANTA', text, url: link }); } catch { /* user cancelled */ } }
+    else {
+      try { await navigator.clipboard.writeText(text); toast('লিংক কপি হয়েছে — WhatsApp Status-এ বসিয়ে দিন'); }
+      catch { toast('কপি করা যায়নি'); }
+    }
+  };
+  const opt = (icon: string, label: string, fn: () => void, bg: string) => (
+    <button key={label} className="fbshare-opt" onClick={fn}>
+      <span className="fbshare-ic" style={{ background: bg }}>{icon}</span><span>{label}</span>
+    </button>
+  );
+  return (
+    <FbSheet title="শেয়ার করুন" onClose={onClose}>
+      <div className="fbshare-who">
+        {me ? <><Avatar user={me} size={44} /><div><b>{me.name}</b>
+          <div className="fbshare-aud">
+            <select aria-label="কারা দেখতে পাবেন" value={audience} onChange={(e) => setAudience(e.target.value)}>
+              <option value="public">🌍 সবার জন্য (Public)</option>
+              <option value="friends">👥 বন্ধুদের জন্য (Friends)</option>
+              <option value="private">🔒 শুধু আমি (Only me)</option>
+            </select></div></div></>
+        : <div><b>শেয়ার করুন</b><div className="muted">নিজের ফিডে শেয়ার করতে লগইন করুন</div></div>}
+      </div>
+      <textarea className="fbshare-caption" placeholder="কিছু লিখুন…" value={caption}
+        onChange={(e) => setCaption(e.target.value)} rows={3} />
+      <div className="fbshare-preview">
+        {post.media_url && post.media_kind !== 'video' && <img src={post.media_url} alt="" />}
+        <div style={{ minWidth: 0 }}>
+          <b>{post.headline || post.title || post.author?.name || 'জাগো সীমান্ত'}</b>
+          {(post.body || post.description) && <div className="muted fbshare-prevbody">{post.body || post.description}</div>}
+          <div className="muted" style={{ wordBreak: 'break-all', fontSize: 12 }}>{link}</div>
+        </div>
+      </div>
+      <button className="fbshare-now" disabled={busy} onClick={() => shareNow()}>
+        {busy ? 'অপেক্ষা করুন…' : 'এখনই শেয়ার করুন'}</button>
+      <div className="fbshare-row">
+        {opt('➕', 'নিজের স্টোরি', toStory, 'var(--btn)')}
+        {opt('💬', 'Messenger', () => ext('fb-messenger://share?link=' + encodeURIComponent(link)), '#e7f3ff')}
+        {opt('🟢', 'WhatsApp', () => ext('https://wa.me/?text=' + encodeURIComponent(text)), '#dcf8e3')}
+        {opt('⭕', 'WhatsApp Status', whatsStatus, '#dcf8e3')}
+        {opt('👨‍👩‍👧', 'গ্রুপ', openGroups, 'var(--btn)')}
+        {opt('📘', 'Facebook', () => ext('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)), '#e7f3ff')}
+      </div>
+      {groups !== null && <div className="fbshare-groups">
+        <b>কোন গ্রুপে শেয়ার করবেন?</b>
+        {groups.length === 0
+          ? <><p className="muted">আপনি এখনো কোনো গ্রুপে যোগ দেননি।</p>
+              <button className="btn small" onClick={() => { onClose(); go('groups'); }}>গ্রুপ দেখুন</button></>
+          : groups.map((g) => (
+            <button key={g.id} className="fbshare-group" disabled={busy} onClick={() => shareNow(g.id)}>
+              👨‍👩‍👧 {g.name}</button>))}
+      </div>}
+    </FbSheet>
+  );
+}
+
 export function PostCard({ post, me, go, onChange }: { post: Post; me: User | null; go: (v: string, id?: number) => void; onChange?: () => void }) {
   const [p, setP] = useState(post);
   const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState<any[]>([]);
-  const [text, setText] = useState('');
+  const [showShare, setShowShare] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
+  const pressTimer = React.useRef<any>(null);
+  const hoverTimer = React.useRef<any>(null);
+  const longPressed = React.useRef(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   React.useEffect(() => setP(post), [post]);
 
   const react = async (type: string) => {
-    try { const r = await api('/posts/' + p.id + '/react', 'POST', { type }); setP(r.post); setShowReactions(false); }
+    setShowReactions(false);
+    try { const r = await api('/posts/' + p.id + '/react', 'POST', { type }); setP(r.post); }
     catch (e) { errMsg(e); }
   };
-  const loadComments = async () => {
-    try { const r = await api('/posts/' + p.id); setComments(r.comments); setP(r.post); setShowComments(true); }
-    catch (e) { errMsg(e); }
+  // Facebook behaviour: tap = Like on/off (removes current reaction),
+  // press-and-hold (or hover on desktop) = reaction bar pops up.
+  const likeTap = () => {
+    if (longPressed.current) { longPressed.current = false; return; }
+    if (!me) return toast('আগে লগইন করুন');
+    react(p.my_reaction || 'like');
   };
-  const comment = async () => {
-    if (!text.trim()) return;
-    try { const r = await api('/posts/' + p.id + '/comments', 'POST', { body: text }); setText('');
-      if (r?.held) toast('মন্তব্য অনুমোদনের অপেক্ষায় আছে'); else loadComments(); }
-    catch (e) { errMsg(e); }
+  const pressStart = () => {
+    if (!me) return;
+    longPressed.current = false;
+    clearTimeout(pressTimer.current);
+    pressTimer.current = setTimeout(() => { longPressed.current = true; setShowReactions(true); }, 400);
   };
-  const share = async () => {
-    try { await api('/posts/' + p.id + '/share', 'POST', {}); toast('শেয়ার হয়েছে ✅'); onChange?.(); }
-    catch (e) { errMsg(e); }
+  const pressEnd = () => clearTimeout(pressTimer.current);
+  const hoverIn = () => {
+    if (!me || !window.matchMedia('(hover: hover)').matches) return;
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setShowReactions(true), 350);
+  };
+  const hoverOut = () => {
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setShowReactions(false), 350);
+  };
+  React.useEffect(() => {
+    if (!showReactions) return;
+    const close = (e: Event) => {
+      if (!(e.target as HTMLElement).closest('.fb-like-wrap')) setShowReactions(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [showReactions]);
+  const refreshCounts = async () => {
+    try { const r = await api('/posts/' + p.id); setP(r.post); } catch { /* keep */ }
   };
   const copyShareText = async () => {
     try { const r = await api('/posts/' + p.id + '/share-text');
@@ -156,39 +328,61 @@ export function PostCard({ post, me, go, onChange }: { post: Post; me: User | nu
         <span style={{ minWidth: 0 }}><b>{(p as any).link_title || (p as any).link_url}</b>
           {(p as any).link_description && <span className="muted" style={{ display: 'block' }}>{(p as any).link_description}</span>}
           <span className="muted" style={{ wordBreak: 'break-all' }}>🔗 {(p as any).link_url}</span></span></a>}
+      {p.shared_post && p.body !== p.shared_post.body && (
+        <div className="fb-shared-quote">
+          <b>{p.shared_post.author_name || 'জাগো সীমান্ত'}</b>
+          {(p.shared_post.headline || p.shared_post.title) &&
+            <div><b>{p.shared_post.headline || p.shared_post.title}</b></div>}
+          {p.shared_post.body && <div style={{ whiteSpace: 'pre-wrap' }}>{p.shared_post.body}</div>}
+          {p.shared_post.media_url && p.shared_post.media_kind !== 'video' &&
+            <img loading="lazy" src={p.shared_post.media_url} alt="" />}
+          {p.shared_post.media_url && p.shared_post.media_kind === 'video' &&
+            <video src={p.shared_post.media_url} controls playsInline preload="metadata" />}
+        </div>)}
       {p.captions && <div className="muted">💬 ক্যাপশন: {p.captions}</div>}
       </div>
       {(p.reaction_total > 0 || p.comment_count > 0 || p.share_count > 0) && <div className="fb-counts">
         <span>{REACTIONS.filter(([t]) => p.reaction_counts[t]).map(([t, ic]) => ic).join('')}
           {p.reaction_total > 0 ? ' ' + p.reaction_total : ''}</span>
         <span className="fb-counts-right">
-          {p.comment_count > 0 && <button className="linkbtn" onClick={loadComments}>{p.comment_count} মন্তব্য</button>}
+          {p.comment_count > 0 && <button className="linkbtn" onClick={() => setShowComments(true)}>{p.comment_count} মন্তব্য</button>}
           {p.share_count > 0 && <span>{p.share_count} শেয়ার</span>}
         </span>
-      </div>}
-      {showReactions && <div className="reactions fb-reactions">
-        {REACTIONS.map(([t, ic, label]) => (
-          <button key={t} className={p.my_reaction === t ? 'mine' : ''} title={label} aria-label={label} onClick={() => react(t)}>{ic}</button>
-        ))}
       </div>}
       {((p as any).fb_source === 'page_import' || p.type === 'video' || p.type === 'reel') &&
         <a className="btn" style={{ display: 'block', textAlign: 'center', margin: '8px 0' }}
           href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">
           👍 জাগো সীমান্ত ফেসবুক ফলো করুন</a>}
       <div className="fb-actions">
-        <button className={p.my_reaction ? 'liked' : ''} onClick={() => me ? setShowReactions(!showReactions) : toast('আগে লগইন করুন')}>
-          <Icon name="like" size={21} /> {p.my_reaction ? REACTIONS.find(([t]) => t === p.my_reaction)?.[2] : 'লাইক'}</button>
-        <button onClick={loadComments}><Icon name="comment" size={21} /> মন্তব্য</button>
-        <button onClick={() => me ? share() : toast('আগে লগইন করুন')}><Icon name="share" size={21} /> শেয়ার</button>
+        <span className="fb-like-wrap" onMouseEnter={hoverIn} onMouseLeave={hoverOut}>
+          {showReactions && <span className="fb-reaction-bar" role="menu" aria-label="রিঅ্যাকশন বেছে নিন">
+            {REACTIONS.map(([t, ic, label]) => (
+              <button key={t} className={p.my_reaction === t ? 'mine' : ''} title={label} aria-label={label}
+                onClick={() => react(t)}>{ic}</button>
+            ))}
+          </span>}
+          <button className={p.my_reaction ? 'liked' : ''}
+            style={p.my_reaction ? { color: REACTION_COLORS[p.my_reaction] } : undefined}
+            onClick={likeTap}
+            onPointerDown={pressStart} onPointerUp={pressEnd} onPointerLeave={pressEnd}
+            onPointerCancel={pressEnd} onContextMenu={(e) => e.preventDefault()}>
+            {p.my_reaction
+              ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
+                  {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}</>
+              : <><Icon name="like" size={21} /> লাইক</>}
+          </button>
+        </span>
+        <button onClick={() => setShowComments(true)}><Icon name="comment" size={21} /> মন্তব্য</button>
+        <button onClick={() => setShowShare(true)}><Icon name="share" size={21} /> শেয়ার</button>
       </div>
-      {showComments && <CommentsBlock post={p} me={me} />}
-      {false && <div style={{ marginTop: 10 }}>
-        {comments.length === 0 && <div className="muted">এখনো মন্তব্য নেই — প্রথম মন্তব্য করুন</div>}
-        {comments.map((c) => <div key={c.id} style={{ margin: '6px 0' }}><b>{c.author_name}</b> <span>{c.body}</span>
-          <div className="muted">{new Date(c.created_at + 'Z').toLocaleString('bn-BD')}</div></div>)}
-        {me && <div className="row"><input placeholder="মন্তব্য লিখুন…" value={text} onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && comment()} /><button className="btn small" onClick={comment}>পাঠান</button></div>}
-      </div>}
+      {showComments && (
+        <FbSheet tall title={'মন্তব্য' + (p.comment_count ? ' (' + p.comment_count + ')' : '')}
+          onClose={() => { setShowComments(false); refreshCounts(); }}>
+          <CommentsBlock post={p} me={me} sheet onChanged={refreshCounts} />
+        </FbSheet>)}
+      {showShare && (
+        <ShareSheet post={p} me={me} go={go} onClose={() => setShowShare(false)}
+          onShared={() => { refreshCounts(); onChange?.(); }} />)}
     </div>
   );
 }

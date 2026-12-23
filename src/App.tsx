@@ -53,6 +53,8 @@ export default function App() {
     if (getToken()) api('/me').then((r) => setMe(r.user)).catch(() => setToken(''));
     api('/platform').then(setPlatform).catch(() => setPlatform(null));
     initAccessibility(null);
+    const pm = window.location.hash.match(/^#post-(\d+)$/);
+    if (pm) { setView('post'); setViewId(Number(pm[1])); }
     const um = window.location.pathname.match(/^\/@(.+)$/);
     if (um) api('/users/by-username/' + encodeURIComponent(decodeURIComponent(um[1])))
       .then((r) => { setView('profile'); setViewId(r.user.id); }).catch(() => {});
@@ -198,6 +200,7 @@ export default function App() {
         <main>
           {view === 'auth' && <Auth platform={platform} onLogin={(u) => { setMe(u); go('home'); }} />}
           {view === 'home' && <Home me={me} go={go} />}
+          {view === 'post' && viewId && <SinglePost me={me} go={go} postId={viewId} />}
           {view === 'news' && <NewsView me={me} go={go} />}
           {view === 'services' && <ServicesView me={me} go={go} initialTab="info" />}
           {view === 'blood' && <ServicesView me={me} go={go} initialTab="blood" />}
@@ -400,6 +403,18 @@ function Auth({ onLogin, platform }: { onLogin: (u: User) => void; platform?: Pl
       <a href="#" onClick={(e) => { e.preventDefault(); setMode(mode === 'login' ? 'register' : 'login'); }}>
         {mode === 'login' ? 'নতুন অ্যাকাউন্ট খুলুন' : 'লগইন করুন'}</a></p>
   </div></div>;
+}
+
+
+function SinglePost({ me, go, postId }: any) {
+  const [post, setPost] = useState<any>(null);
+  const [err, setErr] = useState('');
+  const load = () => api('/posts/' + postId).then((r) => setPost(r.post)).catch((e) => setErr(e.message || 'পোস্ট পাওয়া যায়নি'));
+  useEffect(() => { load(); }, [postId]);
+  if (err) return <Empty text={err} />;
+  if (!post) return <Empty text="লোড হচ্ছে…" />;
+  return <div><button className="btn small grey" style={{ marginBottom: 10 }} onClick={() => go('home')}>⬅ হোমে ফিরুন</button>
+    <PostCard post={post} me={me} go={go} onChange={load} /></div>;
 }
 
 function Home({ me, go }: { me: User | null; go: any }) {

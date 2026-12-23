@@ -272,6 +272,11 @@ function decoratePost(p, meId) {
     comment_count: one("SELECT COUNT(*) c FROM comments WHERE post_id=? AND status='active'", p.id).c,
     share_count: one('SELECT COUNT(*) c FROM shares WHERE post_id=?', p.id).c,
     saved: meId ? !!one('SELECT 1 x FROM saved_posts WHERE user_id=? AND post_id=?', meId, p.id) : false,
+    shared_post: (() => { if (!p.shared_from_id) return null;
+      const o = one('SELECT * FROM posts WHERE id=?', p.shared_from_id); if (!o) return null;
+      const oa = one('SELECT name FROM users WHERE id=?', o.author_id);
+      return { id: o.id, author_name: oa?.name || '', headline: o.headline || '', title: o.title || '',
+        body: (o.body || '').slice(0, 500), media_url: o.media_url || '', media_kind: o.media_kind || '', type: o.type }; })(),
     poll: (() => { const poll = one('SELECT * FROM polls WHERE post_id=?', p.id); if (!poll) return null;
       const options = q('SELECT o.*, (SELECT COUNT(*) FROM poll_votes v WHERE v.option_id=o.id) votes FROM poll_options o WHERE o.post_id=? ORDER BY o.id', p.id);
       return { question: poll.question, options, total: options.reduce((a, o) => a + o.votes, 0),
@@ -745,9 +750,17 @@ async function api(req, res, url) {
       return err(res, 403, 'আগে গ্রুপে যোগ দিন');
     if (sharePage) { const pg = one('SELECT * FROM pages WHERE id=?', sharePage);
       if (!pg || pg.owner_id !== me.id) return err(res, 403, 'শুধু নিজের পেজে শেয়ার করা যাবে'); }
+    // Share sheet: caption (note) becomes the sharer's own text; the original
+    // post is shown quoted via shared_from_id. Audience honoured (group shares
+    // stay public inside the group).
+    const shareAud = shareGroup ? 'public'
+      : ['public', 'friends', 'private'].includes(body.audience) ? body.audience : 'public';
+    const note = S(body.note, 1000);
     const r = run(`INSERT INTO posts(author_id,type,body,title,description,hashtags,headline,category,place,media_url,media_kind,audience,shared_from_id,group_id,page_id)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,'public',?,?,?)`,
-      me.id, p.type, S(body.note, 1000) || p.body, p.title, p.description, p.hashtags, p.headline, p.category, p.place, p.media_url, p.media_kind, p.id, shareGroup, sharePage);
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      me.id, p.type, note || p.body, note ? '' : p.title, note ? '' : p.description, p.hashtags,
+      note ? '' : p.headline, p.category, p.place, note ? '' : p.media_url, p.media_kind,
+      shareAud, p.id, shareGroup, sharePage);
     const newId = Number(r.lastInsertRowid);
     run('INSERT INTO shares(post_id,user_id,new_post_id) VALUES(?,?,?)', p.id, me.id, newId);
     notify(p.author_id, me.id, 'share', `${me.name} আপনার পোস্ট শেয়ার করেছেন`, p.id);
