@@ -222,12 +222,13 @@ export default function App() {
   // Facebook full-screen screens carry their own back row — no white
   // top header / tab bar on Search, Language, Settings or Reels.
   const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'reels', 'post'].includes(view);
+  const hideTopbar = hideChrome || view === 'menu';
   const unknownCard = !KNOWN_VIEWS.has(view)
     || ((view === 'post' || view === 'profile') && !viewId);
 
   return (
     <div>
-      {!hideChrome && <header className="topbar fb-topbar">
+      {!hideTopbar && <header className="topbar fb-topbar">
         <img className="logo fb-header-logo" src="/logo.jpg?v=js2" alt="Jago Simanta" onClick={() => go('home')} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <div className="brandwrap" onClick={() => go('home')} style={{ cursor: 'pointer' }}>
           <div className="brand" data-no-i18n>Jago Simanta</div>
@@ -243,8 +244,8 @@ export default function App() {
           🌐 {languageOption(lang)?.native || lang}</button>
         <button className="iconbtn desktop-only" title={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} aria-label={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
         <button className="topicon desktop-only" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateMenuOpen(true) : go('auth')}><Icon name="plusSquare" size={24} /></button>
-        <button className="topicon fb-header-circle" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
-        <button className="topicon fb-header-circle fb-header-menu" title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="menu" size={24} /></button>
+        <button className="topicon fb-header-circle fb-header-plain" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
+        <button className="topicon fb-header-circle fb-header-menu fb-header-plain" title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="menu" size={24} /></button>
         {me ? <span className="fb-acctwrap desktop-only">
           <button className="fb-acctbtn" aria-haspopup="menu" aria-expanded={acctOpen} title={t(lang, 'profile')}
             onClick={() => setAcctOpen(!acctOpen)}><Avatar user={me} size={38} /></button>
@@ -259,15 +260,19 @@ export default function App() {
           </div></>}
         </span> : <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>}
       </header>}
-      {!hideChrome && <nav className="fb-tabbar" aria-label="প্রধান ট্যাব">
-        {([['home','home',L.home,0],['friends','friends',t(lang,'friends'),friendReq],
-          ['messenger','chat',t(lang,'messages'),msgUnread],['reels','reels',L.reels,0],
-          ['notifications','bell',t(lang,'notifications'),unread],
-          ['groups','groups',t(lang,'groups'),0]] as const).map(([v,ic,label,badge]) => (
+      {!hideChrome && <nav className="fb-tabbar fb-bottomnav" aria-label="প্রধান ট্যাব">
+        {([['home','home',L.home,0],['reels','reels',L.reels,0],
+          ['friends','friends',t(lang,'friends'),friendReq],
+          ['groups','groups',t(lang,'groups'),0],
+          ['notifications','bell',t(lang,'notifications'),unread]] as const).map(([v,ic,label,badge]) => (
           <button key={v} title={label} aria-label={label} className={view===v?'active':''}
             onClick={() => ['home','reels'].includes(v) ? go(v) : needLogin(v)}>
             <span className="naviconwrap"><Icon name={ic} size={24} filled={view===v} />
             {!!me && badge>0 && <span className="badge">{badge>9?'9+':badge}</span>}</span></button>))}
+        <button title={t(lang,'profile')} aria-label={t(lang,'profile')}
+          className={'fb-bottom-profile' + (view==='profile' ? ' active' : '')}
+          onClick={() => me ? go('profile', me.id) : go('auth')}>
+          {me ? <Avatar user={me} size={28} /> : <Icon name="user" size={24} />}</button>
       </nav>}
       {platform?.announcement && <div className="announcebar" role="status">📣 {platform.announcement}</div>}
       {platform?.maintenance_mode && me?.role !== 'admin' &&
@@ -389,6 +394,7 @@ export default function App() {
           {view === 'work11' && me && <Work11View me={me} go={go} />}
           {view === 'access11' && <Access11View me={me} go={go} />}
           {view === 'menu' && <div className="fb-menu">
+            <div className="fb-menu-topbar"><button className="fb-menu-back" aria-label="ফিরে যান" onClick={() => window.history.back()}><Icon name="back" size={26} /></button><h2>{L.menu}</h2><button className="fb-menu-search" aria-label={t(lang,'search')} onClick={() => go('search')}><Icon name="search" size={26} /></button></div>
             {/* Owner screenshot 2026-12-24: Facebook menu exactly — profile
                 card top, Your shortcuts page tiles, outline-icon list rows
                 (Saved/Memories/Marketplace/Groups/Games), See more grey
@@ -403,50 +409,26 @@ export default function App() {
               <span className="fb-menu-profilename">Jago Simanta</span>
               <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>
             </div>}
-            <h3 className="fb-menu-shorthead">আপনার শর্টকাট</h3>
-            <div className="fb-menu-shortcuts">
-              <button className="fb-menu-tile" onClick={() => go('bookhouse')}>
-                <span className="fb-menu-tileimg tool"><span className="fb-menu-tileemoji">📚</span>
-                  <span className="fb-menu-tileflag"><Icon name="book" size={13} /></span></span>
-                <span className="fb-menu-tilelabel">বইঘর</span>
-              </button>
-              <button className="fb-menu-tile" onClick={() => go('sebaghar')}>
-                <span className="fb-menu-tileimg tool"><span className="fb-menu-tileemoji">🛎</span>
-                  <span className="fb-menu-tileflag"><Icon name="service" size={13} /></span></span>
-                <span className="fb-menu-tilelabel">সেবা ঘর</span>
-              </button>
-              {menuPages.map((p: any) => (
-                <button key={p.id} className="fb-menu-tile" onClick={() => go('pages', p.id)}>
-                  <span className="fb-menu-tileimg">
-                    {p.cover_url ? <img src={p.cover_url} alt="" />
-                      : <span className="fb-menu-tileinitial">{(p.name || '?').trim().charAt(0)}</span>}
-                    <span className="fb-menu-tileflag"><Icon name="flag" size={13} /></span>
-                  </span>
-                  <span className="fb-menu-tilelabel">{p.name}</span>
-                </button>))}
-            </div>
-            <nav className="fb-menu-rows">
-              {([['saved', 'bookmark'], ['memories', 'memories'], ['market', 'store'],
-                ['groups', 'groups'], ['games', 'game']] as const).map(([v, ic]) => {
-                const label = menu.find(([mv]) => mv === v)?.[3] || v;
-                return <button key={v} className="fb-menu-row"
+            <div className="fb-menu-tiles">
+              <button className="fb-menu-tile2" onClick={() => go('bookhouse')}>
+                <span className="fb-menu-tile2-ic tool">📚</span><span>বইঘর</span></button>
+              <button className="fb-menu-tile2" onClick={() => go('sebaghar')}>
+                <span className="fb-menu-tile2-ic tool">🛎</span><span>সেবা ঘর</span></button>
+              {menu.map(([v, ic, color, label]) => (
+                <button key={v} className="fb-menu-tile2"
                   onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
-                  <Icon name={ic} size={24} /><span>{label}</span></button>;
-              })}
-              {menuMore && menu
-                .filter(([v]) => !['saved', 'memories', 'market', 'groups', 'games'].includes(v))
-                .map(([v, ic, , label]) => (
-                  <button key={v} className="fb-menu-row"
-                    onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
-                    <Icon name={ic} size={24} /><span>{label}</span></button>))}
-              {menuMore && <a className="fb-menu-row" href="https://www.facebook.com/JagoSimanto"
-                target="_blank" rel="noreferrer">
-                <Icon name="like" size={24} /><span>ফেসবুকে ফলো করুন</span></a>}
-            </nav>
-            <button className="fb-menu-seemore" aria-expanded={menuMore}
-              onClick={() => setMenuMore(!menuMore)}>{menuMore ? 'কম দেখুন' : 'আরও দেখুন'}</button>
+                  <span className="fb-menu-tile2-ic" style={{ color }}><Icon name={ic} size={30} filled /></span>
+                  <span>{label}</span></button>))}
+              {menuPages.map((p: any) => (
+                <button key={'page'+p.id} className="fb-menu-tile2" onClick={() => go('pages', p.id)}>
+                  <span className="fb-menu-tile2-ic">{p.cover_url
+                    ? <img src={p.cover_url} alt="" /> : <Icon name="flag" size={30} filled />}</span>
+                  <span>{p.name}</span></button>))}
+              <a className="fb-menu-tile2" href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">
+                <span className="fb-menu-tile2-ic"><Icon name="like" size={30} filled /></span><span>ফেসবুকে ফলো করুন</span></a>
+            </div>
             <div className="fb-menu-accordions">
-              <details className="fb-menu-accordion">
+              <details className="fb-menu-accordion" open>
                 <summary><Icon name="help" size={24} /><span>{t(lang, 'helpSupport')}</span>
                   <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
                 <button className="fb-menu-row sub" onClick={() => needLogin('support')}>
@@ -454,7 +436,7 @@ export default function App() {
                 <button className="fb-menu-row sub" onClick={() => setHelpOpen(true)}>
                   <Icon name="keyboard" size={24} /><span>কিবোর্ড শর্টকাট (?)</span></button>
               </details>
-              <details className="fb-menu-accordion">
+              <details className="fb-menu-accordion" open>
                 <summary><Icon name="gear" size={24} /><span>{t(lang, 'settingsPrivacy')}</span>
                   <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
                 {([['userGear', 'সেটিংস', null], ['lock', 'প্রাইভেসি সেন্টার', 'privacycentre'],
@@ -668,7 +650,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
           {me ? <Avatar user={me} size={40} online /> : <img className="avatar" style={{ width: 40, height: 40 }} src="/logo.jpg?v=js2" alt="" />}</span>
         <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
         <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
-          <Icon name="photo" size={26} /><span>ফটো</span></button>
+          <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#45bd62"/><circle cx="8.6" cy="9.4" r="1.9" fill="#f7b928"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#1877f2" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#e1306c" opacity=".85"/></svg></span><span>ফটো</span></button>
       </div>
     </div>
     <div className="fb-stories" aria-label="স্টোরি">
@@ -1143,9 +1125,9 @@ function Profile({ me, userId, go, setMe }: any) {
         <div className="fb-composer fb-composer-inset">
           <div className="fb-composer-row">
             <Avatar user={me} size={40} online />
-            <button className="fb-composer-pill" onClick={() => setComposerOpen(true)}>একটা স্ট্যাটাস আপডেট পোস্ট করুন</button>
+            <button className="fb-composer-pill" onClick={() => setComposerOpen(true)}>একটি স্ট্যাটাস আপডেট পোস্ট করুন</button>
             <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={() => setComposerOpen(true)}>
-              <Icon name="photo" size={26} /><span>ফটো</span></button>
+              <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#45bd62"/><circle cx="8.6" cy="9.4" r="1.9" fill="#f7b928"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#1877f2" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#e1306c" opacity=".85"/></svg></span><span>ফটো</span></button>
           </div>
         </div>
         {composerOpen && <FbComposer me={me} initial="post" initialPanel={composerPanel} onClose={() => { setComposerOpen(false); setComposerPanel(null); }}
@@ -1172,35 +1154,70 @@ function Profile({ me, userId, go, setMe }: any) {
 
 function Friends({ go, me }: any) {
   const [data, setData] = useState<any>(null);
+  const [tab, setTab] = useState<'requests' | 'suggestions' | 'your' | 'online'>('requests');
+  const [showAll, setShowAll] = useState(false);
   const load = () => api('/friends').then(setData).catch(errMsg);
   useEffect(() => { load(); }, []);
   if (!data) return <Empty text="লোড হচ্ছে…" />;
-  const row = (u: User, actions: React.ReactNode) => (
-    <div key={u.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-      <Avatar user={u} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>{actions}
+  const onlineCount = data.online_count ?? (data.friends || []).filter((u: User) => u.online).length;
+  const ago = (d?: string) => {
+    if (!d) return '';
+    const mins = Math.max(1, Math.floor((Date.now() - new Date(d.replace(' ', 'T') + 'Z').getTime()) / 60000));
+    if (mins < 60) return mins + 'm';
+    const h = Math.floor(mins / 60); if (h < 24) return h + 'h';
+    const days = Math.floor(h / 24); if (days < 7) return days + 'd';
+    return Math.floor(days / 7) + 'w';
+  };
+  const personRow = (u: any, actions: React.ReactNode) => (
+    <div key={u.id} className="fb-friend-row">
+      <span className="fb-friend-photo" onClick={() => go('profile', u.id)}><Avatar user={u} size={76} /></span>
+      <div className="fb-friend-main">
+        <b onClick={() => go('profile', u.id)}>{u.name}</b>
+        <span className="fb-friend-mutual">
+          {(u.mutual_avatars || []).slice(0, 2).map((a: any, i: number) => a.avatar_url
+            ? <img key={i} src={a.avatar_url} alt="" /> : <span key={i} className="fb-friend-mutual-ph">{(a.name || '?').slice(0, 1)}</span>)}
+          {(u.mutual_count || 0) > 0 ? `${u.mutual_count} mutual friends` : (u.online ? 'অনলাইন' : '')}
+          {u.requested_at ? ` · ${ago(u.requested_at)}` : ''}</span>
+        <span className="fb-friend-actions">{actions}</span>
+      </div>
     </div>);
   const respond = async (id: number, action: string) => { try { await api('/friends/respond', 'POST', { user_id: id, action }); load(); } catch (e) { errMsg(e); } };
   const request = async (id: number) => { try { await api('/friends/request', 'POST', { user_id: id }); toast('অনুরোধ পাঠানো হয়েছে'); load(); } catch (e) { errMsg(e); } };
+  const requests = showAll ? data.requests : data.requests.slice(0, 10);
+  const yourList = tab === 'online' ? data.friends.filter((u: User) => u.online) : data.friends;
   return <div className="fb-friends-page">
-    <div className="card fb-section-head"><h2>বন্ধু</h2>
-      <button className="topicon" aria-label="খুঁজুন" onClick={() => go('search')}><Icon name="search" size={22} /></button></div>
-    <div className="card"><h2>বন্ধু অনুরোধ ({data.requests.length})</h2>
+    <div className="fb-friends-topbar">
+      <button className="fb-friends-burger" aria-label="মেনু" onClick={() => go('menu')}><Icon name="menu" size={28} /></button>
+      <h2>বন্ধু</h2>
+      <button className="fb-friends-search" aria-label="খুঁজুন" onClick={() => go('search')}><Icon name="search" size={28} /></button>
+    </div>
+    <div className="fb-friends-pills">
+      <button className={'fb-friends-pill' + (tab === 'online' ? ' active' : '')} onClick={() => setTab('online')}>
+        <span className="fb-online-dot" />{onlineCount} online</button>
+      <button className={'fb-friends-pill' + (tab === 'suggestions' ? ' active' : '')} onClick={() => setTab('suggestions')}>Suggestions</button>
+      <button className={'fb-friends-pill' + (tab === 'your' ? ' active' : '')} onClick={() => setTab('your')}>Your friends</button>
+    </div>
+    {tab === 'requests' && <div className="fb-friends-section">
+      <div className="fb-friends-head"><h3>Friend Requests <span className="fb-friends-count">{data.requests.length}</span></h3>
+        {data.requests.length > 10 && <button className="fb-friends-seeall" onClick={() => setShowAll(!showAll)}>{showAll ? 'কম দেখুন' : 'See all'}</button>}</div>
       {data.requests.length === 0 && <p className="muted">কোনো অনুরোধ নেই।</p>}
-      {data.requests.map((u: User) => row(u, <>
-        <button className="btn small fb-confirm" onClick={() => respond(u.id, 'accept')}>নিশ্চিত করুন</button>
-        <button className="btn small grey" onClick={() => respond(u.id, 'reject')}>মুছে ফেলুন</button></>))}
-    </div>
-    <div className="card"><h2>আপনার বন্ধু ({data.friends.length})</h2>
-      {data.friends.length === 0 && <p className="muted">এখনো বন্ধু নেই।</p>}
-      {data.friends.map((u: User) => row(u, <>
-        <button className="btn small grey" onClick={() => go('messenger', u.id)}>💬 বার্তা</button>
-        <button className="btn small grey" onClick={async () => { if (confirm('বন্ধু তালিকা থেকে সরাবেন?')) { await api('/friends/unfriend', 'POST', { user_id: u.id }); load(); } }}>আনফ্রেন্ড</button>
-        <button className="btn small grey" onClick={async () => { const r = await api('/friends/restrict', 'POST', { user_id: u.id }); toast(r.restricted ? 'সীমিত (restricted) করা হয়েছে' : 'সীমা খোলা হয়েছে'); }}>সীমিত করুন</button></>))}
-    </div>
-    <div className="card"><h2>আপনি যাদের চেনেন</h2>
+      {requests.map((u: User) => personRow(u, <>
+        <button className="fb-friend-confirm" onClick={() => respond(u.id, 'accept')}>Confirm</button>
+        <button className="fb-friend-delete" onClick={() => respond(u.id, 'reject')}>Delete</button></>))}
+    </div>}
+    {tab === 'suggestions' && <div className="fb-friends-section">
+      <div className="fb-friends-head"><h3>আপনি যাদের চেনেন</h3></div>
       {data.suggestions.filter((u: User) => u.id !== me?.id).length === 0 && <p className="muted">নতুন কেউ নেই এখন।</p>}
-      {data.suggestions.filter((u: User) => u.id !== me?.id).map((u: User) => row(u, <button className="btn small" onClick={() => request(u.id)}>➕ বন্ধু হোন</button>))}
-    </div>
+      {data.suggestions.filter((u: User) => u.id !== me?.id).map((u: User) => personRow(u,
+        <button className="fb-friend-confirm" onClick={() => request(u.id)}>Add friend</button>))}
+    </div>}
+    {(tab === 'your' || tab === 'online') && <div className="fb-friends-section">
+      <div className="fb-friends-head"><h3>{tab === 'online' ? 'অনলাইন বন্ধু' : 'আপনার বন্ধু'} ({yourList.length})</h3></div>
+      {yourList.length === 0 && <p className="muted">{tab === 'online' ? 'এখন কোনো বন্ধু অনলাইন নেই।' : 'এখনো বন্ধু নেই।'}</p>}
+      {yourList.map((u: User) => personRow(u, <>
+        <button className="fb-friend-delete" onClick={() => go('messenger', u.id)}>বার্তা</button>
+        <button className="fb-friend-delete" onClick={async () => { if (confirm('বন্ধু তালিকা থেকে সরাবেন?')) { await api('/friends/unfriend', 'POST', { user_id: u.id }); load(); } }}>আনফ্রেন্ড</button></>))}
+    </div>}
     <FriendsExtra go={go} me={me} />
   </div>;
 }
@@ -1793,7 +1810,8 @@ function Business({ go }: any) {
 
 function Search({ me, go }: any) {
   const [q, setQ] = useState('');
-  const [type, setType] = useState('all');
+  const [type, setType] = useState('posts');
+  const [editRecent, setEditRecent] = useState(false);
   const [res, setRes] = useState<any>(null);
   const [suggested, setSuggested] = useState<any[]>([]);
   useEffect(() => { if (me) api('/friends').then((r) => setSuggested((r.suggestions || []).slice(0, 8))).catch(() => {}); }, [me]);
@@ -1829,22 +1847,23 @@ function Search({ me, go }: any) {
     try { setRes(await api(`/search?q=${encodeURIComponent(t)}&type=${typeOverride ?? type}`)); } catch (e) { errMsg(e); }
   };
   // Filter tabs: our site first, external clearly labelled last.
-  const chips: [string, string][] = [['all', 'সব'], ['users', 'মানুষ'], ['posts', 'পোস্ট'],
-    ['photo', 'ছবি'], ['video', 'ভিডিও'], ['reel', 'রিলস'], ['pages', 'পেজ'], ['groups', 'গ্রুপ'],
-    ['news', 'খবর'], ['services', '🛎 সেবা/বই'], ['external', '🌐 বাইরে']];
+  const chips: [string, string][] = [['posts', 'পোস্ট'], ['users', 'মানুষ'], ['reel', 'রিলস'],
+    ['groups', 'গ্রুপ'], ['pages', 'পেজ'], ['groupposts', 'গ্রুপ পোস্ট'], ['events', 'ইভেন্ট'],
+    ['all', 'সব'], ['photo', 'ছবি'], ['video', 'ভিডিও'], ['news', 'খবর'],
+    ['services', '🛎 সেবা/বই'], ['external', '🌐 বাইরে']];
   return <div className="fb-search">
     <div className="fb-search-head">
       <button className="fb-search-back" aria-label="ফিরে যান" onClick={() => window.history.back()}>
         <Icon name="back" size={26} /></button>
-      <label className="fb-search-field">
+      <form className="fb-search-field" onSubmit={(e) => { e.preventDefault(); run(); }}>
         <Icon name="search" size={20} />
         <input autoFocus placeholder="Jago Simanta-এ খুঁজুন" value={q} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && run()} aria-label="Jago Simanta-এ খুঁজুন" />
         {q && <button type="button" className="fb-search-clear" aria-label="মুছুন"
           onClick={() => { setQ(''); setRes(null); }}>✕</button>}
-      </label>
+      </form>
     </div>
-    {res && <div className="fb-search-chips" role="tablist" aria-label="খোঁজের ধরন">
+    {res && <div className="fb-search-chips fb-search-underline" role="tablist" aria-label="খোঁজের ধরন">
       {chips.map(([v, label]) => (
         <button key={v} role="tab" aria-selected={type === v}
           className={'fb-chip' + (type === v ? ' active' : '')}
@@ -1852,10 +1871,12 @@ function Search({ me, go }: any) {
     </div>}
     {!res && recent.length > 0 && <div className="fb-search-recent">
       <div className="row" style={{ justifyContent: 'space-between', padding: '4px 2px' }}>
-        <b>সাম্প্রতিক অনুসন্ধান</b>
-        <button className="linkbtn" style={{ color: 'var(--brand)' }} onClick={() => { setRecent([]);
-          try { localStorage.removeItem('js_recent_search'); } catch {}
-          if (me) api('/search/history/clear', 'POST', {}).catch(() => {}); }}>সব মুছুন</button></div>
+        <b>সাম্প্রতিক</b>
+        {editRecent
+          ? <button className="linkbtn fb-search-edit" onClick={() => { setRecent([]); setEditRecent(false);
+              try { localStorage.removeItem('js_recent_search'); } catch {}
+              if (me) api('/search/history/clear', 'POST', {}).catch(() => {}); }}>সব মুছুন</button>
+          : <button className="linkbtn fb-search-edit" onClick={() => setEditRecent(true)}>সম্পাদনা করুন</button>}</div>
       {recent.map((t) => (
         <div key={t} className="fb-search-recent-row">
           <button className="fb-search-recent-main" onClick={() => run(t)}>
@@ -1896,6 +1917,9 @@ function Search({ me, go }: any) {
       {res.pages?.length > 0 && <h3 className="fb-search-sechead">পেজ</h3>}
       {(res.pages || []).map((p: any) => <div key={'p' + p.id} className="card">🚩 <b style={{ cursor: 'pointer' }} onClick={() => go('pages', p.id)}>{p.name}</b>
         <div className="muted">{p.category}</div></div>)}
+      {res.events?.length > 0 && <h3 className="fb-search-sechead">ইভেন্ট</h3>}
+      {(res.events || []).map((ev: any) => <div key={'ev' + ev.id} className="card">📅 <b style={{ cursor: 'pointer' }} onClick={() => go('events')}>{ev.title}</b>
+        <div className="muted">{ev.location || ''} {ev.starts_at || ''}</div></div>)}
       {(res.products || []).map((p: any) => <div key={'pr' + p.id} className="card">🛒 <b>{p.title}</b> — ৳{p.price}
         <div className="muted">বিক্রেতা: {p.seller_name}</div></div>)}
       {(res.services?.length > 0 || res.tools?.length > 0) && <div className="card">

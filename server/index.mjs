@@ -966,14 +966,27 @@ async function api(req, res, url) {
   }
   if (seg[0] === 'friends' && method === 'GET' && !seg[1]) {
     if (needAuth()) return;
+    const friendIds = q(`SELECT CASE WHEN requester_id=? THEN addressee_id ELSE requester_id END id
+      FROM friends WHERE status='accepted' AND (requester_id=? OR addressee_id=?)`, me.id, me.id, me.id).map((r) => r.id);
+    const mutual = (uid) => {
+      const ids = q(`SELECT CASE WHEN requester_id=? THEN addressee_id ELSE requester_id END id
+        FROM friends WHERE status='accepted' AND (requester_id=? OR addressee_id=?)`, uid, uid, uid)
+        .map((r) => r.id).filter((id) => friendIds.includes(id));
+      return { mutual_count: ids.length,
+        mutual_avatars: ids.slice(0, 2).map((id) => { const u = one('SELECT * FROM users WHERE id=?', id);
+          const pu = u ? publicUser(u) : {}; return { id, name: pu.name || '', avatar_url: pu.avatar_url || '' }; }) };
+    };
     const friends = q(`SELECT u.* FROM friends f JOIN users u ON u.id=CASE WHEN f.requester_id=? THEN f.addressee_id ELSE f.requester_id END
-      WHERE f.status='accepted' AND (f.requester_id=? OR f.addressee_id=?)`, me.id, me.id, me.id).map(publicUser);
-    const requests = q(`SELECT u.* FROM friends f JOIN users u ON u.id=f.requester_id
-      WHERE f.status='pending' AND f.addressee_id=?`, me.id).map(publicUser);
+      WHERE f.status='accepted' AND (f.requester_id=? OR f.addressee_id=?)`, me.id, me.id, me.id)
+      .map((u) => ({ ...publicUser(u), ...mutual(u.id) }));
+    const requests = q(`SELECT u.*, f.created_at requested_at FROM friends f JOIN users u ON u.id=f.requester_id
+      WHERE f.status='pending' AND f.addressee_id=? ORDER BY f.created_at DESC`, me.id)
+      .map((u) => ({ ...publicUser(u), requested_at: u.requested_at, ...mutual(u.id) }));
     const suggestions = q(`SELECT * FROM users WHERE id<>? AND status='active' AND id NOT IN
       (SELECT CASE WHEN requester_id=? THEN addressee_id ELSE requester_id END FROM friends WHERE requester_id=? OR addressee_id=?)
-      LIMIT 30`, me.id, me.id, me.id, me.id).map(publicUser);
-    return send(res, 200, { friends, requests, suggestions });
+      LIMIT 30`, me.id, me.id, me.id, me.id).map((u) => ({ ...publicUser(u), ...mutual(u.id) }));
+    const online_count = friends.filter((u) => u.online).length;
+    return send(res, 200, { friends, requests, suggestions, online_count });
   }
   if (seg[0] === 'follow' && method === 'POST') {
     if (needAuth()) return;
@@ -1324,7 +1337,7 @@ async function api(req, res, url) {
     const term = (url.searchParams.get('q') || '').trim();
     const type = url.searchParams.get('type') || 'all';
     const emptySearch = { users: [], posts: [], groups: [], pages: [], products: [],
-      services: [], tools: [], books: [], external_news: [], web_results: [], youtube_videos: [], fb_embed: null };
+      services: [], tools: [], books: [], events: [], external_news: [], web_results: [], youtube_videos: [], fb_embed: null };
     if (!term) return send(res, 200, emptySearch);
     if (me) { run('DELETE FROM search_history WHERE user_id=? AND term=?', me.id, term); run('INSERT INTO search_history(user_id,term) VALUES(?,?)', me.id, term); }
     const like = `%${term}%`;
@@ -1342,11 +1355,15 @@ async function api(req, res, url) {
       out.groups = q('SELECT * FROM groups_tbl WHERE name LIKE ? OR description LIKE ? LIMIT 30', like, like);
     if (type === 'all' || type === 'pages')
       out.pages = q('SELECT * FROM pages WHERE name LIKE ? OR description LIKE ? OR category LIKE ? LIMIT 30', like, like, like);
+    if (type === 'all' || type === 'events')
+      out.events = q('SELECT * FROM events WHERE title LIKE ? OR description LIKE ? OR location LIKE ? ORDER BY starts_at LIMIT 30', like, like, like);
     if (type === 'all' || type === 'products')
       out.products = q("SELECT p.*, u.name seller_name FROM products p JOIN users u ON u.id=p.seller_id WHERE p.status='active' AND (p.title LIKE ? OR p.description LIKE ?) LIMIT 30", like, like);
     const postTypes = ['text', 'photo', 'video', 'reel', 'news'];
-    if (type === 'all' || type === 'posts' || postTypes.includes(type)) {
-      const rows = postTypes.includes(type)
+    if (type === 'all' || type === 'posts' || type === 'groupposts' || postTypes.includes(type)) {
+      const rows = type === 'groupposts'
+        ? q("SELECT posts.* FROM posts JOIN users u ON u.id=posts.author_id WHERE posts.status='active' AND posts.publish_state='published' AND posts.group_id IS NOT NULL AND (posts.body LIKE ? OR posts.title LIKE ? OR posts.headline LIKE ? OR posts.hashtags LIKE ? OR posts.description LIKE ? OR u.name LIKE ?) ORDER BY posts.id DESC LIMIT 50", like, like, like, like, like, like)
+        : postTypes.includes(type)
         ? q("SELECT posts.* FROM posts JOIN users u ON u.id=posts.author_id WHERE posts.status='active' AND posts.publish_state='published' AND posts.type=? AND (posts.body LIKE ? OR posts.title LIKE ? OR posts.headline LIKE ? OR posts.hashtags LIKE ? OR posts.description LIKE ? OR u.name LIKE ?) ORDER BY posts.id DESC LIMIT 50", type, like, like, like, like, like, like)
         : q("SELECT posts.* FROM posts JOIN users u ON u.id=posts.author_id WHERE posts.status='active' AND posts.publish_state='published' AND (posts.body LIKE ? OR posts.title LIKE ? OR posts.headline LIKE ? OR posts.hashtags LIKE ? OR posts.description LIKE ? OR u.name LIKE ?) ORDER BY posts.id DESC LIMIT 50", like, like, like, like, like, like);
       out.posts = rows.filter((p) => canSeePost(p, me)).map((p) => decoratePost(p, me?.id));
