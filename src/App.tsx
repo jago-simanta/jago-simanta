@@ -660,7 +660,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
           {me ? <Avatar user={me} size={40} online /> : <span className="fb-composer-guestavatar"><Icon name="user" size={24} /></span>}</span>
         <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
         <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
-          <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#45bd62"/><circle cx="8.6" cy="9.4" r="1.9" fill="#f7b928"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#1877f2" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#e1306c" opacity=".85"/></svg></span><span>ফটো</span></button>
+          <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#0d2a54"/><circle cx="8.6" cy="9.4" r="1.9" fill="#e6c65c"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#c9a227" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#040a28" opacity=".85"/></svg></span><span>ফটো</span></button>
       </div>
     </div>
     <div className="fb-stories" aria-label="স্টোরি">
@@ -1151,7 +1151,7 @@ function Profile({ me, userId, go, setMe }: any) {
             <Avatar user={me} size={40} online />
             <button className="fb-composer-pill" onClick={() => setComposerOpen(true)}>একটি স্ট্যাটাস আপডেট পোস্ট করুন</button>
             <button className="fb-composer-photo" title="ছবি দিন" aria-label="ছবি দিন" onClick={() => setComposerOpen(true)}>
-              <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#45bd62"/><circle cx="8.6" cy="9.4" r="1.9" fill="#f7b928"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#1877f2" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#e1306c" opacity=".85"/></svg></span><span>ফটো</span></button>
+              <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#0d2a54"/><circle cx="8.6" cy="9.4" r="1.9" fill="#e6c65c"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#c9a227" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#040a28" opacity=".85"/></svg></span><span>ফটো</span></button>
           </div>
         </div>
         {composerOpen && <FbComposer me={me} initial="post" initialPanel={composerPanel} onClose={() => { setComposerOpen(false); setComposerPanel(null); }}
@@ -1207,8 +1207,8 @@ function Friends({ go, me }: any) {
     </div>);
   const respond = async (id: number, action: string) => { try { await api('/friends/respond', 'POST', { user_id: id, action }); load(); } catch (e) { errMsg(e); } };
   const request = async (id: number) => { try { await api('/friends/request', 'POST', { user_id: id }); toast('অনুরোধ পাঠানো হয়েছে'); load(); } catch (e) { errMsg(e); } };
-  const requests = showAll ? data.requests : data.requests.slice(0, 10);
-  const yourList = tab === 'online' ? data.friends.filter((u: User) => u.online) : data.friends;
+  const cleanRequests=(data.requests||[]).filter((u:any)=>u.id!==me?.id); const requests = showAll ? cleanRequests : cleanRequests.slice(0, 10);
+  const cleanFriends=(data.friends||[]).filter((u:any)=>u.id!==me?.id); const yourList = tab === 'online' ? cleanFriends.filter((u: User) => u.online) : cleanFriends;
   return <div className="fb-friends-page">
     <div className="fb-friends-topbar">
       <button className="fb-friends-burger" aria-label="মেনু" onClick={() => go('menu')}><Icon name="menu" size={28} /></button>
@@ -1222,9 +1222,9 @@ function Friends({ go, me }: any) {
       <button className={'fb-friends-pill' + (tab === 'your' ? ' active' : '')} onClick={() => setTab('your')}>আপনার বন্ধু</button>
     </div>
     {tab === 'requests' && <div className="fb-friends-section">
-      <div className="fb-friends-head"><h3>বন্ধুর অনুরোধ <span className="fb-friends-count">{data.requests.length}</span></h3>
+      <div className="fb-friends-head"><h3>বন্ধুর অনুরোধ <span className="fb-friends-count">{cleanRequests.length}</span></h3>
         <button className="fb-friends-seeall" onClick={() => setShowAll(!showAll)}>{showAll ? 'কম দেখুন' : 'সব দেখুন'}</button></div>
-      {data.requests.length === 0 && <p className="muted">কোনো অনুরোধ নেই।</p>}
+      {cleanRequests.length === 0 && <p className="muted">কোনো অনুরোধ নেই।</p>}
       {requests.map((u: User) => personRow(u, <>
         <button className="fb-friend-confirm" onClick={() => respond(u.id, 'accept')}>নিশ্চিত করুন</button>
         <button className="fb-friend-delete" onClick={() => respond(u.id, 'reject')}>মুছুন</button></>))}
@@ -1840,7 +1840,7 @@ function Search({ me, go }: any) {
   const [editRecent, setEditRecent] = useState(false);
   const [res, setRes] = useState<any>(null);
   const [suggested, setSuggested] = useState<any[]>([]);
-  useEffect(() => { if (me) api('/friends').then((r) => setSuggested((r.suggestions || []).slice(0, 8))).catch(() => {}); }, [me]);
+  useEffect(() => { if (me) api('/friends').then((r) => setSuggested((r.suggestions || []).filter((u:any)=>u.id!==me.id).slice(0, 8))).catch(() => {}); }, [me]);
   const [recent, setRecent] = useState<string[]>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem('js_recent_search') || '[]');
@@ -1916,12 +1916,15 @@ function Search({ me, go }: any) {
     </div>}
     {!res && suggested.length > 0 && <div className="fb-search-suggested">
       <b style={{ display: 'block', padding: '10px 2px 6px' }}>প্রস্তাবিত মানুষ</b>
-      {suggested.map((u: any) => (
-        <button key={u.id} className="fb-search-person" onClick={() => go('profile', u.id)}>
+      {suggested.filter((u:any)=>u.id!==me?.id).map((u: any) => (
+        <div key={u.id} className="fb-search-person-wrap">
+        <button className="fb-search-person" onClick={() => go('profile', u.id)}>
           <Avatar user={u} size={44} />
           <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}><b>{u.name}</b>
             {u.username && <span className="muted" style={{ display: 'block' }}>@{u.username}</span>}</span>
-          <span className="fb-search-person-go">›</span></button>))}
+          <span className="fb-search-person-go">›</span></button>
+        <button className="fb-search-suggest-clear" aria-label="প্রস্তাবিত থেকে সরান"
+          onClick={() => setSuggested((prev:any[])=>prev.filter((x:any)=>x.id!==u.id))}>✕</button></div>))}
     </div>}
     {res && <>
       {(() => { const total = (res.users?.length || 0) + (res.posts?.length || 0) + (res.groups?.length || 0)

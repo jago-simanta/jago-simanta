@@ -3553,6 +3553,11 @@ try {
   check('fb4 profile tabs All/Photos/Reels/Details', appSrc.includes("['posts', 'সব']") && appSrc.includes("['reels', 'রিলস']") && appSrc.includes("['about', 'বিবরণ']"));
   check('fb4 menu help rows + settings missing rows', ['অ্যাকাউন্টের অবস্থা','সাপোর্ট ইনবক্স','সমস্যা রিপোর্ট করুন','ব্যক্তিগত বিবরণ','পাবলিক পোস্ট','আপনার তথ্য ডাউনলোড করুন','নিষ্ক্রিয় বা মুছে ফেলুন'].every((x)=>appSrc.includes(x)));
   check('fb4 reels bottom nav + empty rail', !appSrc.includes("'profilesettings', 'reels', 'post'") && appSrc.includes('fb-reel-rail-empty'));
+  check('composer identity/audience not clipped', cssSrc.includes('.fbcomp-who b{display:block;overflow-wrap:anywhere') && cssSrc.includes('.fbcomp-audpill{max-width:100%;white-space:normal'));
+  check('friends/search suggestions remove self + clear', appSrc.includes('cleanRequests') && appSrc.includes('cleanFriends') && appSrc.includes('fb-search-suggest-clear') && appSrc.includes('u.id!==me?.id'));
+  check('profile story/details/composer present, actions wrap', appSrc.includes('স্টোরিতে যোগ করুন') && appSrc.includes("['about', 'বিবরণ']") && cssSrc.includes('.fb-profile-actions{flex-wrap:wrap}'));
+  check('notifications sections badges', appSrc.includes('fb-notif-sechead') && appSrc.includes('fb-notif-badge') && cssSrc.includes('.fb-notif-badge{border:2px'));
+  check('brand navy/gold not green, name Jago Simanta', cssSrc.includes('--accent2:#0d2a54') && !cssSrc.includes('--accent2:#0a7d3b') && !appSrc.includes('#45bd62') && appSrc.includes('>Jago Simanta</div>'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
