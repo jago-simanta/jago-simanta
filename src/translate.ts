@@ -13,6 +13,8 @@
    Languages without a dictionary honestly fall back to English UI
    (the language screen says so). Bengali mode uses the original UI,
    with a small English->Bengali map for hardcoded English labels. */
+import { initialLanguage } from './i18n';
+
 
 type Dict = Record<string, string>;
 
@@ -171,7 +173,7 @@ export async function setUiLanguage(lang: string) {
 export function initUiTranslation() {
   if (started || typeof document === 'undefined') return;
   started = true;
-  const lang = (() => { try { return localStorage.getItem('js_lang') || 'bn'; } catch { return 'bn'; } })();
+  const lang = (() => { try { return initialLanguage(localStorage.getItem('js_lang')); } catch { return initialLanguage(null); } })();
   void setUiLanguage(lang);
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
@@ -186,7 +188,7 @@ export function initUiTranslation() {
   });
   // App writes js_lang + document lang on switch; follow it live.
   new MutationObserver(() => {
-    const next = document.documentElement.lang || 'bn';
+    const next = document.documentElement.lang || initialLanguage(null);
     if (next !== activeLang) void setUiLanguage(next);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }

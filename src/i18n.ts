@@ -121,6 +121,41 @@ export const languageOption = (code: string) => LANGUAGES.find((l) => l.code ===
 export const TRANSLATED_LANGS = ['bn', 'en', 'ar', 'hi', 'ur'];
 export const isTranslatedLang = (code: string) => TRANSLATED_LANGS.includes(code);
 
+/* Owner language rule (like Facebook): first open follows the phone's
+   language; after login the account's saved choice wins; changing it
+   saves to the account, and logout keeps the local choice so the next
+   login on this phone starts in it. Only bn/en/ar/hi/ur are fully
+   translated — any other phone language honestly falls back to English
+   UI text (the user can still pick another language in Settings, where
+   untranslated rows are marked '· English'). Brand name stays
+   "Jago Simanta" in every language. */
+export const baseLang = (code?: string | null) =>
+  String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+export function detectDeviceLanguage(candidates?: readonly (string | null | undefined)[]): string {
+  const list = candidates && candidates.length ? candidates
+    : (typeof navigator !== 'undefined'
+      ? [...(navigator.languages || []), navigator.language] : []);
+  for (const c of list) {
+    const b = baseLang(c);
+    if (isTranslatedLang(b)) return b;
+  }
+  return 'en';
+}
+/** First-visit language: a stored local choice wins, else the phone. */
+export function initialLanguage(stored?: string | null,
+  candidates?: readonly (string | null | undefined)[]): string {
+  const s = String(stored || '').trim();
+  if (s && languageOption(s)) return s;
+  return detectDeviceLanguage(candidates);
+}
+/** On login: the account's saved language (if set) overrides local. */
+export function accountLanguage(account?: string | null, local?: string | null,
+  candidates?: readonly (string | null | undefined)[]): string {
+  const a = String(account || '').trim();
+  if (a && languageOption(a)) return a;
+  return initialLanguage(local, candidates);
+}
+
 const bn = {
   home: 'হোম',
   feeds: 'ফিড',
@@ -635,14 +670,15 @@ export const LANG_DIR: Record<string, string> = Object.fromEntries(
 export const langDir = (code: string) => LANG_DIR[code] || 'ltr';
 
 /** Translated string; untranslated languages fall back to English (honest),
- *  never blank. Bengali stays the default when no language is chosen. */
+ *  never blank. No choice yet = phone language (detectDeviceLanguage). */
 export function t(lang: string, key: I18nKey): string {
   const dict = DICTS[lang];
   if (dict?.[key]) return dict[key];
   return en[key] || bn[key] || key;
 }
 export function currentLang(): string {
-  try { return localStorage.getItem('js_lang') || 'bn'; } catch { return 'bn'; }
+  try { return initialLanguage(localStorage.getItem('js_lang')); }
+  catch { return detectDeviceLanguage(); }
 }
 export const i18nKeyCount = Object.keys(bn).length;
 export const languageCount = LANGUAGES.length;

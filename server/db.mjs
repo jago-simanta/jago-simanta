@@ -28,6 +28,7 @@ function migrate(db) {
   add('profiles', 'notif_prefs', "TEXT DEFAULT '{}'");
   add('profiles', 'ad_personalized', 'INTEGER NOT NULL DEFAULT 1');
   add('profiles', 'privacy_checkup_done', 'INTEGER NOT NULL DEFAULT 0');
+  add('profiles', 'language_set', 'INTEGER NOT NULL DEFAULT 0');
   add('sessions', 'user_agent', "TEXT DEFAULT ''");
   add('sessions', 'ip', "TEXT DEFAULT ''");
   for (const c of ['feeling', 'checkin', 'bg_color', 'captions', 'scheduled_at']) add('posts', c, "TEXT DEFAULT ''");
@@ -472,7 +473,7 @@ CREATE TABLE IF NOT EXISTS profiles(
   location TEXT DEFAULT '', website TEXT DEFAULT '',
   visibility TEXT NOT NULL DEFAULT 'public' CHECK(visibility IN ('public','friends','private')),
   default_audience TEXT NOT NULL DEFAULT 'public',
-  language TEXT NOT NULL DEFAULT 'bn', theme TEXT NOT NULL DEFAULT 'light');
+  language TEXT NOT NULL DEFAULT '', language_set INTEGER NOT NULL DEFAULT 0, theme TEXT NOT NULL DEFAULT 'light');
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL);

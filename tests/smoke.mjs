@@ -40,7 +40,7 @@ try {
   const health = await call('GET', '/health');
   check('health', health.data.ok === true);
 
-  const a = await call('POST', '/auth/register', null, { name: 'পরীক্ষা এক', email: 'a@test.local', password: 'secret1' });
+  const a = await call('POST', '/auth/register', null, { name: 'পরীক্ষা এক', email: 'a@test.local', password: 'secret1', language: 'ar' });
   check('register A (first user = admin)', a.status === 201 && a.data.user.role === 'admin', JSON.stringify(a.data));
   const b = await call('POST', '/auth/register', null, { name: 'পরীক্ষা দুই', email: 'b@test.local', password: 'secret2' });
   check('register B (normal user)', b.status === 201 && b.data.user.role === 'user');
@@ -51,6 +51,8 @@ try {
   const login = await call('POST', '/auth/login', null, { email: 'a@test.local', password: 'secret1' });
   check('login A', login.status === 200 && !!login.data.token);
   const A = login.data.token, B = b.data.token;
+  check('register+login restores account language ar', a.data.user.language === 'ar' && login.data.user.language === 'ar');
+  await call('PUT', '/profile', A, { language: 'bn' });
   const aId = a.data.user.id, bId = b.data.user.id;
 
   const post = await call('POST', '/posts', A, { type: 'text', body: 'আসসালামু আলাইকুম জাগো সীমান্ত' });
@@ -3007,6 +3009,23 @@ try {
   check('untranslated language selectable (fr, English fallback in UI)',
     langFr.status === 200 && langFr.data.user.language === 'fr');
   await call('PUT', '/profile', B, { language: 'bn' });
+  // Owner language rule: unset account = '' (phone language decides on
+  // first open), register saves phone/chosen language, login restores
+  // the account choice (explicit bn included).
+  check('account language unset by default (phone decides)',
+    b.data.user.language === '');
+  const meBn = await call('GET', '/me', B);
+  check('explicit bn choice persists on account', meBn.data.user.language === 'bn');
+  {
+    const i18nSrc = fs.readFileSync(new URL('../src/i18n.ts', import.meta.url), 'utf8');
+    const appSrc2 = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+    check('first open detects phone language, en fallback honest',
+      i18nSrc.includes('detectDeviceLanguage') && i18nSrc.includes('navigator.languages')
+      && i18nSrc.includes("return 'en'") && appSrc2.includes('initialLanguage(localStorage'));
+    check('login account language overrides local, logout keeps local',
+      appSrc2.includes('accountLanguage(me.language')
+      && !appSrc2.includes("removeItem('js_lang')"));
+  }
 
   // Video upload limit raised: raw stream, 26MB (> old 25MB) accepted,
   // declared >200MB rejected with a clear Bengali message.

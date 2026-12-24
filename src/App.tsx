@@ -29,7 +29,7 @@ import { Calendar10View, CardsScan10View, Tools10View, Life10View, Accounts10Vie
 import { Studio11View, Design11View, Docs11View, Deen11View, Qurbani11View,
   FoodHealth11View, SosIssues11View, Fish11View, MusicVoice11View, Work11View,
   Access11View } from './phase11';
-import { t, LANG_DIR, I18nKey, languageOption } from './i18n';
+import { t, LANG_DIR, I18nKey, languageOption, initialLanguage, accountLanguage } from './i18n';
 import { LanguageScreen } from './language';
 import { ReelCreator } from './reelcreate';
 import { Icon, FbSwitch } from './icons';
@@ -71,7 +71,7 @@ export default function App() {
   const [viewSub, setViewSub] = useState<string | undefined>();
   const [toastMsg, setToastMsg] = useState('');
   const [unread, setUnread] = useState(0);
-  const [lang, setLang] = useState(localStorage.getItem('js_lang') || 'bn');
+  const [lang, setLang] = useState(() => initialLanguage(localStorage.getItem('js_lang')));
   const [theme, setTheme] = useState(localStorage.getItem('js_theme') || 'light');
   const L = { dir: LANG_DIR[lang] || 'ltr', home: t(lang, 'home'), news: t(lang, 'news'), reels: t(lang, 'reels'), watch: t(lang, 'watch'), menu: t(lang, 'menu') };
   const [platform, setPlatform] = useState<Platform | null>(null);
@@ -151,11 +151,16 @@ export default function App() {
       api('/profile', 'PUT', { language: code }).catch(() => {});
     }
   };
+  // Login restores the account's saved language (overrides this phone's
+  // local choice); with none saved, keep local/phone language. Logout
+  // deliberately does NOT clear js_lang, so the chosen language stays.
   useEffect(() => {
-    if (me?.language && me.language !== lang && !localStorage.getItem('js_lang_set'))
-      setLang(me.language);
+    if (!me) return;
+    const next = accountLanguage(me.language, localStorage.getItem('js_lang'));
+    if (next !== lang) setLang(next);
+    try { localStorage.setItem('js_lang', next); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me?.id]);
+  }, [me?.id, me?.language]);
   useEffect(() => {
     if (!me) return;
     const load = () => { api('/notifications').then((r) => setUnread(view === 'notifications' ? 0 : r.unread)).catch(() => {});
@@ -282,7 +287,7 @@ export default function App() {
         </aside>
 
         <main>
-          {view === 'auth' && <Auth platform={platform} onLogin={(u) => { setMe(u); go('home'); }} />}
+          {view === 'auth' && <Auth platform={platform} lang={lang} onLogin={(u) => { setMe(u); go('home'); }} />}
           {view === 'home' && <Home me={me} go={go} lang={lang} />}
           {view === 'post' && viewId && <SinglePost me={me} go={go} postId={viewId} />}
           {view === 'news' && <NewsView me={me} go={go} />}
@@ -571,7 +576,7 @@ function usePosts(path: string) {
   return { posts, load };
 }
 
-function Auth({ onLogin, platform }: { onLogin: (u: User) => void; platform?: Platform | null }) {
+function Auth({ onLogin, platform, lang }: { onLogin: (u: User) => void; platform?: Platform | null; lang?: string }) {
   const [mode, setMode] = useState<'login' | 'register' | 'recover'>('login');
   const [f, setF] = useState({ name: '', email: '', password: '', totp_code: '' });
   const registrationClosed = platform?.registration_open === false;
@@ -579,7 +584,7 @@ function Auth({ onLogin, platform }: { onLogin: (u: User) => void; platform?: Pl
     try {
       const res = await fetch('/api/auth/' + mode, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(f),
+        body: JSON.stringify(mode === 'register' ? { ...f, language: lang || localStorage.getItem('js_lang') || '' } : f),
       });
       const r = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(r.error || 'সমস্যা হয়েছে');

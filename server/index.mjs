@@ -71,7 +71,7 @@ function publicUser(u) {
     username: p.username || '', bio: p.bio || '', avatar_url: p.avatar_url || '',
     cover_url: p.cover_url || '', thought: p.thought || '', location: p.location || '', website: p.website || '',
     visibility: p.visibility || 'public', default_audience: p.default_audience || 'public',
-    language: p.language || 'bn', theme: p.theme || 'light',
+    language: (p.language_set || (p.language && p.language !== 'bn')) ? (p.language || '') : '', theme: p.theme || 'light',
     education: p.education || '', workplace: p.workplace || '', city: p.city || '', hometown: p.hometown || '',
     featured_post_id: p.featured_post_id || null, verified: !!u.verified, admin_role: u.admin_role || '',
     dob: p.dob || '', gender: p.gender || '', email_verified: !!u.email_verified,
@@ -518,7 +518,10 @@ async function api(req, res, url) {
     const r = run('INSERT INTO users(name,email,password_hash,role) VALUES(?,?,?,?)',
       name, email, hashPassword(pw), first ? 'admin' : 'user');
     const id = Number(r.lastInsertRowid);
-    run('INSERT INTO profiles(user_id) VALUES(?)', id);
+    const regLang = S(body.language, 12);
+    if (/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(regLang))
+      run('INSERT INTO profiles(user_id,language,language_set) VALUES(?,?,1)', id, regLang);
+    else run('INSERT INTO profiles(user_id) VALUES(?)', id);
     const token = crypto.randomBytes(32).toString('hex');
     run('INSERT INTO sessions(token,user_id,expires_at,user_agent,ip) VALUES(?,?,?,?,?)', token, id, new Date(Date.now() + 90 * 864e5).toISOString(), S(req.headers['user-agent'], 200), ip);
     run('INSERT INTO login_activity(user_id,ip,user_agent,success) VALUES(?,?,?,1)', id, ip, S(req.headers['user-agent'], 200));
@@ -568,7 +571,8 @@ async function api(req, res, url) {
     for (const f of fields) if (body[f] !== undefined) {
       if (f === 'username' && body[f] && one('SELECT user_id FROM profiles WHERE username=? AND user_id<>?', S(body[f], 40), me.id))
         return err(res, 409, 'এই ইউজারনেম নেওয়া হয়ে গেছে');
-      run(`UPDATE profiles SET ${f}=? WHERE user_id=?`, S(body[f], f === 'thought' ? 60 : 1000), me.id);
+      if (f === 'language') run('UPDATE profiles SET language=?, language_set=1 WHERE user_id=?', S(body[f], 12), me.id);
+      else run(`UPDATE profiles SET ${f}=? WHERE user_id=?`, S(body[f], f === 'thought' ? 60 : 1000), me.id);
     }
     return send(res, 200, { user: publicUser(one('SELECT * FROM users WHERE id=?', me.id)) });
   }
