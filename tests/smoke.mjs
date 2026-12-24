@@ -3230,7 +3230,7 @@ try {
     && cssSrc.includes('.fb-switch.on span{transform:translateX(20px)}'));
   // Menu = owner Facebook screenshot 2026-12-24: profile card, Your
   // shortcuts tiles, outline rows, See more, accordions; two tools first.
-  check('menu back+title+search, profile card, 2-col tiles tools first',
+  check('menu back+title+search, profile card, 2-col tiles Facebook order then tools',
     appSrc.includes('fb-menu-profilecard') && appSrc.includes('fb-menu-topbar')
     && appSrc.includes('fb-menu-tiles') && appSrc.includes('fb-menu-tile2')
     && appSrc.includes("go('bookhouse')") && appSrc.includes("go('sebaghar')")
@@ -3399,8 +3399,8 @@ try {
     && appSrc.includes('fb-acctwrap desktop-only')
     && appSrc.includes('fb-header-logo')
     && cssSrc.includes('.fb-acctwrap{display:none!important}'));
-  check('post X hide, menu Hide/Snooze/Unfollow/Why + more expander + X',
-    compSrc.includes('fb-post-x') && compSrc.includes('৩০ দিন স্নুজ করুন')
+  check('post only ... header (no X), menu Hide/Snooze/Unfollow/Why + more + sheet X',
+    !compSrc.includes('fb-post-x') && compSrc.includes('৩০ দিন স্নুজ করুন')
     && compSrc.includes('আমি কেন এই পোস্ট দেখছি?')
     && compSrc.includes('menuMore') && compSrc.includes('fb-sheet-x'));
   check('comment opens full post page, share circular more row',
@@ -3417,9 +3417,9 @@ try {
   check('audience sheet back + description radios',
     fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('fbsheet-back')
     && fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('fbsheet-desc'));
-  check('friends Confirm/Delete layout',
-    appSrc.includes('fb-friends-page') && appSrc.includes('>Confirm</button>')
-    && appSrc.includes('>Delete</button>'));
+  check('friends Confirm/Delete layout Bengali labels',
+    appSrc.includes('fb-friends-page') && appSrc.includes('>নিশ্চিত করুন</button>')
+    && appSrc.includes('>মুছুন</button>'));
   check('settings search pill always + AI row honest',
     appSrc.includes('fb-settings-search') && appSrc.includes('aiassistant')
     && appSrc.includes('উত্তর সবসময় সঠিক নাও হতে পারে'));
@@ -3476,7 +3476,7 @@ try {
   check('friends online pill real count + red requests + hamburger header',
     appSrc.includes('fb-friends-burger') && appSrc.includes('onlineCount')
     && appSrc.includes('fb-friends-count') && cssSrc.includes('.fb-friends-count{color:#e41e3f}')
-    && appSrc.includes('>Confirm</button>') && appSrc.includes('>Delete</button>'));
+    && appSrc.includes('>নিশ্চিত করুন</button>') && appSrc.includes('>মুছুন</button>'));
   const friendsApi = await call('GET', '/friends', A);
   check('friends api online_count + mutual fields',
     typeof friendsApi.data.online_count === 'number'
@@ -3488,6 +3488,57 @@ try {
   check('header plain search/menu phone, composer multicolour Photo label',
     appSrc.includes('fb-header-plain') && cssSrc.includes('.fb-header-plain{background:transparent')
     && appSrc.includes('fb-photo-multi') && appSrc.includes('<span>ফটো</span>'));
+  // Verified mismatch round 2026-12-24 (owner live comparison)
+  check('duplicate header gone: Friends/Menu own single row, no global topbar',
+    appSrc.includes("['menu', 'friends', 'findfriends'].includes(view)")
+    && appSrc.includes('fb-friends-topbar') && appSrc.includes('fb-menu-topbar'));
+  check('friends all Bengali when bn: online/suggestions/your/requests/see all',
+    appSrc.includes('{onlineCount} অনলাইন') && appSrc.includes('>প্রস্তাবিত</button>')
+    && appSrc.includes('>আপনার বন্ধু</button>') && appSrc.includes('বন্ধুর অনুরোধ')
+    && appSrc.includes("'সব দেখুন'") && appSrc.includes('জন অভিন্ন বন্ধু')
+    && !appSrc.includes('>Suggestions</button>') && !appSrc.includes('>Your friends</button>')
+    && !appSrc.includes('Friend Requests') && enDict['বন্ধুর অনুরোধ'] === 'Friend Requests'
+    && enDict['আপনার বন্ধু'] === 'Your friends');
+  check('friends See all always present',
+    appSrc.includes('fb-friends-seeall') && !appSrc.includes('data.requests.length > 10 &&'));
+  check('friends extra sections off main: may-know in suggestions, restricted in your',
+    appSrc.includes('section="suggestions"') && appSrc.includes('section="restricted"')
+    && !appSrc.includes('<FriendsExtra go={go} me={me} />')
+    && phase3Src.includes("section === 'suggestions'") && phase3Src.includes("section === 'restricted'"));
+  check('menu Messages/Friends tiles Facebook order, two tools after',
+    (() => { const i = appSrc.indexOf('const menuDefs'); const seg = appSrc.slice(i, i + 900);
+      const order = ["['messenger',", "['groups',", "['market',", "['friends',", "['reels',", "['pages',",
+        "['saved',", "['memories',", "['events',", "['games',", "['ads',", "['home',"]
+        .map((x) => seg.indexOf(x));
+      const tiles = appSrc.slice(appSrc.indexOf('fb-menu-tiles'), appSrc.indexOf('fb-menu-accordions'));
+      return order.every((v, k) => v >= 0 && (k === 0 || v > order[k - 1]))
+        && tiles.indexOf('menu.map') < tiles.indexOf("go('bookhouse')")
+        && tiles.indexOf("go('bookhouse')") < tiles.indexOf("go('sebaghar')"); })());
+  check('menu Help expanded, Orders and payments row, profile see-profile',
+    (appSrc.match(/fb-menu-accordion" open/g) || []).length >= 2
+    && appSrc.includes("['tag', 'অর্ডার ও পেমেন্ট', 'orderspayments']")
+    && appSrc.includes('fb-menu-seeprofile') && appSrc.includes('আপনার প্রোফাইল দেখুন'));
+  check('search no trending block, no gold outline on field',
+    !appSrc.includes('<SearchExtra') && cssSrc.includes('.fb-search-field:focus-within{outline:none'));
+  check('composer title create post, back arrow, mind placeholder, Post button',
+    fbcSrc.includes("'createPost'") && fbcSrc.includes('fbcomp-back')
+    && fbcSrc.includes("'mindPlaceholder'") && i18nSrc.includes("mindPlaceholder: 'আপনার মনে কী আছে?'")
+    && i18nSrc.includes("createPost: 'পোস্ট তৈরি করুন'")
+    && fbcSrc.includes('fbcomp-postpill'));
+  check('composer first screen no tabs/tiles/pills/dropzone, add rows stay',
+    !fbcSrc.includes('fbcomp-modes') && !fbcSrc.includes('fbcomp-chips')
+    && !fbcSrc.includes('fbcomp-addmedia') && fbcSrc.includes('fbcomp-addrows')
+    && fbcSrc.includes('ছবি/ভিডিও') && fbcSrc.includes('মানুষ ট্যাগ করুন'));
+  check('home pill full text smaller, avatar user not logo',
+    cssSrc.includes('.fb-composer-pill{font-size:13.5px')
+    && cssSrc.includes('white-space:normal')
+    && appSrc.includes('fb-composer-guestavatar') && appSrc.includes('fb-story-create-initial'));
+  check('post no feed category chip, grey pill counts incl share',
+    !compSrc.includes('fb-news-cat') && compSrc.includes('fb-pill-count')
+    && cssSrc.includes('.fb-pill-count{color:var(--fb-grey'));
+  check('language search box in header filters list',
+    fs.readFileSync(new URL('../src/language.tsx', import.meta.url), 'utf8').includes('fb-lang-search')
+    && fs.readFileSync(new URL('../src/language.tsx', import.meta.url), 'utf8').includes('matches'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

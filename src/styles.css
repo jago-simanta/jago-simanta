@@ -1838,3 +1838,20 @@ input[type=range]{accent-color:var(--navy2)}
 .fb-search-underline .fb-chip.active{background:transparent;color:var(--brand);
   box-shadow:inset 0 -3px 0 var(--brand)}
 .fb-search-edit{color:var(--brand);font-weight:600;font-size:15px}
+
+/* Verified mismatch round 2026-12-24: single header row Friends/Menu,
+   Facebook menu order, search without trending/gold outline, composer
+   first screen, home pill full text, grey pill counts, language search */
+.fb-menu-seeprofile{display:block;font-size:14px;font-weight:400;color:var(--fb-grey,#65676b);margin-top:2px}
+.fb-search-field:focus-within{outline:none;box-shadow:none}
+.fb-search-field input:focus-visible,.fb-lang-search input:focus-visible{outline:none}
+.fb-lang-search{margin:8px 12px 4px}
+.fb-composer-pill{font-size:13.5px;line-height:1.3;white-space:normal;overflow:visible;
+  text-overflow:clip;height:auto;min-height:40px;padding-top:6px;padding-bottom:6px}
+.fb-composer-guestavatar{display:inline-flex;align-items:center;justify-content:center;
+  width:40px;height:40px;border-radius:50%;background:var(--btn);color:var(--fb-grey,#65676b)}
+.fb-story-create-initial{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+  background:linear-gradient(135deg,var(--navy,#040a28),var(--navy2,#0d2a54));color:#fff;
+  font-size:44px;font-weight:800}
+.fb-pill-count{color:var(--fb-grey,#65676b);font-weight:600}
+.fbcomp-back{display:inline-flex;align-items:center;justify-content:center}

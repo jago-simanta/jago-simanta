@@ -509,7 +509,7 @@ export function MessageActions({ msg, me, reload }: any) {
 }
 
 /* ---------------- Friends extra ---------------- */
-export function FriendsExtra({ go, me }: any) {
+export function FriendsExtra({ go, me, section }: any) {
   const [sugg, setSugg] = useState<any[]>([]);
   const [restricted, setRestricted] = useState<any[]>([]);
   const [picked, setPicked] = useState<number[]>([]);
@@ -520,7 +520,7 @@ export function FriendsExtra({ go, me }: any) {
   useEffect(() => { load(); }, []);
   return (
     <div>
-      <div className="card">
+      {(!section || section === 'suggestions') && <div className="card">
         <h3>🤝 যাদের চেনা হতে পারে</h3>
         {sugg.length ? sugg.map((u) => (
           <div key={u.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
@@ -531,8 +531,8 @@ export function FriendsExtra({ go, me }: any) {
             </span>
           </div>
         )) : <p className="muted">এখন কোনো সাজেশন নেই</p>}
-      </div>
-      <div className="card">
+      </div>}
+      {(!section || section === 'restricted') && <div className="card">
         <h3>🚫 সীমাবদ্ধ তালিকা ও বন্ধু সরানো</h3>
         {restricted.length ? restricted.map((u: any) => (
           <div key={u.id} className="row" style={{ justifyContent: 'space-between' }}>
@@ -547,7 +547,7 @@ export function FriendsExtra({ go, me }: any) {
             <button className="btn small grey" disabled={!picked.length} onClick={async () => { if (confirm('বন্ধুত্ব শেষ করবেন?') && await act(() => api('/friends/unfriend', 'POST', { user_id: picked[0] }), 'বন্ধুত্ব শেষ হয়েছে')) { setPicked([]); load(); } }}>আনফ্রেন্ড</button>
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

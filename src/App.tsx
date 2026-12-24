@@ -6,7 +6,7 @@ import { PrivacySheet, ConfirmSheet, UploadProgressCard } from './fbsheets';
 import { ProModeBenefits, ProDashboard } from './prodash';
 import { AccountPanel, StoriesExtra, WatchExtra, MessengerExtra, MessageActions, FriendsExtra, GroupExtra, PageExtra,
   MarketExtra, ProductActions, EventExtra, GamesExtra, CreatorExtra, AdsExtra, FeedAds, BusinessExtra,
-  SearchExtra, SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES, PeoplePicker } from './phase3';
+  SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES, PeoplePicker } from './phase3';
 import { ExploreView, LiveView, FundraisersView, FavoritesView, ContactsRail, ShopView, OrdersView,
   SecurityPanel, RecoverForm, StoryComposer4, StoryCard4, WatchTrending, MessengerTools, MessageBody4,
   MessageForward, MessageRequests, MarketLocationFilter, ProductCard4, AdFields4, AdsPacingInvoice,
@@ -187,13 +187,13 @@ export default function App() {
   // Pages, Reels, Find friends, Ads Manager, Gaming. Every extra service
   // lives inside the two tools 📚 বইঘর / 🛎 সেবা ঘর (see SebagharView).
   const menuDefs: [string, string, string, I18nKey][] = [
-    ['friends', 'friends', '#0d2a54', 'friends'], ['memories', 'clock', '#f02849', 'memories'],
-    ['saved', 'bookmark', '#a033ff', 'saved'], ['groups', 'friends', '#b8860b', 'groups'],
-    ['watch', 'video', '#0d2a54', 'watch'], ['market', 'store', '#0a9d8f', 'market'],
-    ['home', 'news', '#0d2a54', 'feeds'], ['events', 'calendar', '#f02849', 'events'],
-    ['pages', 'flag', '#f5533d', 'pages'], ['reels', 'reels', '#e1306c', 'reels'],
-    ['findfriends', 'search', '#0d2a54', 'findFriends'], ['ads', 'megaphone', '#b8860b', 'adsManager'],
-    ['games', 'game', '#7b3fe4', 'games'],
+    ['messenger', 'chat', '#0d2a54', 'messages'], ['groups', 'friends', '#b8860b', 'groups'],
+    ['market', 'store', '#0a9d8f', 'market'], ['friends', 'friends', '#0d2a54', 'friends'],
+    ['reels', 'reels', '#e1306c', 'reels'], ['pages', 'flag', '#f5533d', 'pages'],
+    ['saved', 'bookmark', '#a033ff', 'saved'], ['memories', 'clock', '#f02849', 'memories'],
+    ['events', 'calendar', '#f02849', 'events'], ['games', 'game', '#7b3fe4', 'games'],
+    ['ads', 'megaphone', '#b8860b', 'adsManager'], ['home', 'news', '#0d2a54', 'feeds'],
+    ['watch', 'video', '#0d2a54', 'watch'], ['findfriends', 'search', '#0d2a54', 'findFriends'],
   ];
   const menu: [string, string, string, string][] = menuDefs.map(([v, ic, color, k]) => [v, ic, color, t(lang, k)]);
   // Owner rule (2026-12-24): extra services live ONLY inside the two Menu
@@ -222,7 +222,7 @@ export default function App() {
   // Facebook full-screen screens carry their own back row — no white
   // top header / tab bar on Search, Language, Settings or Reels.
   const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'reels', 'post'].includes(view);
-  const hideTopbar = hideChrome || view === 'menu';
+  const hideTopbar = hideChrome || ['menu', 'friends', 'findfriends'].includes(view);
   const unknownCard = !KNOWN_VIEWS.has(view)
     || ((view === 'post' || view === 'profile') && !viewId);
 
@@ -403,22 +403,23 @@ export default function App() {
                 first shortcut tiles. */}
             {me ? <button className="fb-menu-profilecard" onClick={() => go('profile', me.id)}>
               <Avatar user={me} size={44} />
-              <span className="fb-menu-profilename">{me.name}</span>
+              <span className="fb-menu-profilename">{me.name}
+                <span className="fb-menu-seeprofile">আপনার প্রোফাইল দেখুন</span></span>
               <span className="fb-menu-profilechev"><Icon name="chevronDown" size={20} /></span>
             </button> : <div className="fb-menu-profilecard">
               <span className="fb-menu-profilename">Jago Simanta</span>
               <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>
             </div>}
             <div className="fb-menu-tiles">
-              <button className="fb-menu-tile2" onClick={() => go('bookhouse')}>
-                <span className="fb-menu-tile2-ic tool">📚</span><span>বইঘর</span></button>
-              <button className="fb-menu-tile2" onClick={() => go('sebaghar')}>
-                <span className="fb-menu-tile2-ic tool">🛎</span><span>সেবা ঘর</span></button>
               {menu.map(([v, ic, color, label]) => (
                 <button key={v} className="fb-menu-tile2"
                   onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
                   <span className="fb-menu-tile2-ic" style={{ color }}><Icon name={ic} size={30} filled /></span>
                   <span>{label}</span></button>))}
+              <button className="fb-menu-tile2" onClick={() => go('bookhouse')}>
+                <span className="fb-menu-tile2-ic tool">📚</span><span>বইঘর</span></button>
+              <button className="fb-menu-tile2" onClick={() => go('sebaghar')}>
+                <span className="fb-menu-tile2-ic tool">🛎</span><span>সেবা ঘর</span></button>
               {menuPages.map((p: any) => (
                 <button key={'page'+p.id} className="fb-menu-tile2" onClick={() => go('pages', p.id)}>
                   <span className="fb-menu-tile2-ic">{p.cover_url
@@ -439,9 +440,10 @@ export default function App() {
               <details className="fb-menu-accordion" open>
                 <summary><Icon name="gear" size={24} /><span>{t(lang, 'settingsPrivacy')}</span>
                   <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
-                {([['userGear', 'সেটিংস', null], ['lock', 'প্রাইভেসি সেন্টার', 'privacycentre'],
+                {([['userGear', 'সেটিংস', null], ['tag', 'অর্ডার ও পেমেন্ট', 'orderspayments'],
+                  ['lock', 'প্রাইভেসি সেন্টার', 'privacycentre'],
                   ['clock', 'সময় ব্যবস্থাপনা', 'timemanagement'], ['homeKey', 'ডিভাইস অনুরোধ', 'devicerequests'],
-                  ['monitor', 'আপনার বিজ্ঞাপন কার্যকলাপ', 'adactivity'], ['tag', 'অর্ডার ও পেমেন্ট', 'orderspayments'],
+                  ['monitor', 'আপনার বিজ্ঞাপন কার্যকলাপ', 'adactivity'],
                   ['link', 'লিংক ইতিহাস', 'linkhistory']] as const).map(([ic, label, subKey]) => (
                   <button key={label} className="fb-menu-row sub"
                     onClick={() => me ? go('settings', undefined, subKey || undefined)
@@ -647,7 +649,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     <div className="fb-composer">
       <div className="fb-composer-row">
         <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
-          {me ? <Avatar user={me} size={40} online /> : <img className="avatar" style={{ width: 40, height: 40 }} src="/logo.jpg?v=js2" alt="" />}</span>
+          {me ? <Avatar user={me} size={40} online /> : <span className="fb-composer-guestavatar"><Icon name="user" size={24} /></span>}</span>
         <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
         <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
           <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#45bd62"/><circle cx="8.6" cy="9.4" r="1.9" fill="#f7b928"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#1877f2" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#e1306c" opacity=".85"/></svg></span><span>ফটো</span></button>
@@ -656,7 +658,8 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     <div className="fb-stories" aria-label="স্টোরি">
       <button className="fb-story fb-story-create" onClick={() => me ? go('stories') : go('auth')}>
         <span className="fb-story-create-photo">
-          {me?.avatar_url ? <img src={me.avatar_url} alt="" /> : <img src="/logo.jpg?v=js2" alt="" />}
+          {me?.avatar_url ? <img src={me.avatar_url} alt="" />
+            : <span className="fb-story-create-initial">{(me?.name || '?').slice(0, 1)}</span>}
         </span>
         <span className="fb-story-plus">+</span>
         <span className="fb-story-create-label">স্টোরি তৈরি করুন</span>
@@ -1176,7 +1179,7 @@ function Friends({ go, me }: any) {
         <span className="fb-friend-mutual">
           {(u.mutual_avatars || []).slice(0, 2).map((a: any, i: number) => a.avatar_url
             ? <img key={i} src={a.avatar_url} alt="" /> : <span key={i} className="fb-friend-mutual-ph">{(a.name || '?').slice(0, 1)}</span>)}
-          {(u.mutual_count || 0) > 0 ? `${u.mutual_count} mutual friends` : (u.online ? 'অনলাইন' : '')}
+          {(u.mutual_count || 0) > 0 ? `${u.mutual_count} জন অভিন্ন বন্ধু` : (u.online ? 'অনলাইন' : '')}
           {u.requested_at ? ` · ${ago(u.requested_at)}` : ''}</span>
         <span className="fb-friend-actions">{actions}</span>
       </div>
@@ -1193,24 +1196,25 @@ function Friends({ go, me }: any) {
     </div>
     <div className="fb-friends-pills">
       <button className={'fb-friends-pill' + (tab === 'online' ? ' active' : '')} onClick={() => setTab('online')}>
-        <span className="fb-online-dot" />{onlineCount} online</button>
-      <button className={'fb-friends-pill' + (tab === 'suggestions' ? ' active' : '')} onClick={() => setTab('suggestions')}>Suggestions</button>
-      <button className={'fb-friends-pill' + (tab === 'your' ? ' active' : '')} onClick={() => setTab('your')}>Your friends</button>
+        <span className="fb-online-dot" />{onlineCount} অনলাইন</button>
+      <button className={'fb-friends-pill' + (tab === 'suggestions' ? ' active' : '')} onClick={() => setTab('suggestions')}>প্রস্তাবিত</button>
+      <button className={'fb-friends-pill' + (tab === 'your' ? ' active' : '')} onClick={() => setTab('your')}>আপনার বন্ধু</button>
     </div>
     {tab === 'requests' && <div className="fb-friends-section">
-      <div className="fb-friends-head"><h3>Friend Requests <span className="fb-friends-count">{data.requests.length}</span></h3>
-        {data.requests.length > 10 && <button className="fb-friends-seeall" onClick={() => setShowAll(!showAll)}>{showAll ? 'কম দেখুন' : 'See all'}</button>}</div>
+      <div className="fb-friends-head"><h3>বন্ধুর অনুরোধ <span className="fb-friends-count">{data.requests.length}</span></h3>
+        <button className="fb-friends-seeall" onClick={() => setShowAll(!showAll)}>{showAll ? 'কম দেখুন' : 'সব দেখুন'}</button></div>
       {data.requests.length === 0 && <p className="muted">কোনো অনুরোধ নেই।</p>}
       {requests.map((u: User) => personRow(u, <>
-        <button className="fb-friend-confirm" onClick={() => respond(u.id, 'accept')}>Confirm</button>
-        <button className="fb-friend-delete" onClick={() => respond(u.id, 'reject')}>Delete</button></>))}
+        <button className="fb-friend-confirm" onClick={() => respond(u.id, 'accept')}>নিশ্চিত করুন</button>
+        <button className="fb-friend-delete" onClick={() => respond(u.id, 'reject')}>মুছুন</button></>))}
     </div>}
     {tab === 'suggestions' && <div className="fb-friends-section">
       <div className="fb-friends-head"><h3>আপনি যাদের চেনেন</h3></div>
       {data.suggestions.filter((u: User) => u.id !== me?.id).length === 0 && <p className="muted">নতুন কেউ নেই এখন।</p>}
       {data.suggestions.filter((u: User) => u.id !== me?.id).map((u: User) => personRow(u,
-        <button className="fb-friend-confirm" onClick={() => request(u.id)}>Add friend</button>))}
+        <button className="fb-friend-confirm" onClick={() => request(u.id)}>বন্ধু যোগ করুন</button>))}
     </div>}
+    {tab === 'suggestions' && <FriendsExtra go={go} me={me} section="suggestions" />}
     {(tab === 'your' || tab === 'online') && <div className="fb-friends-section">
       <div className="fb-friends-head"><h3>{tab === 'online' ? 'অনলাইন বন্ধু' : 'আপনার বন্ধু'} ({yourList.length})</h3></div>
       {yourList.length === 0 && <p className="muted">{tab === 'online' ? 'এখন কোনো বন্ধু অনলাইন নেই।' : 'এখনো বন্ধু নেই।'}</p>}
@@ -1218,7 +1222,7 @@ function Friends({ go, me }: any) {
         <button className="fb-friend-delete" onClick={() => go('messenger', u.id)}>বার্তা</button>
         <button className="fb-friend-delete" onClick={async () => { if (confirm('বন্ধু তালিকা থেকে সরাবেন?')) { await api('/friends/unfriend', 'POST', { user_id: u.id }); load(); } }}>আনফ্রেন্ড</button></>))}
     </div>}
-    <FriendsExtra go={go} me={me} />
+    {(tab === 'your' || tab === 'online') && <FriendsExtra go={go} me={me} section="restricted" />}
   </div>;
 }
 
@@ -1897,7 +1901,6 @@ function Search({ me, go }: any) {
             {u.username && <span className="muted" style={{ display: 'block' }}>@{u.username}</span>}</span>
           <span className="fb-search-person-go">›</span></button>))}
     </div>}
-    {!res && me && <SearchExtra go={go} setQ={(t: string) => run(t)} />}
     {res && <>
       {(() => { const total = (res.users?.length || 0) + (res.posts?.length || 0) + (res.groups?.length || 0)
         + (res.pages?.length || 0) + (res.products?.length || 0) + (res.services?.length || 0)

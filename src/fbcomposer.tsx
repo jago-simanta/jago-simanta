@@ -226,18 +226,13 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
     music && '🎵 ' + (music.label || 'নিজের গান'),
   ].filter(Boolean).join(' · ');
 
-  const chip = (icon: string, label: string, p: Panel, active: boolean) => (
-    <button key={label} className={'fbcomp-chip' + (active ? ' active' : '')} onClick={() => setPanel(p)}>
-      <span>{icon}</span> {label}</button>
-  );
-
   return createPortal(
     <div className="fbcomp" role="dialog" aria-label="নতুন পোস্ট">
       {/* ---- Step 1: নতুন পোস্ট ---- */}
       <div className="fbcomp-screen">
         <div className="fbcomp-head">
-          <button className="fbcomp-x" aria-label="বন্ধ করুন" onClick={closeAll}>✕</button>
-          <b>{mode === 'reel' ? t(currentLang(), 'newReel') : mode === 'story' ? t(currentLang(), 'newStory') : t(currentLang(), 'newPost')}</b>
+          <button className="fbcomp-x fbcomp-back" aria-label="ফিরে যান" onClick={closeAll}><Icon name="back" size={26} /></button>
+          <b>{mode === 'reel' ? t(currentLang(), 'newReel') : mode === 'story' ? t(currentLang(), 'newStory') : t(currentLang(), 'createPost')}</b>
           <button className={'fbcomp-postpill' + (hasContent ? ' ready' : '')}
             disabled={!hasContent || uploading > 0} onClick={next}>{t(currentLang(), 'postAction')}</button>
         </div>
@@ -255,38 +250,14 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
               {metaLine && <div className="fbcomp-meta">{metaLine}</div>}
             </div>
           </div>
-          <div className="fbcomp-modes" role="tablist" aria-label="কী বানাবেন">
-            {([['post', '📝 ' + t(currentLang(), 'postAction')], ['reel', '🎬 ' + t(currentLang(), 'reels')], ['story', '⭕ ' + t(currentLang(), 'stories')]] as [Mode, string][]).map(([m, label]) => (
-              <button key={m} className={'fbcomp-mode' + (mode === m ? ' active' : '')}
-                onClick={() => setMode(m)}>{label}</button>))}
-          </div>
-          {(onNews || onLive) && <div className="fbcomp-modes" style={{ marginTop: 8 }}>
-            {onNews && <button className="fbcomp-mode"
-              onClick={() => { consumeEdit(); onNews(); }}>📰 খবর আপলোড (আলাদা)</button>}
-            {onLive && <button className="fbcomp-mode"
-              onClick={() => { consumeEdit(); onLive(); }}>🔴 লাইভ</button>}
-          </div>}
-          <div className="fbcomp-chips">
-            {chip('🎵', 'গান', 'music', !!music)}
-            {chip('👥', 'মানুষ ট্যাগ', 'people', tagged.length > 0)}
-            {chip('📍', 'জায়গা', 'location', !!checkin)}
-            {chip('😊', 'অনুভূতি/কাজ', 'feeling', !!feeling)}
-            {chip('➕', 'অ্যালবাম', 'album', !!album)}
-          </div>
           <button className="fbcomp-caption" onClick={() => setStep('text')}
             style={bg && !media.length && caption ? { background: bg, color: '#fff' } : undefined}>
             {caption.trim()
               ? <span style={{ whiteSpace: 'pre-wrap' }}>{caption}</span>
-              : <span className="fbcomp-placeholder">{t(currentLang(), 'whatsOnMind')}</span>}
+              : <span className="fbcomp-placeholder">{t(currentLang(), 'mindPlaceholder')}</span>}
           </button>
           {title.trim() && video && <div className="fbcomp-titleline">🎬 {title}</div>}
           <div className="fbcomp-media">
-            {media.length === 0 && (
-              <button className="fbcomp-addmedia" onClick={() => galleryRef.current?.click()}>
-                <span className="fbcomp-addmedia-ic">🖼</span>
-                <b>{mode === 'reel' ? t(currentLang(), 'addVideo') : t(currentLang(), 'addMedia')}</b>
-                <span className="muted">চাপ দিলে ফোনের গ্যালারি খুলবে</span>
-              </button>)}
             {media.map((m) => (
               <div key={m.url} className="fbcomp-mediaitem">
                 {m.kind === 'video'

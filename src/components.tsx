@@ -336,7 +336,6 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         </div>
         {(p.type === 'video' || p.type === 'reel') && <ChannelSubscribe userId={p.author_id} me={me} />}
         <button className="fb-headbtn" title="আরও অপশন" aria-label="আরও অপশন" onClick={() => setMenuOpen(!menuOpen)}><Icon name="dots" size={24} /></button>
-        {<button className="fb-headbtn fb-post-x" title="পোস্ট লুকান" aria-label="পোস্ট লুকান" onClick={() => setHidden(true)}><Icon name="close" size={22} /></button>}
       </div>
       {menuOpen && <><div className="fb-sheet-backdrop" onClick={() => setMenuOpen(false)} />
       <div className="fb-post-menu fb-post-sheet" role="menu" aria-label="পোস্টের অপশন">
@@ -360,7 +359,6 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
       </div></>}
       <div className="fb-post-body" onClick={detail ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,textarea,select,video,[role="button"]')) return; go('post', p.id); }} style={detail ? undefined : { cursor: 'pointer' }}>
       {p.type === 'news' && <>
-        {!detail && <span className="fb-news-cat">📰 {p.category || 'খবর'}{p.place ? ' · 📍' + p.place : ''}</span>}
         <h2 data-no-i18n>{p.headline}</h2>
       </>}
       {(p.type === 'video' || p.type === 'reel') && p.title && <h3 data-no-i18n>{p.title}</h3>}
@@ -447,8 +445,9 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             onPointerCancel={pressEnd} onContextMenu={(e) => e.preventDefault()}>
             {p.my_reaction
               ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
-                  {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}</>
-              : <><Icon name="like" size={22} filled /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 ? ' ' + fmtNum(p.reaction_total) : ''}</>}
+                  {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}
+                  {p.reaction_total > 0 && <span className="fb-pill-count">{fmtNum(p.reaction_total)}</span>}</>
+              : <><Icon name="like" size={22} filled /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 && <span className="fb-pill-count">{fmtNum(p.reaction_total)}</span>}</>}
           </button>
         </span>
         <button onClick={() => {
@@ -457,8 +456,8 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             setTimeout(() => commentsRef.current
               ?.querySelector<HTMLInputElement>('.fb-comment-bar input')?.focus(), 350);
           } else go('post', p.id);
-        }}><Icon name="comment" size={22} filled /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' ' + fmtNum(p.comment_count) : ''}</button>
-        <button aria-label={t(currentLang(), 'share')} title={t(currentLang(), 'share')} onClick={() => setShowShare(true)}><Icon name="share" size={22} filled /></button>
+        }}><Icon name="comment" size={22} filled /> {t(currentLang(), 'comment')}{p.comment_count > 0 && <span className="fb-pill-count">{fmtNum(p.comment_count)}</span>}</button>
+        <button aria-label={t(currentLang(), 'share')} title={t(currentLang(), 'share')} onClick={() => setShowShare(true)}><Icon name="share" size={22} filled />{p.share_count > 0 && <span className="fb-pill-count">{fmtNum(p.share_count)}</span>}</button>
       </div>
       {detail && (
         <div ref={commentsRef} className="fb-detail-comments">
