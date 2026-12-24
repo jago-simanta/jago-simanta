@@ -9,6 +9,7 @@ import { FbSwitch } from './icons';
 // Honest labels: unavailable data says so; no fake counts, prices or donors.
 
 const dt = (s: any) => (s ? new Date(String(s).endsWith('Z') || String(s).includes('+') ? s : s + 'Z').toLocaleString('bn-BD') : '');
+const bnNum = (n: any) => Number(n || 0).toLocaleString('bn-BD');
 const nameOf = (u: any) => (u && typeof u === 'object' ? u.name || '' : u || '');
 async function copyText(text: string, ok = 'কপি হয়েছে ✅') {
   try { await navigator.clipboard.writeText(text); toast(ok); }
@@ -1178,12 +1179,12 @@ export function AdminPanel5() {
       toast('CSV ডাউনলোড হয়েছে ✅');
     } catch (e) { errMsg(e); }
   };
-  const fmtBytes = (n: number) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB'
-    : n > 1024 ? (n / 1024).toFixed(1) + ' KB' : (n || 0) + ' B';
+  const fmtBytes = (n: number) => n > 1048576 ? (n / 1048576).toLocaleString('bn-BD', { maximumFractionDigits: 1 }) + ' MB'
+    : n > 1024 ? (n / 1024).toLocaleString('bn-BD', { maximumFractionDigits: 1 }) + ' KB' : bnNum(n) + ' B';
   const fmtUptime = (s: number) => {
     s = Math.floor(s || 0);
     const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-    return (d ? d + ' দিন ' : '') + h + ' ঘণ্টা ' + m + ' মিনিট';
+    return (d ? bnNum(d) + ' দিন ' : '') + bnNum(h) + ' ঘণ্টা ' + bnNum(m) + ' মিনিট';
   };
   return <div>
     <div className="card"><h3>⚙️ প্ল্যাটফর্ম সেটিংস</h3>
@@ -1219,7 +1220,7 @@ export function AdminPanel5() {
         {!!health.tables?.length && <div className="tablewrap" style={{ marginTop: 8 }}><table>
           <thead><tr><th>টেবিল</th><th>রেকর্ড</th></tr></thead>
           <tbody>{health.tables.map((t: any) => (
-            <tr key={t.name}><td>{t.name}</td><td>{t.count}</td></tr>))}</tbody>
+            <tr key={t.name}><td>{t.name}</td><td>{bnNum(t.count)}</td></tr>))}</tbody>
         </table></div>}
       </>}
       <h4>📥 CSV ডাউনলোড</h4>

@@ -13,6 +13,7 @@ const act = async (fn: () => Promise<any>, ok?: string) => {
 };
 const askNum = (label: string) => { const v = prompt(label); const n = v ? Number(v) : NaN; return Number.isFinite(n) && n > 0 ? n : null; };
 const dt = (s: any) => (s ? new Date(s).toLocaleString('bn-BD') : '');
+const bnNum = (n: any) => Number(n || 0).toLocaleString('bn-BD');
 
 /* ---------------- Account ---------------- */
 export function AccountPanel({ me, setMe, go }: any) {
@@ -414,7 +415,7 @@ export function WatchExtra({ me }: any) {
   return (
     <div>
       <div className="card">
-        <h3>🕘 দেখার ইতিহাস</h3>
+        <h3>দেখার ইতিহাস</h3>
         {history.length ? history.map((h, i) => (
           <div key={i} className="row" style={{ justifyContent: 'space-between' }}>
             <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{h.title || ('ভিডিও #' + h.post_id)}</span>
@@ -424,7 +425,7 @@ export function WatchExtra({ me }: any) {
         <p className="muted">▶️ ভিডিও চালানোর সময় প্লেয়ারে গতি (0.5x–2x) বদলানো যায়।</p>
       </div>
       <div className="card">
-        <h3>🎞 আমার প্লেলিস্ট</h3>
+        <h3>আমার প্লেলিস্ট</h3>
         {playlists.length ? playlists.map((p: any) => (
           <div key={p.id} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
             <span>🎞 {p.name} <span className="muted">({(p.items || p.post_ids || []).length}টি)</span></span>
@@ -527,7 +528,7 @@ export function FriendsExtra({ go, me, section }: any) {
         <h3>🤝 যাদের চেনা হতে পারে</h3>
         {sugg.length ? sugg.map((u) => (
           <div key={u.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
-            <span className="row" style={{ minWidth: 0 }}><Avatar user={u} size={36} /><span><b>{u.name}</b><br /><span className="muted">{u.mutual ? `${u.mutual} জন অভিন্ন বন্ধু` : u.username || ''}</span></span></span>
+            <span className="row" style={{ minWidth: 0 }}><Avatar user={u} size={36} /><span><b>{u.name}</b><br /><span className="muted">{u.mutual ? `${bnNum(u.mutual)} জন অভিন্ন বন্ধু` : u.username || ''}</span></span></span>
             <span className="actions" style={{ flexShrink: 0 }}>
               {go && <button className="btn small grey" onClick={() => go('profile', u.id)}>প্রোফাইল</button>}
               <button className="btn small" onClick={async () => { if (await act(() => api('/friends/request', 'POST', { user_id: u.id }), '✅ অনুরোধ পাঠানো হয়েছে')) load(); }}>বন্ধু যোগ করুন</button>
@@ -707,11 +708,11 @@ export function MarketExtra({ me, go, onCategory }: any) {
         {CATS.map((c) => <button key={c} className={'btn small' + (cat === c ? '' : ' grey')} onClick={() => { setCat(c); if (onCategory) onCategory(c); }}>{c}</button>)}
       </div>
       <div className="card">
-        <h3>❤️ পছন্দের পণ্য</h3>
+        <h3>পছন্দের পণ্য</h3>
         {favs.length ? favs.map((p: any) => <div key={p.id} className="row" style={{ justifyContent: 'space-between' }}><span style={{ minWidth: 0, wordBreak: 'break-word' }}>{p.title || p.name}</span><b>৳{p.price}</b></div>) : <p className="muted">পছন্দে কিছু নেই</p>}
       </div>
       <div className="card">
-        <h3>🛒 আমার কার্ট</h3>
+        <h3>আমার কার্ট</h3>
         {cart?.items?.length ? cart.items.map((it: any, i: number) => (
           <div key={i} className="row" style={{ justifyContent: 'space-between' }}><span style={{ minWidth: 0, wordBreak: 'break-word' }}>{it.title || it.name || ('পণ্য #' + it.product_id)} × {it.qty || it.quantity || 1}</span><b>৳{it.price}</b></div>
         )) : <p className="muted">কার্ট খালি</p>}
@@ -724,7 +725,7 @@ export function MarketExtra({ me, go, onCategory }: any) {
         <p className="muted">💳 অনলাইন পেমেন্ট এখনো চালু হয়নি — পেমেন্ট সেটআপ (bKash/Stripe) লাগবে; আপাতত বিক্রেতার সাথে কথা বলে টাকা দিন।</p>
       </div>
       <div className="card">
-        <h3>🏪 বিক্রেতা ড্যাশবোর্ড</h3>
+        <h3>বিক্রেতা ড্যাশবোর্ড</h3>
         {seller ? <>
           <div className="statgrid">
             <div><b>{(seller.listings || []).length}</b><br /><span className="muted">আমার পণ্য</span></div>
@@ -754,7 +755,7 @@ export function ProductActions({ product, me }: any) {
         <button className="btn small green" onClick={() => act(() => api('/cart', 'POST', { product_id: product.id }), '🛒 কার্টে যোগ হয়েছে')}>🛒 কার্টে যোগ</button>
       </div>
       <div className="card" style={{ marginTop: 8 }}>
-        <h4 style={{ margin: '0 0 6px' }}>⭐ রিভিউ ({reviews.length})</h4>
+        <h4 style={{ margin: '0 0 6px' }}>রিভিউ ({bnNum(reviews.length)})</h4>
         {reviews.length ? reviews.map((r: any, i: number) => (
           <div key={r.id || i} style={{ padding: '4px 0' }}><b>{r.author_name || r.name || 'ক্রেতা'}</b> {'⭐'.repeat(r.rating || 0)}<br /><span style={{ wordBreak: 'break-word' }}>{r.body}</span></div>
         )) : <p className="muted">এখনো রিভিউ নেই</p>}
@@ -1039,7 +1040,7 @@ export function SavedExtra({ me, go }: any) {
   return (
     <div>
       <div className="card">
-        <h3>📁 সংগ্রহ (Collections)</h3>
+        <h3>সংগ্রহ (Collections)</h3>
         {collections.length ? collections.map((c: any) => (
           <div key={c.id} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
             <span>📁 {c.name} <span className="muted">({(c.post_ids || c.items || []).length}টি)</span></span>
@@ -1052,7 +1053,7 @@ export function SavedExtra({ me, go }: any) {
         </div>
       </div>
       <div className="card">
-        <h3>🔎 সংরক্ষিততে খুঁজুন</h3>
+        <h3>সংরক্ষিততে খুঁজুন</h3>
         <div className="row">
           <input placeholder="শব্দ লিখুন" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1 }} />
           <button className="btn small" onClick={async () => { const r = await act(() => api('/saved?q=' + encodeURIComponent(q))); if (r) setResults(r.posts || r.saved || []); }}>খুঁজুন</button>
@@ -1065,7 +1066,7 @@ export function SavedExtra({ me, go }: any) {
         )) : <p className="muted">কিছু পাওয়া যায়নি</p>)}
       </div>
       <div className="card">
-        <h3>🕰 এই দিনে (স্মৃতি)</h3>
+        <h3>এই দিনে (স্মৃতি)</h3>
         {memories.length ? memories.map((p: any) => (
           <div key={p.id} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
             <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{p.headline || p.title || p.body} <span className="muted">{dt(p.created_at)}</span></span>
@@ -1099,18 +1100,18 @@ export function AdminExtra({ me }: any) {
         <h3>📊 প্ল্যাটফর্ম পরিসংখ্যান</h3>
         {stats ? (
           <div className="statgrid">
-            <div><b>{stats.dau ?? 0}</b><br /><span className="muted">আজ সক্রিয় (DAU)</span></div>
-            <div><b>{stats.mau ?? 0}</b><br /><span className="muted">মাসে সক্রিয় (MAU)</span></div>
-            <div><b>{stats.new_today ?? 0}</b><br /><span className="muted">আজ নতুন ব্যবহারকারী</span></div>
-            <div><b>{stats.pending_verifications ?? 0}</b><br /><span className="muted">যাচাই অপেক্ষায়</span></div>
-            <div><b>{stats.appeals ?? 0}</b><br /><span className="muted">আপিল</span></div>
-            {stats.users !== undefined && <div><b>{stats.users}</b><br /><span className="muted">মোট ব্যবহারকারী</span></div>}
-            {stats.posts !== undefined && <div><b>{stats.posts}</b><br /><span className="muted">মোট পোস্ট</span></div>}
+            <div><b>{bnNum(stats.dau)}</b><br /><span className="muted">আজ সক্রিয় (DAU)</span></div>
+            <div><b>{bnNum(stats.mau)}</b><br /><span className="muted">মাসে সক্রিয় (MAU)</span></div>
+            <div><b>{bnNum(stats.new_today)}</b><br /><span className="muted">আজ নতুন ব্যবহারকারী</span></div>
+            <div><b>{bnNum(stats.pending_verifications)}</b><br /><span className="muted">যাচাই অপেক্ষায়</span></div>
+            <div><b>{bnNum(stats.appeals)}</b><br /><span className="muted">আপিল</span></div>
+            {stats.users !== undefined && <div><b>{bnNum(stats.users)}</b><br /><span className="muted">মোট ব্যবহারকারী</span></div>}
+            {stats.posts !== undefined && <div><b>{bnNum(stats.posts)}</b><br /><span className="muted">মোট পোস্ট</span></div>}
           </div>
         ) : <p className="muted">লোড হচ্ছে…</p>}
       </div>
       <div className="card">
-        <h3>✔️ যাচাই আবেদন ({verifs.length})</h3>
+        <h3>✔️ যাচাই আবেদন ({bnNum(verifs.length)})</h3>
         {verifs.length ? verifs.map((v: any) => (
           <div key={v.id} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
             <span style={{ minWidth: 0, wordBreak: 'break-word' }}><b>{v.name || v.user_name || ('ইউজার #' + v.user_id)}</b> <span className="muted">{v.note || ''} · {v.status || ''}</span></span>
@@ -1122,7 +1123,7 @@ export function AdminExtra({ me }: any) {
         )) : <p className="muted">কোনো আবেদন নেই</p>}
       </div>
       <div className="card">
-        <h3>⚖️ আপিল ({appeals.length})</h3>
+        <h3>⚖️ আপিল ({bnNum(appeals.length)})</h3>
         {appeals.length ? appeals.map((a: any) => (
           <div key={a.id} style={{ padding: '6px 0', borderBottom: '1px solid #eee' }}>
             <div style={{ wordBreak: 'break-word' }}><b>{a.user_name || a.name || ('আপিল #' + a.id)}</b> <span className="muted">{a.target_type || ''} · {a.status || ''}</span><br />{a.text || a.reason || ''}</div>

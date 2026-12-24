@@ -254,7 +254,7 @@ export default function App() {
           🌐 {languageOption(lang)?.native || lang}</button>
         <button className="iconbtn desktop-only" title={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} aria-label={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
         <button className="topicon desktop-only" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateMenuOpen(true) : go('auth')}><Icon name="plusSquare" size={24} /></button>
-        <button className="topicon fb-header-circle fb-header-plain" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
+        <button className="topicon fb-header-circle fb-header-plain mobile-only" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
         <button className="topicon fb-header-circle fb-header-menu fb-header-plain" title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="menu" size={24} /></button>
         {me ? <span className="fb-acctwrap desktop-only">
           <button className="fb-acctbtn" aria-haspopup="menu" aria-expanded={acctOpen} title={t(lang, 'profile')}
@@ -1213,10 +1213,10 @@ function Friends({ go, me }: any) {
   const ago = (d?: string) => {
     if (!d) return '';
     const mins = Math.max(1, Math.floor((Date.now() - new Date(d.replace(' ', 'T') + 'Z').getTime()) / 60000));
-    if (mins < 60) return mins + 'm';
-    const h = Math.floor(mins / 60); if (h < 24) return h + 'h';
-    const days = Math.floor(h / 24); if (days < 7) return days + 'd';
-    return Math.floor(days / 7) + 'w';
+    if (mins < 60) return bnNum(mins) + ' মিনিট';
+    const h = Math.floor(mins / 60); if (h < 24) return bnNum(h) + ' ঘণ্টা';
+    const days = Math.floor(h / 24); if (days < 7) return bnNum(days) + ' দিন';
+    return bnNum(Math.floor(days / 7)) + ' সপ্তাহ';
   };
   const personRow = (u: any, actions: React.ReactNode) => (
     <div key={u.id} className="fb-friend-row">
@@ -1226,7 +1226,7 @@ function Friends({ go, me }: any) {
         <span className="fb-friend-mutual">
           {(u.mutual_avatars || []).slice(0, 2).map((a: any, i: number) => a.avatar_url
             ? <img key={i} src={a.avatar_url} alt="" /> : <span key={i} className="fb-friend-mutual-ph">{(a.name || '?').slice(0, 1)}</span>)}
-          {(u.mutual_count || 0) > 0 ? `${u.mutual_count} জন অভিন্ন বন্ধু` : (u.online ? 'অনলাইন' : '')}
+          {(u.mutual_count || 0) > 0 ? `${bnNum(u.mutual_count)} জন অভিন্ন বন্ধু` : (u.online ? 'অনলাইন' : '')}
           {u.requested_at ? ` · ${ago(u.requested_at)}` : ''}</span>
         <span className="fb-friend-actions">{actions}</span>
       </div>
@@ -1243,7 +1243,7 @@ function Friends({ go, me }: any) {
     </div>
     <div className="fb-friends-pills">
       <button className={'fb-friends-pill' + (tab === 'online' ? ' active' : '')} onClick={() => setTab('online')}>
-        <span className="fb-online-dot" />{onlineCount} অনলাইন</button>
+        <span className="fb-online-dot" />{bnNum(onlineCount)} অনলাইন</button>
       <button className={'fb-friends-pill' + (tab === 'suggestions' ? ' active' : '')} onClick={() => setTab('suggestions')}>প্রস্তাবিত</button>
       <button className={'fb-friends-pill' + (tab === 'your' ? ' active' : '')} onClick={() => setTab('your')}>আপনার বন্ধু</button>
     </div>
@@ -1259,7 +1259,7 @@ function Friends({ go, me }: any) {
         && <p className="muted">কাউকে পাওয়া যায়নি।</p>}
     </div>}
     {tab === 'requests' && <div className="fb-friends-section">
-      <div className="fb-friends-head"><h3>বন্ধুর অনুরোধ <span className="fb-friends-count">{cleanRequests.length}</span></h3>
+      <div className="fb-friends-head"><h3>বন্ধুর অনুরোধ <span className="fb-friends-count">{bnNum(cleanRequests.length)}</span></h3>
         <button className="fb-friends-seeall" onClick={() => setShowAll(!showAll)}>{showAll ? 'কম দেখুন' : 'সব দেখুন'}</button></div>
       {cleanRequests.length === 0 && <p className="muted">কোনো অনুরোধ নেই।</p>}
       {requests.map((u: User) => personRow(u, <>
@@ -1279,7 +1279,7 @@ function Friends({ go, me }: any) {
     </div>}
     {tab === 'suggestions' && <FriendsExtra go={go} me={me} section="suggestions" />}
     {(tab === 'your' || tab === 'online') && <div className="fb-friends-section">
-      <div className="fb-friends-head"><h3>{tab === 'online' ? 'অনলাইন বন্ধু' : 'আপনার বন্ধু'} ({yourList.length})</h3></div>
+      <div className="fb-friends-head"><h3>{tab === 'online' ? 'অনলাইন বন্ধু' : 'আপনার বন্ধু'} ({bnNum(yourList.length)})</h3></div>
       {yourList.length === 0 && <p className="muted">{tab === 'online' ? 'এখন কোনো বন্ধু অনলাইন নেই।' : 'এখনো বন্ধু নেই।'}</p>}
       {yourList.map((u: User) => personRow(u, <>
         <button className="fb-friend-delete" onClick={() => go('messenger', u.id)}>বার্তা</button>
@@ -2890,11 +2890,11 @@ function Admin({ me }: any) {
   };
   return <div><div className="card"><h2>অ্যাডমিন কন্ট্রোল সেন্টার</h2>
     {stats && <div className="statgrid">
-      <div>👥 ব্যবহারকারী: <b>{stats.users}</b></div><div>📝 পোস্ট: <b>{stats.posts}</b></div>
-      <div>💬 মন্তব্য: <b>{stats.comments}</b></div><div>💌 বার্তা: <b>{stats.messages}</b></div>
-      <div>👨‍👩‍👧 গ্রুপ: <b>{stats.groups}</b></div><div>🚩 পেজ: <b>{stats.pages}</b></div>
-      <div>🛒 পণ্য: <b>{stats.products}</b></div><div>📦 অর্ডার: <b>{stats.orders}</b></div>
-      <div>🚩 খোলা রিপোর্ট: <b>{stats.open_reports}</b></div><div>🆘 খোলা টিকিট: <b>{stats.open_tickets}</b></div>
+      <div>👥 ব্যবহারকারী: <b>{bnNum(stats.users)}</b></div><div>📝 পোস্ট: <b>{bnNum(stats.posts)}</b></div>
+      <div>💬 মন্তব্য: <b>{bnNum(stats.comments)}</b></div><div>💌 বার্তা: <b>{bnNum(stats.messages)}</b></div>
+      <div>👨‍👩‍👧 গ্রুপ: <b>{bnNum(stats.groups)}</b></div><div>🚩 পেজ: <b>{bnNum(stats.pages)}</b></div>
+      <div>🛒 পণ্য: <b>{bnNum(stats.products)}</b></div><div>📦 অর্ডার: <b>{bnNum(stats.orders)}</b></div>
+      <div>🚩 খোলা রিপোর্ট: <b>{bnNum(stats.open_reports)}</b></div><div>🆘 খোলা টিকিট: <b>{bnNum(stats.open_tickets)}</b></div>
     </div>}</div>
 
     <div className="card"><h3>🚩 রিপোর্ট ও মডারেশন</h3>
@@ -2930,7 +2930,7 @@ function Admin({ me }: any) {
         <button className="btn small grey" onClick={() => call(`/admin/creator/${a.user_id}/status`, 'PATCH', { status: 'rejected' }, 'বাতিল')}>বাতিল</button>
       </div>)}
       {creator?.payouts?.map((p: any) => <div key={p.id} className="row">
-        <span style={{ flex: 1 }}>পেআউট: {p.user_name} ৳{p.amount} — {p.status}</span>
+        <span style={{ flex: 1 }}>পেআউট: {p.user_name} ৳{bnNum(p.amount)} — {p.status}</span>
         <button className="btn small green" onClick={() => call(`/admin/payouts/${p.id}/status`, 'PATCH', { status: 'paid' })}>paid লিখুন</button>
         <button className="btn small grey" onClick={() => call(`/admin/payouts/${p.id}/status`, 'PATCH', { status: 'rejected' }, 'বাতিল')}>বাতিল</button>
       </div>)}
@@ -2953,9 +2953,9 @@ function Admin({ me }: any) {
           ? '✅ পেজের চাবি বসানো আছে — সুইচ চালু পোস্ট ফেসবুক পেজে যাবে।'
           : '⚠️ পেজের চাবি বসানো বাকি — পোস্ট এখানে প্রকাশ হয়েছে, ফেসবুকে যাওয়া বাকি।'}</p>
         <div className="statgrid">
-          <div>⏳ অপেক্ষায়: <b>{fb.counts.pending}</b></div>
-          <div>✅ ফেসবুকে গেছে: <b>{fb.counts.posted}</b></div>
-          <div>❌ ব্যর্থ: <b>{fb.counts.failed}</b></div>
+          <div>⏳ অপেক্ষায়: <b>{bnNum(fb.counts.pending)}</b></div>
+          <div>✅ ফেসবুকে গেছে: <b>{bnNum(fb.counts.posted)}</b></div>
+          <div>❌ ব্যর্থ: <b>{bnNum(fb.counts.failed)}</b></div>
         </div>
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn small" onClick={() => call('/admin/facebook/process', 'POST', {}, 'পাঠানোর চেষ্টা হয়েছে')}>এখন পাঠান</button>
@@ -2981,7 +2981,7 @@ function Admin({ me }: any) {
     <div className="card"><h3>🌍 বাইরে ছড়ানো — অনুমতি ও অবস্থা</h3>
       {!social && <p className="muted">অবস্থা লোড হচ্ছে…</p>}
       {social && <>
-        <h4>⏳ অনুমতির অপেক্ষায় ({social.approval_queue.length})</h4>
+        <h4>⏳ অনুমতির অপেক্ষায় ({bnNum(social.approval_queue.length)})</h4>
         {!social.approval_queue.length && <p className="muted">কেউ অনুমতির অপেক্ষায় নেই।</p>}
         {social.approval_queue.map((it: any) => <div key={it.post_id} className="row"
           style={{ borderBottom: '1px solid var(--border)', padding: '7px 0', flexWrap: 'wrap' }}>
@@ -2999,8 +2999,8 @@ function Admin({ me }: any) {
             <span style={{ flex: 1, minWidth: 180 }}><b>{pl.label}</b>{' '}
               <span className="pill">{pl.configured ? '✅ চাবি বসানো আছে' : '⚠️ চাবি বসানো বাকি'}</span>
               <span className="muted" style={{ display: 'block', fontSize: 13 }}>
-                ⏳ অনুমতি বাকি {pl.counts.pending_approval} · অপেক্ষায় {pl.counts.pending} ·
-                ✅ গেছে {pl.counts.posted} · ❌ ব্যর্থ {pl.counts.failed}</span>
+                ⏳ অনুমতি বাকি {bnNum(pl.counts.pending_approval)} · অপেক্ষায় {bnNum(pl.counts.pending)} ·
+                ✅ গেছে {bnNum(pl.counts.posted)} · ❌ ব্যর্থ {bnNum(pl.counts.failed)}</span>
               {pl.note && <span className="muted" style={{ display: 'block', fontSize: 13 }}>{pl.note}</span>}
             </span>
             <button className="btn small" onClick={() => call('/admin/social/process', 'POST', { platform: pl.id }, 'পাঠানোর চেষ্টা হয়েছে')}>এখন পাঠান</button>

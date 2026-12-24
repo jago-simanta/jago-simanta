@@ -106,7 +106,7 @@ export function WatchTrending({ me, go }: any) {
     if (me) api('/channels/subscriptions').then((r: any) => setSubs(r.channels || r.subscriptions || [])).catch(() => {});
   }, [me]);
   return <div>
-    <div className="card"><h3>🔥 ট্রেন্ডিং ভিডিও</h3>
+    <div className="card"><h3>ট্রেন্ডিং ভিডিও</h3>
       {items === null && <p className="muted">লোড হচ্ছে…</p>}
       {items?.length === 0 && <p className="muted">এখনো ট্রেন্ডিং ভিডিও নেই — ভিডিও আপলোড হলে এখানে আসবে।</p>}
       <div className="storyrow">{(items || []).slice(0, 10).map((p: any) => (
@@ -116,7 +116,7 @@ export function WatchTrending({ me, go }: any) {
           <div className="muted">{p.author?.name || p.author_name || ''} · 👁 {p.views ?? 0}</div>
         </div>))}</div>
     </div>
-    {me && <div className="card"><h3>📺 আমার সাবস্ক্রিপশন ({subs.length})</h3>
+    {me && <div className="card"><h3>আমার সাবস্ক্রিপশন ({Number(subs.length).toLocaleString('bn-BD')})</h3>
       {subs.length === 0 && <p className="muted">কোনো চ্যানেল সাবস্ক্রাইব করা নেই। ভিডিওর পাশে "চ্যানেল সাবস্ক্রাইব" চাপুন।</p>}
       {subs.map((c: any) => <div key={c.id || c.user_id} className="row" style={{ padding: '4px 0' }}>
         <Avatar4 user={c} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go && go('profile', c.user_id || c.id)}>{c.name || c.channel_name}</b>

@@ -3497,7 +3497,7 @@ try {
     appSrc.includes("['menu', 'friends', 'findfriends', 'reels'].includes(view)")
     && appSrc.includes('fb-friends-topbar') && appSrc.includes('fb-menu-topbar'));
   check('friends all Bengali when bn: online/suggestions/your/requests/see all',
-    appSrc.includes('{onlineCount} অনলাইন') && appSrc.includes('>প্রস্তাবিত</button>')
+    appSrc.includes('{bnNum(onlineCount)} অনলাইন') && appSrc.includes('>প্রস্তাবিত</button>')
     && appSrc.includes('>আপনার বন্ধু</button>') && appSrc.includes('বন্ধুর অনুরোধ')
     && appSrc.includes("'সব দেখুন'") && appSrc.includes('জন অভিন্ন বন্ধু')
     && !appSrc.includes('>Suggestions</button>') && !appSrc.includes('>Your friends</button>')
@@ -3585,6 +3585,10 @@ try {
   check('desktop emoji headings removed main screens', !appSrc.includes('<h2>🛒 মার্কেটপ্লেস</h2>') && !appSrc.includes('<h2>📅 ইভেন্ট</h2>') && !appSrc.includes('<h2>🚩 পেজ</h2>') && appSrc.includes('<h2>মার্কেটপ্লেস</h2>'));
   check('search placeholder not clipped', cssSrc.includes('.fb-search-field input::placeholder{line-height:1.45') && cssSrc.includes('.fbsearch-pill{width:100%;box-sizing:border-box;min-height:44px'));
   check('post menu X no overlap first row', cssSrc.includes('.fb-post-sheet{padding-top:38px}') && cssSrc.includes('.fb-post-sheet>button.fb-sheet-x{position:absolute;top:8px;right:8px;z-index:2;'));
+  check('desktop no duplicate search icon, phone keeps it', appSrc.includes('fb-header-search desktop-only') && appSrc.includes('fb-header-plain mobile-only') && cssSrc.includes('.mobile-only{display:none!important}') && cssSrc.includes('@media(max-width:680px){.mobile-only{display:inline-flex!important}}'));
+  check('friends numerals Bengali', appSrc.includes('{bnNum(onlineCount)} অনলাইন') && appSrc.includes('{bnNum(cleanRequests.length)}') && appSrc.includes('({bnNum(yourList.length)})') && appSrc.includes('bnNum(u.mutual_count)') && !appSrc.includes("mins + 'm'") && phase3Src.includes('bnNum(u.mutual)'));
+  check('admin numerals Bengali', appSrc.includes('{bnNum(stats.users)}') && appSrc.includes('{bnNum(fb.counts.pending)}') && appSrc.includes('bnNum(pl.counts.posted)') && phase3Src.includes('{bnNum(stats.dau)}') && phase3Src.includes('({bnNum(verifs.length)})') && phase5Src.includes('{bnNum(t.count)}') && phase5Src.includes('bnNum(h)'));
+  check('marketplace/saved/video emoji subheadings removed', ['<h3>পছন্দের পণ্য</h3>','<h3>আমার কার্ট</h3>','<h3>বিক্রেতা ড্যাশবোর্ড</h3>','<h3>সংগ্রহ (Collections)</h3>','<h3>সংরক্ষিততে খুঁজুন</h3>','<h3>এই দিনে (স্মৃতি)</h3>','<h3>দেখার ইতিহাস</h3>','<h3>আমার প্লেলিস্ট</h3>'].every((x)=>phase3Src.includes(x)) && phase4Src.includes('<h3>ট্রেন্ডিং ভিডিও</h3>') && !phase3Src.includes('<h3>❤️ পছন্দের পণ্য</h3>') && !phase3Src.includes('<h3>📁 সংগ্রহ') && !phase4Src.includes('<h3>🔥 ট্রেন্ডিং ভিডিও</h3>'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
