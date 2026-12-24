@@ -83,6 +83,8 @@ export default function App() {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
   const [headerQ, setHeaderQ] = useState('');
+  const [headerSearchOpen, setHeaderSearchOpen] = useState(false);
+  const [headerRecent, setHeaderRecent] = useState<string[]>([]);
   const [menuMore, setMenuMore] = useState(false);
   const [menuPages, setMenuPages] = useState<any[]>([]);
   const closeCreate = useBackClose(createKind === 'news', () => setCreateKind(null));
@@ -227,7 +229,7 @@ export default function App() {
   // Desktop keeps the fixed Facebook header on Friends / Find friends /
   // Settings too (phone keeps its own back/title row — CSS hides this
   // header there via .fb-topbar-desktoponly).
-  const desktopHeaderView = ['friends', 'findfriends', 'settings'].includes(view);
+  const desktopHeaderView = ['friends', 'findfriends', 'settings', 'reels'].includes(view);
   const hideTopbar = (hideChrome || ['menu', 'friends', 'findfriends', 'reels'].includes(view)) && !desktopHeaderView;
   const unknownCard = !KNOWN_VIEWS.has(view)
     || ((view === 'post' || view === 'profile') && !viewId);
@@ -240,14 +242,36 @@ export default function App() {
           <div className="brand" data-no-i18n>Jago Simanta</div>
           <div className="tagline desktop-only">{platform?.tagline || 'সত্যের সন্ধানে, মানুষের পাশে।'}</div>
         </div>
+        <span className="fb-header-searchwrap desktop-only">
         <form className="fb-header-search desktop-only" role="search"
-          onSubmit={(e) => { e.preventDefault();
+          onSubmit={(e) => { e.preventDefault(); setHeaderSearchOpen(false);
             try { localStorage.setItem('js_search_seed', headerQ.trim()); } catch {}
             go('search'); }}>
           <Icon name="search" size={18} />
           <input value={headerQ} onChange={(e) => setHeaderQ(e.target.value)}
+            onFocus={() => { try { const raw = JSON.parse(localStorage.getItem('js_recent_search') || '[]');
+              setHeaderRecent((Array.isArray(raw) ? raw : []).filter(Boolean).slice(0, 8)); } catch { setHeaderRecent([]); }
+              setHeaderSearchOpen(true); }}
+            onBlur={() => setTimeout(() => setHeaderSearchOpen(false), 150)}
             placeholder="Jago Simanta-এ খুঁজুন" aria-label="Jago Simanta-এ খুঁজুন" />
         </form>
+        {headerSearchOpen && headerRecent.length > 0 && <div className="fb-header-searchdrop" role="listbox" aria-label="সাম্প্রতিক অনুসন্ধান">
+          <div className="fb-header-searchdrop-head"><b>সাম্প্রতিক</b>
+            <button type="button" className="linkbtn" onMouseDown={(e) => { e.preventDefault();
+              setHeaderRecent([]); try { localStorage.removeItem('js_recent_search'); } catch {} }}>সব মুছুন</button></div>
+          {headerRecent.map((term) => (
+            <div key={term} className="fb-header-searchdrop-row">
+              <button type="button" className="fb-header-searchdrop-main" onMouseDown={(e) => { e.preventDefault();
+                setHeaderSearchOpen(false);
+                try { localStorage.setItem('js_search_seed', term); } catch {}
+                go('search'); }}>
+                <Icon name="clock" size={20} /><b>{term}</b></button>
+              <button type="button" className="fb-search-clear" aria-label="মুছুন" onMouseDown={(e) => { e.preventDefault();
+                const next = headerRecent.filter((x) => x !== term); setHeaderRecent(next);
+                try { localStorage.setItem('js_recent_search', JSON.stringify(next)); } catch {} }}>✕</button>
+            </div>))}
+        </div>}
+        </span>
         <nav className="centernav desktop-only">
           {([['home','home',t(lang,'home')],['friends','friends',t(lang,'friends')],['messenger','chat',t(lang,'messages')],['reels','reels',t(lang,'reels')],['notifications','bell',t(lang,'notifications')],['groups','groups',t(lang,'groups')]] as const).map(([v,ic,label])=>(
             <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','reels'].includes(v)?go(v):needLogin(v)}><span className="naviconwrap"><Icon name={ic} size={24} filled={view===v} />{v==='notifications' && me && unread>0 && <span className="badge">{unread>9?'9+':unread}</span>}{v==='messenger' && me && msgUnread>0 && <span className="badge">{msgUnread>9?'9+':msgUnread}</span>}</span></button>))}
@@ -269,6 +293,9 @@ export default function App() {
               <Avatar user={me} size={44} /><span><b>{me.name}</b><span className="muted">আপনার প্রোফাইল দেখুন</span></span></button>
             <button onClick={() => { setAcctOpen(false); go('settings'); }}><Icon name="gear" size={22} />{t(lang, 'settingsPrivacy')}</button>
             <button onClick={() => { setAcctOpen(false); go('language'); }}><Icon name="globe" size={22} />{t(lang, 'languageRegion')}</button>
+            <button onClick={() => { setAcctOpen(false); go('support'); }}><Icon name="help" size={22} />{t(lang, 'helpSupport')}</button>
+            <button onClick={() => { setAcctOpen(false); go('settings', undefined, 'darkmode'); }}><Icon name="moon" size={22} />ডিসপ্লে ও অ্যাক্সেসিবিলিটি</button>
+            <button onClick={() => { setAcctOpen(false); go('support'); }}><Icon name="flag" size={22} />মতামত দিন</button>
             <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={22} />{theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')}</button>
             <button onClick={async () => { setAcctOpen(false); try { await api('/auth/logout', 'POST', {}); } catch {} setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋'); }}><Icon name="back" size={22} />{t(lang, 'logout')}</button>
           </div></>}

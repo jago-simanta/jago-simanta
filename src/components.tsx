@@ -338,6 +338,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         </div>
         {(p.type === 'video' || p.type === 'reel') && <ChannelSubscribe userId={p.author_id} me={me} />}
         <button className="fb-headbtn" title="আরও অপশন" aria-label="আরও অপশন" onClick={() => setMenuOpen(!menuOpen)}><Icon name="dots" size={24} /></button>
+        {!detail && <button className="fb-headbtn fb-post-x" title="পোস্ট লুকান" aria-label="পোস্ট লুকান" onClick={() => setHidden(true)}><Icon name="close" size={22} /></button>}
       </div>
       {menuOpen && <><div className="fb-sheet-backdrop" onClick={() => setMenuOpen(false)} />
       <div className="fb-post-menu fb-post-sheet" role="menu" aria-label="পোস্টের অপশন">

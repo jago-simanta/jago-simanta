@@ -1998,3 +1998,22 @@ input[type=range]{accent-color:var(--navy2)}
     transition:transform .15s}
   .fb-rail-seemore[aria-expanded=true] .fb-rail-seemore-ic{transform:rotate(180deg)}
 }
+
+/* Desktop round: header on Reels, post close-X hide, profile-menu
+   help/display/feedback rows, header search recent dropdown.
+   Phone untouched (header desktop-only, dropdown desktop-only). */
+@media(min-width:681px){
+  .fb-header-searchwrap{position:relative;flex:0 1 240px;min-width:150px}
+  .fb-header-searchwrap .fb-header-search{flex:none;width:100%;box-sizing:border-box}
+  .fb-header-searchdrop{position:absolute;top:calc(100% + 8px);left:0;z-index:95;
+    width:340px;max-width:88vw;background:var(--card);border-radius:12px;
+    box-shadow:0 8px 28px rgba(0,0,0,.22);padding:8px}
+  .fb-header-searchdrop-head{display:flex;justify-content:space-between;
+    align-items:center;padding:4px 8px}
+  .fb-header-searchdrop-row{display:flex;align-items:center;gap:4px}
+  .fb-header-searchdrop-main{display:flex;align-items:center;gap:12px;flex:1;
+    min-width:0;background:none;border:0;color:var(--text);font-size:15px;
+    text-align:left;padding:9px 8px;border-radius:8px;cursor:pointer}
+  .fb-header-searchdrop-main:hover{background:var(--btn)}
+  .fb-header-searchdrop-main b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
