@@ -3430,6 +3430,13 @@ try {
   check('notification settings separate per-type Push Email SMS, no security',
     appSrc.includes('NotifSettings') && appSrc.includes('পুশ (Push)')
     && appSrc.includes('ইমেইল (Email)') && appSrc.includes('js_notif_channels'));
+  {
+    const dockerSrc = fs.readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
+    check('Dockerfile decodes logo.jpg.b64 before build so /logo.jpg is JPEG',
+      dockerSrc.includes('base64 -d public/logo.jpg.b64 > public/logo.jpg')
+      && dockerSrc.indexOf('base64 -d public/logo.jpg.b64')
+        < dockerSrc.indexOf('npm run build'));
+  }
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

@@ -6,6 +6,12 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# GitHub snapshot carries the logo as text (public/logo.jpg.b64) because binary
+# files cannot be pushed that way. Decode it before the Vite build so Vite
+# copies public/logo.jpg into dist/ and /logo.jpg serves the JPEG image
+# instead of falling through to the SPA index.html.
+RUN if [ -f public/logo.jpg.b64 ]; then base64 -d public/logo.jpg.b64 > public/logo.jpg; fi \
+ && test -s public/logo.jpg
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
