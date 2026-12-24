@@ -30,7 +30,7 @@ function Sheet({ title, onClose, children, desc }: any) {
       <div className="fbsheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="fbsheet-grab" />
         <div className="fbsheet-head">
-          <button className="fbsheet-back" aria-label="ফিরে যান" onClick={close}>‹</button>
+          <button className="fbsheet-backbtn" aria-label="ফিরে যান" onClick={close}>‹</button>
           <b>{title}</b>
           <button className="fbsheet-x" aria-label="বন্ধ করুন" onClick={close}>✕</button></div>
         {desc && <p className="fbsheet-desc">{desc}</p>}

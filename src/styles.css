@@ -1628,7 +1628,7 @@ input[type=range]{accent-color:var(--navy2)}
 .fbsheet-back{position:fixed}
 .fbsheet-head{display:flex;align-items:center;gap:8px}
 .fbsheet-head b{flex:1;text-align:center}
-.fbsheet-back{background:none;border:0;font-size:30px;line-height:1;cursor:pointer;color:var(--text);width:40px;height:40px}
+.fbsheet-backbtn{background:none;border:0;font-size:30px;line-height:1;cursor:pointer;color:var(--text);width:40px;height:40px}
 .fbsheet-desc{margin:0;padding:10px 16px 0;color:var(--muted);font-size:14.5px;line-height:1.5}
 .fb-search-suggested,.fb-search-recent{background:var(--card);padding:6px 12px 12px}
 .fb-search-person{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--text);padding:8px 2px;cursor:pointer;font-size:16px}
@@ -1883,3 +1883,10 @@ input[type=range]{accent-color:var(--navy2)}
 .fb-reel-rail-empty{position:absolute;right:10px;bottom:110px;opacity:.85}
 .fb-reels-empty{position:relative}
 @media(max-width:680px){.fb-reels-page .reel video{height:calc(100dvh - 56px)}}
+
+/* Sheet backdrop must cover viewport: never inherit back-button sizing.
+   (Class collision fbsheet-back button vs backdrop pushed sheets left.) */
+.fbsheet-back{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;height:auto;inset:0;transform:none;animation:none}
+.fbsheet{margin-left:auto;margin-right:auto;transform:none}
+@keyframes fbSheetUp{from{transform:translateY(60px)}to{transform:translateY(0)}}
+@media(min-width:681px){.fbsheet-back{padding:18px;align-items:center;justify-content:center}}

@@ -3415,8 +3415,12 @@ try {
     && fbcSrc.includes('>GIF</button>') || fbcSrc.includes('GIF')
     && fbcSrc.includes('ভোট') && fbcSrc.includes('জায়গা খুঁজুন'));
   check('audience sheet back + description radios',
-    fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('fbsheet-back')
+    fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('fbsheet-backbtn')
     && fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('fbsheet-desc'));
+  check('sheet backdrop not shrunk by back-button class collision (off-screen left bug)',
+    !fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('<button className="fbsheet-back"')
+    && cssSrc.includes('.fbsheet-back{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;height:auto')
+    && cssSrc.includes('.fbsheet-backbtn{'));
   check('friends Confirm/Delete layout Bengali labels',
     appSrc.includes('fb-friends-page') && appSrc.includes('>নিশ্চিত করুন</button>')
     && appSrc.includes('>মুছুন</button>'));
