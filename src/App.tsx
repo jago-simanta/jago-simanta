@@ -458,10 +458,12 @@ export default function App() {
               <span className="fb-menu-profilename">{me.name}
                 <span className="fb-menu-seeprofile">আপনার প্রোফাইল দেখুন</span></span>
               <span className="fb-menu-profilechev"><Icon name="chevronDown" size={20} /></span>
-            </button> : <div className="fb-menu-profilecard">
-              <span className="fb-menu-profilename">Jago Simanta</span>
-              <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>
-            </div>}
+            </button> : <button className="fb-menu-profilecard fb-menu-guestcard" onClick={() => go('auth')}>
+              <img className="fb-menu-guestlogo" src="/logo.jpg?v=js2" alt="" />
+              <span className="fb-menu-profilename"><span data-no-i18n>Jago Simanta</span>
+                <span className="fb-menu-seeprofile">{t(lang, 'login')}</span></span>
+              <span className="fb-menu-profilechev"><Icon name="chevronDown" size={20} /></span>
+            </button>}
             <div className="fb-menu-tiles">
               {menu.map(([v, ic, color, label]) => (
                 <button key={v} className="fb-menu-tile2"
@@ -732,7 +734,8 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
       <button className="fb-story fb-story-create" onClick={() => me ? go('stories') : go('auth')}>
         <span className="fb-story-create-photo">
           {me?.avatar_url ? <img src={me.avatar_url} alt="" />
-            : <span className="fb-story-create-initial">{(me?.name || '?').slice(0, 1)}</span>}
+            : me ? <span className="fb-story-create-initial">{(me.name || 'J').slice(0, 1)}</span>
+            : <img className="fb-story-create-logo" src="/logo.jpg?v=js2" alt="" />}
         </span>
         <span className="fb-story-plus">+</span>
         <span className="fb-story-create-label">স্টোরি তৈরি করুন</span>

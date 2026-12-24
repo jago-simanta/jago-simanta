@@ -2065,3 +2065,11 @@ input[type=range]{accent-color:var(--navy2)}
   .leftcol .menu-ic{width:36px;height:36px;border-radius:0;background:transparent}
   .leftcol .fb-rail-seemore-ic{background:transparent;color:var(--text)}
 }
+
+/* Menu guest card + story logo + search no bottom nav (phone) */
+.fb-menu-guestlogo{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.fb-story-create-logo{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:680px){
+  .fb-menu-tiles{grid-template-columns:1fr 1fr}
+  .layout-full{padding-bottom:0}
+}

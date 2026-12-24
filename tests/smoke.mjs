@@ -3630,6 +3630,9 @@ try {
   })());
   check('desktop stories before composer, phone order kept', cssSrc.includes('.fb-feed{display:flex;flex-direction:column}') && cssSrc.includes('.fb-feed>.fb-stories{order:-1}') && appSrc.indexOf('className="fb-composer"') < appSrc.indexOf('className="fb-stories"') && appSrc.includes('fb-bottomnav'));
   check('left rail plain glyphs no circles', !appSrc.includes("background: color + '1f'") && !appSrc.includes('#0d2a541f') && appSrc.includes('<span className="menu-ic" style={{ color }}><Icon name={ic} size={28} filled />') && cssSrc.includes('.leftcol .menu-ic{width:36px;height:36px;border-radius:0;background:transparent}'));
+  check('menu phone 2col + guest profile card logo', cssSrc.includes('.fb-menu-tiles{display:grid;grid-template-columns:1fr 1fr') && appSrc.includes('fb-menu-guestcard') && appSrc.includes('fb-menu-guestlogo') && appSrc.includes("onClick={() => go('auth')}>\n              <img className=\"fb-menu-guestlogo\""));
+  check('search phone no bottom nav', appSrc.includes("const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'post'].includes(view)") && appSrc.includes('{!hideChrome && <nav className="fb-tabbar fb-bottomnav"') && cssSrc.includes('.layout-full{padding-bottom:0}'));
+  check('story create signed out logo not ?', appSrc.includes('fb-story-create-logo') && appSrc.includes('src="/logo.jpg?v=js2"') && !appSrc.includes("(me?.name || '?')"));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
