@@ -1029,8 +1029,6 @@ export function SearchExtra({ go, setQ }: any) {
 export function SavedExtra({ me, go }: any) {
   const [collections, setCollections] = useState<any[]>([]);
   const [name, setName] = useState('');
-  const [q, setQ] = useState('');
-  const [results, setResults] = useState<any[] | null>(null);
   const [memories, setMemories] = useState<any[]>([]);
   const load = () => {
     api('/saved/collections').then((r: any) => setCollections(r.collections || [])).catch(() => {});
@@ -1051,19 +1049,6 @@ export function SavedExtra({ me, go }: any) {
           <input placeholder="নতুন সংগ্রহের নাম" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1 }} />
           <button className="btn small green" onClick={async () => { if (name.trim() && await act(() => api('/saved/collections', 'POST', { name }), '✅ সংগ্রহ তৈরি হয়েছে')) { setName(''); load(); } }}>তৈরি</button>
         </div>
-      </div>
-      <div className="card">
-        <h3>সংরক্ষিততে খুঁজুন</h3>
-        <div className="row">
-          <input placeholder="শব্দ লিখুন" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1 }} />
-          <button className="btn small" onClick={async () => { const r = await act(() => api('/saved?q=' + encodeURIComponent(q))); if (r) setResults(r.posts || r.saved || []); }}>খুঁজুন</button>
-        </div>
-        {results !== null && (results.length ? results.map((p: any) => (
-          <div key={p.id} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
-            <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{p.headline || p.title || p.body}</span>
-            {go && <button className="btn small grey" style={{ flexShrink: 0 }} onClick={() => go('post', p.id)}>খুলুন</button>}
-          </div>
-        )) : <p className="muted">কিছু পাওয়া যায়নি</p>)}
       </div>
       <div className="card">
         <h3>এই দিনে (স্মৃতি)</h3>

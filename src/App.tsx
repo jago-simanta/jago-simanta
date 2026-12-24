@@ -1614,14 +1614,14 @@ function Market({ me, go }: any) {
     const note = prompt('বিক্রেতাকে বার্তা (ঐচ্ছিক)') || '';
     try { const r = await api(`/products/${id}/order`, 'POST', { note }); toast(r.note); } catch (e) { errMsg(e); }
   };
-  return <div><div className="card"><h2>মার্কেটপ্লেস</h2>
+  return <div className="fb-market"><div className="card fb-market-head"><h2>মার্কেটপ্লেস</h2>
     <div className="row"><input placeholder="পণ্য খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
       <button className="btn small" onClick={() => load(q)}>খুঁজুন</button></div>
     <p className="muted">এখানে অর্ডার মানে বিক্রেতার কাছে জিজ্ঞাসা/অর্ডার রেকর্ড — কোনো টাকা কাটা হয় না। কথা বলে, দেখে-শুনে কিনুন।</p>
     <MarketLocationFilter me={me} onLocation={(l: string) => { setLoc(l); load(q, cat, l); }} />
-    {me && <button className="btn small grey" style={{ marginTop: 8 }} onClick={() => go('orders')}>📦 আমার অর্ডার দেখুন</button>}
-    {me && <MarketExtra me={me} go={go} onCategory={(c: string) => { setCat(c); load(q, c); }} />}</div>
-    {me && <div className="card"><h3>পণ্য বিক্রি করুন</h3>
+    {me && <button className="btn small grey" style={{ marginTop: 8 }} onClick={() => go('orders')}>📦 আমার অর্ডার দেখুন</button>}</div>
+    {me && <div className="fb-market-extra"><MarketExtra me={me} go={go} onCategory={(c: string) => { setCat(c); load(q, c); }} /></div>}
+    {me && <div className="card fb-market-sell"><h3>পণ্য বিক্রি করুন</h3>
       <input placeholder="পণ্যের নাম *" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
       <div className="grid2"><input placeholder="দাম (টাকা) *" type="number" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
       <input placeholder="ক্যাটাগরি" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} /></div>
@@ -1637,12 +1637,12 @@ function Market({ me, go }: any) {
           try { setF({ ...f, video_url: (await uploadFile(file)).url }); toast('ভিডিও আপলোড হয়েছে'); } catch (err) { errMsg(err); } }} /></label>
       {f.video_url && <span className="pill">🎥 ভিডিও যুক্ত ✅</span>}
       <button className="btn" onClick={create}>পণ্য দিন</button></div></div>}
-    {products.length === 0 && <Empty text={loc ? 'এই এলাকায় এখনো কোনো পণ্য নেই।' : 'এখনো কোনো পণ্য নেই।'} />}
-    <div className="grid2">{products.map((p) => (
+    {products.length === 0 && <div className="fb-market-empty"><Empty text={loc ? 'এই এলাকায় এখনো কোনো পণ্য নেই।' : 'এখনো কোনো পণ্য নেই।'} /></div>}
+    <div className="grid2 fb-market-listings">{products.map((p) => (
       <ProductCard4 key={p.id} p={p} me={me} go={go}>
         {me && <ProductActions product={p} me={me} />}
       </ProductCard4>))}</div>
-    {orders && (orders.mine.length > 0 || orders.received.length > 0) && <div className="card"><h3>আমার অর্ডার</h3>
+    {orders && (orders.mine.length > 0 || orders.received.length > 0) && <div className="card fb-market-orders"><h3>আমার অর্ডার</h3>
       {orders.mine.map((o: any) => <div key={o.id}>{o.product_title} — ৳{o.price} — অবস্থা: {o.status}</div>)}
       <h3>আমার কাছে আসা অর্ডার</h3>
       {orders.received.map((o: any) => <div key={o.id} className="row">{o.product_title} — {o.buyer_name} — {o.status}
@@ -2508,7 +2508,8 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
      label 17px, no coloured circle, no chevron; section heading bold
      with a grey subtitle under it. Only colour diff: navy/gold. */
   const row = (icon: string, label: string, subText: string, key: string) => (
-    <button key={key} className="fb-setrow" onClick={() => setSub(key)}>
+    <button key={key} className={'fb-setrow' + (sub === key ? ' active' : '')}
+      aria-current={sub === key ? 'page' : undefined} onClick={() => setSub(key)}>
       <Icon name={icon} size={24} />
       <span className="fb-setrow-main">{label}
         {subText && <span className="fb-setrow-sub">{subText}</span>}</span>
@@ -2552,11 +2553,85 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
     </div>);
   const legal = (title: string, body: string) => (<>{subHead(title)}
     <div className="card"><p style={{ marginTop: 0, lineHeight: 1.65 }}>{body}</p></div></>);
+  /* Exact live Facebook Settings names/order (clicked A-Z 2026-12-24).
+     Extra Jago rows (subscription/tab/offline/browser/dark/camera/
+     early/pro/stories/reels/device/logout) are NOT in this main list:
+     dark mode is in the menu/account menu, pro mode in profile
+     settings, subscription in the menu, logout in the menu. Their
+     sub-screens stay reachable from there. */
+  const sections: [string, string, [string, string, string, string][]][] = [
+    ['আপনার অ্যাকাউন্ট', '', [
+      ['infinity', 'Jago Simanta অ্যাকাউন্ট',
+        'পাসওয়ার্ড, নিরাপত্তা, ব্যক্তিগত বিবরণ, বিজ্ঞাপনের পছন্দসমূহ', 'jsaccount'],
+      ['user', 'ব্যক্তিগত বিবরণ', '', 'profiledetails'],
+      ['lock', 'পাসওয়ার্ড ও নিরাপত্তা', '', 'jsaccount'],
+      ['megaphone', 'বিজ্ঞাপনের পছন্দ', '', 'contentprefs'],
+    ]],
+    ['টুল এবং রিসোর্স', '', [
+      ['lock', 'প্রাইভেসি চেকআপ', '', 'privacycheckup'],
+      ['family', 'ফ্যামিলি সেন্টার', '', 'familycentre'],
+      ['gear', 'ডিফল্ট অডিয়েন্স সেটিংস', '', 'defaultaudience'],
+    ]],
+    ['পছন্দ', '', [
+      ['sliders', 'কনটেন্ট সংক্রান্ত পছন্দ', '', 'contentprefs'],
+      ['reaction', 'প্রতিক্রিয়া সংক্রান্ত পছন্দ', '', 'reactionprefs'],
+      ['bell', 'নোটিফিকেশন', '', 'notifications'],
+      ['access', 'অ্যাক্সেসিবিলিটি', '', 'access'],
+      ['globe', 'ভাষা ও অঞ্চল', '', 'language'],
+      ['media', 'মিডিয়া', '', 'media'],
+      ['clock', 'সময় পরিচালনা', '', 'timemanagement'],
+      ['media', 'ফন্টের মাপ', '', 'fontsize'],
+      ['globe', 'ব্রাউজার', '', 'browser'],
+      ['help', 'Jago Simanta AI', '', 'aiassistant'],
+    ]],
+    ['অডিয়েন্স এবং ভিজিবিলিটি', '', [
+      ['shield', 'প্রোফাইল লক করা', '', 'profilelocking'],
+      ['user', 'প্রোফাইলের বিশদ বিবরণ', '', 'profiledetails'],
+      ['findContact', 'লোকেরা আপনাকে কীভাবে খুঁজে পান এবং আপনার সাথে যোগাযোগ করেন', '', 'findcontact'],
+      ['postcard', 'পোস্ট', '', 'posts'],
+      ['followers', 'ফলোয়ার এবং পাবলিক কনটেন্ট', '', 'followers'],
+      ['tag', 'প্রোফাইল এবং ট্যাগিং', '', 'tagging'],
+      ['block', 'ব্লক করা', '', 'blocking'],
+      ['active', 'অ্যাক্টিভ স্ট্যাটাস', '', 'activestatus'],
+      ['postcard', 'পাবলিক পোস্ট', '', 'followers'],
+      ['pin', 'অবস্থান', '', 'findcontact'],
+    ]],
+    ['পেমেন্ট', '', [
+      ['paycard', 'বিজ্ঞাপনের পেমেন্ট', '', 'adspayments'],
+    ]],
+    ['আপনার অ্যাক্টিভিটি', '', [
+      ['activity', 'অ্যাক্টিভিটি লগ', '', 'activitylog'],
+      ['cube', 'অ্যাপ এবং ওয়েবসাইট', '', 'appswebsites'],
+      ['briefcase', 'ব্যবসায়িক ইন্টিগ্রেশন', '', 'businessintegrations'],
+      ['help', 'আপনার তথ্য পরিচালনা করুন', '', 'learninfo'],
+      ['download', 'আপনার তথ্য ডাউনলোড করুন', '', 'learninfo'],
+      ['eye', 'আপনার তথ্য দেখুন', '', 'learninfo'],
+      ['gear', 'অ্যাকাউন্ট পরিচালনা', '', 'jsaccount'],
+      ['block', 'নিষ্ক্রিয় বা মুছে ফেলুন', '', 'jsaccount'],
+    ]],
+    ['কমিউনিটি স্ট্যান্ডার্ড এবং আইনি নীতি', '', [
+      ['terms', 'শর্তাবলী', '', 'terms'],
+      ['lock', 'গোপনীয়তা নীতি', '', 'privacypolicy'],
+      ['cookies', 'কুকিজ নীতি', '', 'cookies'],
+      ['standards', 'কমিউনিটি স্ট্যান্ডার্ড', '', 'standards'],
+      ['appicon', 'সম্পর্কে', '', 'about'],
+    ]],
+  ];
+  /* Desktop-only left settings nav (Facebook desktop); phone keeps
+     the single-column list exactly as before. */
+  const leftNav = (
+    <nav className="fb-settings-leftnav" aria-label="সেটিংস">
+      {sections.map(([g, , rows]) => (
+        <section key={g} className="fb-setsection">
+          <h3 className="fb-setgroup">{g}</h3>
+          {rows.map(([icon, label, rs, key]) => row(icon, label, rs, key))}
+        </section>))}
+    </nav>);
   if (sub === 'language') return (
     <LanguageScreen lang={lang}
       onPick={(code) => { setLang(code); setF({ ...f, language: code }); }}
       onBack={() => setSub(null)} />);
-  if (sub) return <div className="fb-settings">
+  if (sub) return <div className="fb-settings"><div className="fb-settings-layout">{leftNav}<div className="fb-settings-main">
     {sub === 'jsaccount' && <>{subHead('Jago Simanta অ্যাকাউন্ট')}
       <AccountPanel me={me} setMe={setMe} go={go} />
       <SecurityPanel me={me} setMe={setMe} go={go} />
@@ -2819,76 +2894,12 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
       </div></>}
     {sub === 'mobiledata' && <>{subHead('মোবাইল ডেটা ব্যবহার')}
       <AccessibilityPanel /></>}
-  </div>;
-  /* Exact live Facebook Settings names/order (clicked A-Z 2026-12-24).
-     Extra Jago rows (subscription/tab/offline/browser/dark/camera/
-     early/pro/stories/reels/device/logout) are NOT in this main list:
-     dark mode is in the menu/account menu, pro mode in profile
-     settings, subscription in the menu, logout in the menu. Their
-     sub-screens stay reachable from there. */
-  const sections: [string, string, [string, string, string, string][]][] = [
-    ['আপনার অ্যাকাউন্ট', '', [
-      ['infinity', 'Jago Simanta অ্যাকাউন্ট',
-        'পাসওয়ার্ড, নিরাপত্তা, ব্যক্তিগত বিবরণ, বিজ্ঞাপনের পছন্দসমূহ', 'jsaccount'],
-      ['user', 'ব্যক্তিগত বিবরণ', '', 'profiledetails'],
-      ['lock', 'পাসওয়ার্ড ও নিরাপত্তা', '', 'jsaccount'],
-      ['megaphone', 'বিজ্ঞাপনের পছন্দ', '', 'contentprefs'],
-    ]],
-    ['টুল এবং রিসোর্স', '', [
-      ['lock', 'প্রাইভেসি চেকআপ', '', 'privacycheckup'],
-      ['family', 'ফ্যামিলি সেন্টার', '', 'familycentre'],
-      ['gear', 'ডিফল্ট অডিয়েন্স সেটিংস', '', 'defaultaudience'],
-    ]],
-    ['পছন্দ', '', [
-      ['sliders', 'কনটেন্ট সংক্রান্ত পছন্দ', '', 'contentprefs'],
-      ['reaction', 'প্রতিক্রিয়া সংক্রান্ত পছন্দ', '', 'reactionprefs'],
-      ['bell', 'নোটিফিকেশন', '', 'notifications'],
-      ['access', 'অ্যাক্সেসিবিলিটি', '', 'access'],
-      ['globe', 'ভাষা ও অঞ্চল', '', 'language'],
-      ['media', 'মিডিয়া', '', 'media'],
-      ['clock', 'সময় পরিচালনা', '', 'timemanagement'],
-      ['media', 'ফন্টের মাপ', '', 'fontsize'],
-      ['globe', 'ব্রাউজার', '', 'browser'],
-      ['help', 'Jago Simanta AI', '', 'aiassistant'],
-    ]],
-    ['অডিয়েন্স এবং ভিজিবিলিটি', '', [
-      ['shield', 'প্রোফাইল লক করা', '', 'profilelocking'],
-      ['user', 'প্রোফাইলের বিশদ বিবরণ', '', 'profiledetails'],
-      ['findContact', 'লোকেরা আপনাকে কীভাবে খুঁজে পান এবং আপনার সাথে যোগাযোগ করেন', '', 'findcontact'],
-      ['postcard', 'পোস্ট', '', 'posts'],
-      ['followers', 'ফলোয়ার এবং পাবলিক কনটেন্ট', '', 'followers'],
-      ['tag', 'প্রোফাইল এবং ট্যাগিং', '', 'tagging'],
-      ['block', 'ব্লক করা', '', 'blocking'],
-      ['active', 'অ্যাক্টিভ স্ট্যাটাস', '', 'activestatus'],
-      ['postcard', 'পাবলিক পোস্ট', '', 'followers'],
-      ['pin', 'অবস্থান', '', 'findcontact'],
-    ]],
-    ['পেমেন্ট', '', [
-      ['paycard', 'বিজ্ঞাপনের পেমেন্ট', '', 'adspayments'],
-    ]],
-    ['আপনার অ্যাক্টিভিটি', '', [
-      ['activity', 'অ্যাক্টিভিটি লগ', '', 'activitylog'],
-      ['cube', 'অ্যাপ এবং ওয়েবসাইট', '', 'appswebsites'],
-      ['briefcase', 'ব্যবসায়িক ইন্টিগ্রেশন', '', 'businessintegrations'],
-      ['help', 'আপনার তথ্য পরিচালনা করুন', '', 'learninfo'],
-      ['download', 'আপনার তথ্য ডাউনলোড করুন', '', 'learninfo'],
-      ['eye', 'আপনার তথ্য দেখুন', '', 'learninfo'],
-      ['gear', 'অ্যাকাউন্ট পরিচালনা', '', 'jsaccount'],
-      ['block', 'নিষ্ক্রিয় বা মুছে ফেলুন', '', 'jsaccount'],
-    ]],
-    ['কমিউনিটি স্ট্যান্ডার্ড এবং আইনি নীতি', '', [
-      ['terms', 'শর্তাবলী', '', 'terms'],
-      ['lock', 'গোপনীয়তা নীতি', '', 'privacypolicy'],
-      ['cookies', 'কুকিজ নীতি', '', 'cookies'],
-      ['standards', 'কমিউনিটি স্ট্যান্ডার্ড', '', 'standards'],
-      ['appicon', 'সম্পর্কে', '', 'about'],
-    ]],
-  ];
+  </div></div></div>;
   const shown = sections
     .map(([g, subText, rows]) => [g, subText, rows.filter(([, label, rs]) =>
       !q || (label + ' ' + rs + ' ' + g).toLowerCase().includes(q.toLowerCase()))] as typeof sections[number])
     .filter(([, , rows]) => rows.length > 0);
-  return <div className="fb-settings">
+  return <div className="fb-settings"><div className="fb-settings-layout">{leftNav}<div className="fb-settings-main">
     <div className="fb-settings-topbar">
       <button className="fb-settings-back" aria-label="ফিরে যান" onClick={() => window.history.back()}>
         <Icon name="back" size={24} /></button>
@@ -2909,7 +2920,7 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
         {subText && <p className="fb-setgroup-sub">{subText}</p>}
         {rows.map(([icon, label, rs, key]) => row(icon, label, rs, key))}
       </section>))}
-</div>;
+</div></div></div>;
 }
 
 function Admin({ me }: any) {

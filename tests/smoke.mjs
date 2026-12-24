@@ -3448,7 +3448,7 @@ try {
     && appSrc.includes("'fontsize']") && appSrc.includes('FontSizeSetting'));
   {
     const setBlock = appSrc.slice(appSrc.indexOf('const sections', appSrc.indexOf('function Settings')),
-      appSrc.indexOf('const shown = sections', appSrc.indexOf('function Settings')));
+      appSrc.indexOf('const leftNav = (', appSrc.indexOf('function Settings')));
     check('settings main list exact live Facebook, no extra rows',
       !['সাবস্ক্রিপশন', 'ট্যাব বার', 'অফলাইন দেখা', 'ডার্ক মোড',
         'ক্যামেরা রোল', 'নতুন সুবিধা আগে পান', 'প্রফেশনাল মোড চালু করুন',
@@ -3589,7 +3589,7 @@ try {
   check('desktop no duplicate search icon, phone keeps it', appSrc.includes('fb-header-search desktop-only') && appSrc.includes('fb-header-plain mobile-only') && cssSrc.includes('.mobile-only{display:none!important}') && cssSrc.includes('@media(max-width:680px){.mobile-only{display:inline-flex!important}}'));
   check('friends numerals Bengali', appSrc.includes('{bnNum(onlineCount)} অনলাইন') && appSrc.includes('{bnNum(cleanRequests.length)}') && appSrc.includes('({bnNum(yourList.length)})') && appSrc.includes('bnNum(u.mutual_count)') && !appSrc.includes("mins + 'm'") && phase3Src.includes('bnNum(u.mutual)'));
   check('admin numerals Bengali', appSrc.includes('{bnNum(stats.users)}') && appSrc.includes('{bnNum(fb.counts.pending)}') && appSrc.includes('bnNum(pl.counts.posted)') && phase3Src.includes('{bnNum(stats.dau)}') && phase3Src.includes('({bnNum(verifs.length)})') && phase5Src.includes('{bnNum(t.count)}') && phase5Src.includes('bnNum(h)'));
-  check('marketplace/saved/video emoji subheadings removed', ['<h3>পছন্দের পণ্য</h3>','<h3>আমার কার্ট</h3>','<h3>বিক্রেতা ড্যাশবোর্ড</h3>','<h3>সংগ্রহ (Collections)</h3>','<h3>সংরক্ষিততে খুঁজুন</h3>','<h3>এই দিনে (স্মৃতি)</h3>','<h3>দেখার ইতিহাস</h3>','<h3>আমার প্লেলিস্ট</h3>'].every((x)=>phase3Src.includes(x)) && phase4Src.includes('<h3>ট্রেন্ডিং ভিডিও</h3>') && !phase3Src.includes('<h3>❤️ পছন্দের পণ্য</h3>') && !phase3Src.includes('<h3>📁 সংগ্রহ') && !phase4Src.includes('<h3>🔥 ট্রেন্ডিং ভিডিও</h3>'));
+  check('marketplace/saved/video emoji subheadings removed', ['<h3>পছন্দের পণ্য</h3>','<h3>আমার কার্ট</h3>','<h3>বিক্রেতা ড্যাশবোর্ড</h3>','<h3>সংগ্রহ (Collections)</h3>','<h3>এই দিনে (স্মৃতি)</h3>','<h3>দেখার ইতিহাস</h3>','<h3>আমার প্লেলিস্ট</h3>'].every((x)=>phase3Src.includes(x)) && phase4Src.includes('<h3>ট্রেন্ডিং ভিডিও</h3>') && !phase3Src.includes('<h3>❤️ পছন্দের পণ্য</h3>') && !phase3Src.includes('<h3>📁 সংগ্রহ') && !phase4Src.includes('<h3>🔥 ট্রেন্ডিং ভিডিও</h3>'));
   check('desktop header on friends/findfriends/settings, phone hides it', appSrc.includes("const desktopHeaderView = ['friends', 'findfriends', 'settings', 'reels'].includes(view)") && appSrc.includes('fb-topbar-desktoponly') && cssSrc.includes('@media(max-width:680px){\n  .fb-topbar-desktoponly{display:none!important}') && cssSrc.includes('.fb-friends-burger{display:none}'));
   check('desktop composer card live/photo/feeling divider row', appSrc.includes('fb-composer-actions desktop-only') && appSrc.includes('লাইভ ভিডিও') && appSrc.includes("setComposerPanel('feeling')") && appSrc.includes("me ? go('live') : go('auth')") && cssSrc.includes('.fb-feed .fb-composer-photo{display:none}'));
   check('desktop post flat actions, counts not duplicated', cssSrc.includes('.fb-actions{gap:0;border-top:1px solid var(--fb-line,var(--border));\n    border-bottom:1px solid var(--fb-line,var(--border));') && cssSrc.includes('.fb-actions>button,.fb-like-wrap>button{background:transparent;') && cssSrc.includes('.fb-pill-count{display:none}') && cssSrc.includes('.fb-actions>button,.fb-like-wrap>button{width:100%;background:var(--btn);border-radius:999px;height:38px}'));
@@ -3598,6 +3598,24 @@ try {
   check('post close X hides post with undo', compSrc.includes('fb-headbtn fb-post-x') && compSrc.includes('aria-label="পোস্ট লুকান" onClick={() => setHidden(true)}') && compSrc.includes('fb-post-hidden'));
   check('profile menu help/display/feedback rows', appSrc.includes("t(lang, 'helpSupport')") && appSrc.includes('ডিসপ্লে ও অ্যাক্সেসিবিলিটি') && appSrc.includes('মতামত দিন') && appSrc.includes("go('settings', undefined, 'darkmode')"));
   check('header search dropdown recent', appSrc.includes('fb-header-searchdrop') && appSrc.includes('headerRecent') && appSrc.includes("localStorage.getItem('js_recent_search')") && cssSrc.includes('.fb-header-searchdrop{position:absolute;top:calc(100% + 8px)'));
+  check('desktop marketplace listings grid before forms, phone order kept', (() => {
+    const head = appSrc.indexOf('fb-market-head'); const extra = appSrc.indexOf('fb-market-extra');
+    const sell = appSrc.indexOf('fb-market-sell'); const list = appSrc.indexOf('fb-market-listings');
+    return head > -1 && extra > head && sell > extra && list > sell
+      && cssSrc.includes('.fb-market-extra{order:2}') && cssSrc.includes('.fb-market-sell{order:3}')
+      && cssSrc.includes('.fb-market-listings{order:4}')
+      && cssSrc.includes('.fb-market-listings{order:2;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}')
+      && cssSrc.includes('.fb-market-extra{order:3}') && cssSrc.includes('.fb-market-sell{order:4}');
+  })());
+  check('saved one search only', appSrc.includes("placeholder={title + ' খুঁজুন…'}")
+    && !phase3Src.includes('সংরক্ষিততে খুঁজুন') && !phase3Src.includes("api('/saved?q='")
+    && phase3Src.includes('<h3>সংগ্রহ (Collections)</h3>'));
+  check('desktop settings left nav, phone single column', appSrc.includes('fb-settings-leftnav')
+    && appSrc.includes('fb-settings-layout') && appSrc.includes('fb-settings-main')
+    && appSrc.includes("aria-current={sub === key ? 'page' : undefined}")
+    && cssSrc.includes('.fb-settings-leftnav{display:none}')
+    && cssSrc.includes('.fb-settings-layout{display:grid;grid-template-columns:270px minmax(0,1fr)')
+    && cssSrc.includes('.fb-settings-leftnav{display:block;position:sticky;top:70px'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {
