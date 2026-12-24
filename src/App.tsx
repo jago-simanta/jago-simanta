@@ -6,7 +6,7 @@ import { PrivacySheet, ConfirmSheet, UploadProgressCard } from './fbsheets';
 import { ProModeBenefits, ProDashboard } from './prodash';
 import { AccountPanel, StoriesExtra, WatchExtra, MessengerExtra, MessageActions, FriendsExtra, GroupExtra, PageExtra,
   MarketExtra, ProductActions, EventExtra, GamesExtra, CreatorExtra, AdsExtra, FeedAds, BusinessExtra,
-  SearchExtra, SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES } from './phase3';
+  SearchExtra, SavedExtra, AdminExtra, SupportExtra, ADMIN_ROLES, PeoplePicker } from './phase3';
 import { ExploreView, LiveView, FundraisersView, FavoritesView, ContactsRail, ShopView, OrdersView,
   SecurityPanel, RecoverForm, StoryComposer4, StoryCard4, WatchTrending, MessengerTools, MessageBody4,
   MessageForward, MessageRequests, MarketLocationFilter, ProductCard4, AdFields4, AdsPacingInvoice,
@@ -216,7 +216,7 @@ export default function App() {
   const needsAuthCard = AUTH_VIEWS.has(view) && !me;
   // Facebook full-screen screens carry their own back row — no white
   // top header / tab bar on Search, Language, Settings or Reels.
-  const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'reels'].includes(view);
+  const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'reels', 'post'].includes(view);
   const unknownCard = !KNOWN_VIEWS.has(view)
     || ((view === 'post' || view === 'profile') && !viewId);
 
@@ -620,10 +620,18 @@ function SinglePost({ me, go, postId }: any) {
   const [err, setErr] = useState('');
   const load = () => api('/posts/' + postId).then((r) => setPost(r.post)).catch((e) => setErr(e.message || 'পোস্ট পাওয়া যায়নি'));
   useEffect(() => { load(); }, [postId]);
-  if (err) return <Empty text={err} />;
-  if (!post) return <Empty text="লোড হচ্ছে…" />;
-  return <div><button className="btn small grey" style={{ marginBottom: 10 }} onClick={() => window.history.back()}>⬅ ফিরে যান</button>
-    <PostCard post={post} me={me} go={go} onChange={load} detail /></div>;
+  const authorName = post?.page_name || post?.author?.name || 'Jago Simanta';
+  return <div className="fb-post-page">
+    <div className="fb-postpage-topbar">
+      <button className="fb-postpage-back" aria-label="ফিরে যান" onClick={() => window.history.back()}>
+        <Icon name="back" size={26} /></button>
+      <b className="fb-postpage-title">{authorName}-এর পোস্ট</b>
+      <button className="fb-postpage-search" aria-label="খুঁজুন" onClick={() => go('search')}>
+        <Icon name="search" size={24} /></button>
+    </div>
+    {err ? <Empty text={err} /> : !post ? <SkeletonPosts n={1} />
+      : <PostCard post={post} me={me} go={go} onChange={load} detail />}
+  </div>;
 }
 
 function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string }) {
@@ -2311,6 +2319,11 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
   const [f, setF] = useState<any>(me);
   const [pw, setPw] = useState({ current: '', next: '' });
   const [sub, setSub] = useState<string | null>(initialSub || null);
+  const [checkTopic, setCheckTopic] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<any[] | null>(null);
+  const [blockPicked, setBlockPicked] = useState<number[]>([]);
+  useEffect(() => { if (sub === 'blocking')
+    api('/blocked').then((r: any) => setBlocked(r.blocked || [])).catch(() => setBlocked([])); }, [sub]);
   const [prefs, setPrefs] = useState<any>(() => {
     try { return JSON.parse(localStorage.getItem('js_fb_prefs') || '{}'); } catch { return {}; }
   });
@@ -2333,7 +2346,6 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
     try { await api('/settings/delete-account', 'POST', { password }); setToken(''); setMe(null); go('home'); toast('অ্যাকাউন্ট মুছে ফেলা হয়েছে'); }
     catch (e) { errMsg(e); }
   };
-  const logout = async () => { try { await api('/auth/logout', 'POST', {}); } catch {} setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋'); };
   /* Owner Facebook screenshots 2026-12-24: outline icon ~28px black,
      label 17px, no coloured circle, no chevron; section heading bold
      with a grey subtitle under it. Only colour diff: navy/gold. */
@@ -2402,26 +2414,78 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
       'ভেরিফিকেশন ও বাড়তি সুরক্ষার প্যাকেজ — পেমেন্ট ব্যবস্থা যুক্ত হলেই চালু হবে।',
       'প্রফেশনাল ড্যাশবোর্ড দেখুন', () => go('prodash'))}
     {(sub === 'privacycheckup' || sub === 'privacycentre') && <>{subHead('প্রাইভেসি চেকআপ')}
-      {privacyForm('আপনার প্রোফাইল ও পোস্ট কে দেখতে পায়, এখানে যাচাই করে বদলান।')}</>}
-    {sub === 'familycentre' && <>{subHead('পরিবার কেন্দ্র')}
-      <div className="card"><p style={{ marginTop: 0 }}>পরিবারের সদস্যদের এক জায়গায় রাখুন, পারিবারিক পোস্ট ও স্মৃতি ভাগ করুন।</p>
-        <button className="btn" onClick={() => go('familyvillage')}>পরিবার কেন্দ্রে যান</button></div></>}
-    {sub === 'defaultaudience' && <>{subHead('ডিফল্ট দর্শক সেটিংস')}
-      {privacyForm('নতুন পোস্ট, স্টোরি ও রিল কারা দেখতে পারবে তার ডিফল্ট ঠিক করুন।')}</>}
-    {sub === 'contentprefs' && toggleScreen('কনটেন্ট পছন্দ',
-      'এই ডিভাইসে সেভ হয়। ফিডে কী বেশি/কম দেখবেন তা ঠিক করুন।', [
-        ['pref_suggested', 'প্রস্তাবিত পোস্ট', 'যাদের ফলো করেন না তাদের প্রস্তাবিত পোস্ট দেখান।', true],
-        ['pref_news_first', 'খবর আগে', 'ফিডে খবর আগে দেখান।', false],
-        ['pref_hide_sensitive', 'সংবেদনশীল কনটেন্ট লুকান', 'আপত্তিকর হতে পারে এমন কনটেন্ট ঝাপসা রাখুন।', true]])}
-    {sub === 'reactionprefs' && toggleScreen('রিঅ্যাকশন পছন্দ',
-      'এই ডিভাইসে সেভ হয়।', [
-        ['pref_reaction_counts', 'রিঅ্যাকশনের সংখ্যা দেখান', 'পোস্টে মোট রিঅ্যাকশন সংখ্যা দেখান।', true],
-        ['pref_reaction_sound', 'রিঅ্যাকশনের শব্দ', 'রিঅ্যাকশন দিলে হালকা শব্দ হোক।', false]])}
+      <div className="fb-checkup">
+        {([['who', '👀', 'কে কী দেখতে পাবেন', 'প্রোফাইল ও পোস্ট কে দেখতে পায় যাচাই করুন'],
+           ['secure', '🛡', 'অ্যাকাউন্ট সুরক্ষিত রাখুন', 'পাসওয়ার্ড, 2FA ও লগইন সেশন দেখুন'],
+           ['ads', '📣', 'বিজ্ঞাপনের পছন্দ', 'কোন বিজ্ঞাপন দেখবেন তা ঠিক করুন'],
+           ['data', '🗂', 'ডেটা সেটিংস', 'আপনার তথ্য ডাউনলোড বা মুছুন']] as const).map(([k, ic, title, hint]) => (
+          <button key={k} className="fb-checkup-card" aria-expanded={checkTopic === k}
+            onClick={() => setCheckTopic(checkTopic === k ? null : k)}>
+            <span className="fb-checkup-ic" aria-hidden>{ic}</span>
+            <span className="fb-checkup-main"><b>{title}</b><span className="muted">{hint}</span></span>
+            <span className="fb-checkup-chev" aria-hidden>›</span></button>))}
+      </div>
+      {checkTopic === 'who' && privacyForm('আপনার প্রোফাইল ও পোস্ট কে দেখতে পায়, এখানে যাচাই করে বদলান।')}
+      {(checkTopic === 'secure' || checkTopic === 'ads' || checkTopic === 'data') &&
+        <div className="card"><p style={{ marginTop: 0 }}>
+          {checkTopic === 'secure' ? 'পাসওয়ার্ড, দুই ধাপ যাচাই (2FA) ও লগইন সেশন Jago Simanta অ্যাকাউন্ট পর্দায় আছে।'
+            : checkTopic === 'ads' ? 'ব্যক্তিগতকৃত বিজ্ঞাপনের পছন্দ Jago Simanta অ্যাকাউন্ট পর্দায় আছে।'
+            : 'নিজের তথ্য ডাউনলোড, অ্যাকাউন্ট নিষ্ক্রিয় বা মুছে ফেলার ব্যবস্থা Jago Simanta অ্যাকাউন্ট পর্দায় আছে।'}</p>
+          <button className="btn" onClick={() => setSub('jsaccount')}>Jago Simanta অ্যাকাউন্টে যান</button></div>}
+    </>}
+    {sub === 'familycentre' && <div className="fb-family-sheet">
+      <div className="fb-family-top">
+        <button className="fb-settings-back" aria-label="বন্ধ করুন" onClick={() => setSub(null)}>
+          <Icon name="close" size={24} /></button>
+        <h2>ফ্যামিলি সেন্টার</h2>
+        <button className="fb-settings-back" aria-label="খুঁজুন" onClick={() => go('search')}>
+          <Icon name="search" size={24} /></button>
+      </div>
+      <div className="fb-family-hero" aria-hidden>👨‍👩‍👧‍👦</div>
+      <h3 className="fb-family-title">আপনার পরিবারকে সুরক্ষিত রাখুন</h3>
+      <p className="fb-family-desc">পরিবারের সদস্যদের এক জায়গায় রাখুন, পারিবারিক পোস্ট ও স্মৃতি ভাগ করুন,
+        আর ছোটদের অনলাইন ব্যবহারে নজর রাখুন।</p>
+      <button className="fb-family-start" onClick={() => go('familyvillage')}>শুরু করুন</button>
+      <h3 className="fb-setgroup" style={{ padding: '18px 20px 4px' }}>অভিভাবকীয় তত্ত্বাবধান</h3>
+      <p className="muted" style={{ padding: '0 20px' }}>
+        সন্তানের অ্যাকাউন্টে তত্ত্বাবধান যোগ করার ব্যবস্থা এখনো চালু হয়নি — পরে আসবে।
+        এখন পরিবার গ্রামে পরিবারের সদস্যদের নিয়ে গ্রুপ করা যায়।</p>
+    </div>}
+    {sub === 'defaultaudience' && <>{subHead('ডিফল্ট অডিয়েন্স সেটিংস')}
+      <div className="card">
+        <p style={{ marginTop: 0 }}>ভবিষ্যতে আপনি যা শেয়ার করবেন তার জন্য ডিফল্ট অডিয়েন্স সেট করুন।</p>
+        {([['public', '🌍 পাবলিক', 'Jago Simanta-তে থাকা বা না থাকা সবাই'],
+           ['friends', '👥 বন্ধুরা', 'শুধু আপনার বন্ধুরা']] as const).map(([v, label, hint]) => (
+          <button key={v} className="fb-aud-row" aria-pressed={f.default_audience === v}
+            onClick={() => setF({ ...f, default_audience: v })}>
+            <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}><b>{label}</b>
+              <span className="muted" style={{ display: 'block' }}>{hint}</span></span>
+            <span className={'fb-radio' + (f.default_audience === v ? ' on' : '')} aria-hidden /></button>))}
+        <div className="fb-aud-preview">
+          <Avatar user={me} size={44} />
+          <span style={{ minWidth: 0 }}><b>{me.name}</b>
+            <span className="muted" style={{ display: 'block' }}>
+              {f.default_audience === 'public' ? '🌍 পাবলিক · সবাই দেখতে পাবেন' : '👥 বন্ধুরা · শুধু বন্ধুরা দেখতে পাবেন'}</span></span>
+        </div>
+        <button className="btn" style={{ width: '100%' }} onClick={save}>সংরক্ষণ করুন</button>
+      </div></>}
+    {sub === 'contentprefs' && toggleScreen('কনটেন্ট সংক্রান্ত পছন্দ',
+      'ফিডে কী বেশি/কম দেখবেন তা ঠিক করুন। এই ডিভাইসে সেভ হয়।', [
+        ['pref_snoozed', 'স্নুজ করা', 'স্নুজ করা মানুষ/পেজের পোস্ট সাময়িকভাবে কম দেখান।', true],
+        ['pref_reconnect', 'পুনরায় সংযোগ করুন', 'অনেকদিন যোগাযোগ না থাকা বন্ধুদের পোস্ট আবার দেখান।', true],
+        ['pref_hide_sensitive', 'সেনসিটিভ কনটেন্ট', 'আপত্তিকর হতে পারে এমন কনটেন্ট ঝাপসা/কম দেখান।', true],
+        ['pref_comment_ranking', 'কমেন্ট র‌্যাঙ্কিং', 'সবচেয়ে প্রাসঙ্গিক কমেন্ট আগে দেখান।', true],
+        ['pref_news_first', 'সংবাদ', 'ফিডে খবর আগে দেখান।', false],
+        ['pref_ad_prefs', 'বিজ্ঞাপনের পছন্দ', 'আপনার আগ্রহ অনুযায়ী বিজ্ঞাপন দেখান।', true]])}
+    {sub === 'reactionprefs' && toggleScreen('প্রতিক্রিয়া সংক্রান্ত পছন্দ',
+      'রিঅ্যাকশনের সংখ্যা কাদের পোস্টে দেখবেন ঠিক করুন। এই ডিভাইসে সেভ হয়।', [
+        ['pref_reaction_counts_others', 'অন্যের পোস্টে আপনার রিঅ্যাকশনের সংখ্যা', '👍 ❤️ 😂 অন্যের পোস্টে মোট রিঅ্যাকশন সংখ্যা দেখান।', true],
+        ['pref_reaction_counts_mine', 'আপনার পোস্টে রিঅ্যাকশনের সংখ্যা', '👍 ❤️ 😂 আপনার পোস্টে মোট রিঅ্যাকশন সংখ্যা দেখান।', true]])}
     {sub === 'notifications' && <>{subHead('নোটিফিকেশন সেটিংস')}
       <NotifSettings /></>}
-    {sub === 'fontsize' && <>{subHead('লেখার আকার')}
+    {sub === 'fontsize' && <>{subHead('ফন্টের মাপ')}
       <FontSizeSetting /></>}
-    {sub === 'access' && <>{subHead(t(lang, 'accessibility'))}
+    {sub === 'access' && <>{subHead('অ্যাক্সেসিবিলিটি')}
       <FontSizeSetting />
       <div className="card"><h3>জাগো সীমান্ত AI</h3>
         <p className="muted">সহকারী — উত্তর সবসময় সঠিক নাও হতে পারে, গুরুত্বপূর্ণ তথ্য যাচাই করে নিন।</p>
@@ -2438,7 +2502,7 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
     {sub === 'offline' && pending('অফলাইন দেখা',
       'ভিডিও ডাউনলোড করে ইন্টারনেট ছাড়া দেখার ব্যবস্থা আসছে। এখন বইঘরের বই অফলাইনে পড়া যায়।',
       'বইঘরে যান', () => go('bookhouse'))}
-    {sub === 'timemanagement' && toggleScreen('সময় ব্যবস্থাপনা',
+    {sub === 'timemanagement' && toggleScreen('সময় পরিচালনা',
       'এই ডিভাইসে সেভ হয়। বেশিক্ষণ ব্যবহারে মনে করিয়ে দেওয়া হবে।', [
         ['pref_time_reminder', 'বিরতির মনে করিয়ে দিন', 'একটানা অনেকক্ষণ ব্যবহার করলে বিরতির কথা বলুন।', false],
         ['pref_quiet_night', 'রাতে নোটিফিকেশন কমান', 'রাতে নোটিফিকেশনের শব্দ বন্ধ রাখুন।', false]])}
@@ -2462,8 +2526,30 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
       'এই ডিভাইসে সেভ হয়। নতুন সুবিধা এলে আগে জানানো হবে।', [
         ['pref_early_access', 'আগে পেতে চাই', 'পরীক্ষামূলক নতুন সুবিধা আগে ব্যবহার করুন।', false]])}
     {sub === 'profilelocking' && <>{subHead('প্রোফাইল লক করা')}
-      {privacyForm('প্রোফাইল লক করলে শুধু বন্ধুরাই আপনার ছবি ও পোস্ট দেখতে পাবেন — নিচে “শুধু বন্ধুরা” বা “শুধু আমি” বেছে সেভ করুন।')}</>}
-    {sub === 'profiledetails' && <>{subHead('প্রোফাইলের বিবরণ')}
+      <div className="card fb-lockpage">
+        <div className="fb-lock-ic" aria-hidden><Icon name="shield" size={44} /></div>
+        <h3 style={{ margin: '8px 0' }}>আপনার প্রোফাইল লক করুন</h3>
+        <p className="muted" style={{ marginTop: 0 }}>
+          প্রোফাইল লক করলে শুধু বন্ধুরাই আপনার ছবি, পোস্ট ও প্রোফাইলের তথ্য দেখতে পাবেন।</p>
+        {f.visibility === 'friends' || f.visibility === 'private'
+          ? <><p><b>✅ আপনার প্রোফাইল লক করা আছে।</b></p>
+              <button className="btn grey" style={{ width: '100%' }} onClick={async () => {
+                const next = { ...f, visibility: 'public' }; setF(next);
+                try { const r = await api('/profile', 'PUT', { ...next, language: lang });
+                  setMe(r.user); toast('প্রোফাইল আনলক হয়েছে'); } catch (e) { errMsg(e); } }}>
+                প্রোফাইল আনলক করুন</button></>
+          : <button className="btn" style={{ width: '100%' }} onClick={async () => {
+              const next = { ...f, visibility: 'friends' }; setF(next);
+              try { const r = await api('/profile', 'PUT', { ...next, language: lang });
+                setMe(r.user); toast('প্রোফাইল লক হয়েছে 🔒'); } catch (e) { errMsg(e); } }}>
+              আপনার প্রোফাইল লক করুন</button>}
+        <h4 style={{ marginBottom: 6 }}>আপনার প্রোফাইল লক করা হলে কী হবে?</h4>
+        {[['🖼', 'আপনার ছবি ও পোস্ট শুধু বন্ধুরা দেখতে পাবেন।'],
+          ['👤', 'প্রোফাইলের তথ্য বন্ধু ছাড়া কেউ দেখতে পাবেন না।'],
+          ['🔎', 'মানুষ আপনাকে খুঁজে পেলেও ভিতরের কিছু দেখতে পাবেন না।']].map(([ic, tx]) => (
+          <div key={tx} className="fb-lock-row"><span aria-hidden>{ic}</span><span>{tx}</span></div>))}
+      </div></>}
+    {sub === 'profiledetails' && <>{subHead('প্রোফাইলের বিশদ বিবরণ')}
       <div className="card"><p style={{ marginTop: 0 }}>{me.name}{me.username ? ' · @' + me.username : ''}</p>
         <p className="muted">{me.email}</p>
         <button className="btn" onClick={() => go('profile', me.id)}>প্রোফাইলে যান</button></div>
@@ -2477,28 +2563,52 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
               try { const r = await api('/pro-mode', 'POST', { on: true });
                 toast(r.note || 'প্রফেশনাল মোড চালু হয়েছে ✅'); setMe({ ...me, pro_mode: true }); }
               catch (e) { errMsg(e); } }}>চালু করুন</button></div>}</>}
-    {sub === 'findcontact' && <>{subHead('মানুষ কীভাবে খুঁজবে ও যোগাযোগ করবে')}
+    {sub === 'findcontact' && <>{subHead('লোকেরা আপনাকে কীভাবে খুঁজে পান এবং আপনার সাথে যোগাযোগ করেন')}
       {privacyForm('প্রোফাইল সবাই দেখতে পেলে মানুষ নাম/ইউজারনেম দিয়ে আপনাকে খুঁজে পাবে।')}</>}
     {(sub === 'posts' || sub === 'stories' || sub === 'reels') && <>
       {subHead(sub === 'posts' ? 'পোস্ট' : sub === 'stories' ? 'স্টোরি' : 'রিলস')}
       {privacyForm('নতুন ' + (sub === 'posts' ? 'পোস্ট' : sub === 'stories' ? 'স্টোরি' : 'রিল') +
         ' কারা দেখতে পারবে তার ডিফল্ট ঠিক করুন। প্রতিটা পোস্টের সময় আলাদা দর্শকও বাছা যায়।')}</>}
-    {sub === 'followers' && <>{subHead('ফলোয়ার ও পাবলিক কনটেন্ট')}
+    {sub === 'followers' && <>{subHead('ফলোয়ার এবং পাবলিক কনটেন্ট')}
       {privacyForm('প্রোফাইল পাবলিক থাকলে মানুষ ফলো করে আপনার পাবলিক পোস্ট পাবে।')}</>}
-    {sub === 'tagging' && <>{subHead('প্রোফাইল ও ট্যাগিং')}
+    {sub === 'tagging' && <>{subHead('প্রোফাইল এবং ট্যাগিং')}
       <SafetyPanel />
       {privacyForm('ট্যাগ করা পোস্ট কারা দেখতে পারবে তা প্রোফাইলের দৃশ্যমানতা দিয়ে ঠিক হয়।')}</>}
-    {sub === 'blocking' && <>{subHead('ব্লক করা')}
-      <SafetyPanel />
-      <div className="card"><p className="muted" style={{ marginTop: 0 }}>
-        কাউকে ব্লক করতে তার প্রোফাইলে গিয়ে … মেনু থেকে “ব্লক করুন” চাপুন।</p></div></>}
-    {sub === 'activestatus' && toggleScreen('সক্রিয় অবস্থা',
+    {sub === 'blocking' && <>{subHead('ব্লক করা হচ্ছে')}
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>যে লোকেদের ব্লক করা হয়েছে</h3>
+        <p className="muted">ব্লক করা ব্যক্তি আপনার প্রোফাইল, পোস্ট ও কমেন্ট দেখতে, আপনাকে মেসেজ পাঠাতে
+          বা বন্ধু হতে পারবেন না। ব্লক করলে তিনি আপনার বন্ধু/ফলোয়ার তালিকা থেকেও সরে যাবেন।
+          অ্যাপ, গেম ও গ্রুপে এই ব্লক কাজ নাও করতে পারে।</p>
+        {blocked === null ? <p className="muted">লোড হচ্ছে…</p>
+          : blocked.length === 0
+            ? <p className="muted">এখনও পর্যন্ত আপনি কাউকে ব্লক করেননি।</p>
+            : blocked.map((u: any) => (
+              <div key={u.id} className="row" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
+                <span className="row"><Avatar user={u} size={36} /> <b>{u.name}</b></span>
+                <button className="btn small grey" onClick={async () => {
+                  try { await api('/block', 'POST', { user_id: u.id });
+                    setBlocked(blocked.filter((x: any) => x.id !== u.id)); toast('ব্লক খোলা হয়েছে'); }
+                  catch (e) { errMsg(e); } }}>ব্লক খুলুন</button>
+              </div>))}
+        <h4>＋ ব্লক লিস্টে যোগ করুন</h4>
+        <PeoplePicker picked={blockPicked} setPicked={setBlockPicked} multi={false}
+          placeholder="যাকে ব্লক করবেন তার নাম খুঁজুন…" />
+        <button className="btn" disabled={!blockPicked.length} onClick={async () => {
+          try { const r = await api('/block', 'POST', { user_id: blockPicked[0] });
+            toast(r.blocked ? 'ব্লক করা হয়েছে 🚫' : 'ব্লক খোলা হয়েছে');
+            setBlockPicked([]);
+            const l = await api('/blocked'); setBlocked(l.blocked || []); }
+          catch (e) { errMsg(e); } }}>ব্লক করুন</button>
+      </div>
+      <SafetyPanel /></>}
+    {sub === 'activestatus' && toggleScreen('অ্যাক্টিভ স্ট্যাটাস',
       'এই ডিভাইসে সেভ হয়।', [
         ['pref_active_status', 'অনলাইন দেখান', 'বন্ধুরা দেখতে পাবেন আপনি এখন সক্রিয় আছেন।', true]])}
     {sub === 'adspayments' && pending('বিজ্ঞাপনের পেমেন্ট',
       'বিজ্ঞাপনের টাকা দেওয়ার ব্যবস্থা (মার্চেন্ট ও KYC) যুক্ত হলেই চালু হবে। এখন কোনো টাকা নেওয়া হয় না।',
       'অ্যাডস ম্যানেজারে যান', () => go('ads'))}
-    {sub === 'activitylog' && <>{subHead('কার্যকলাপের লগ')}
+    {sub === 'activitylog' && <>{subHead('অ্যাক্টিভিটি লগ')}
       <div className="card"><p style={{ marginTop: 0 }}>আপনার পোস্ট, মন্তব্য ও লগইন কার্যকলাপ এখানে দেখুন।</p>
         <div className="row" style={{ flexWrap: 'wrap' }}>
           <button className="btn small" onClick={() => go('profile', me.id)}>আমার পোস্ট</button>
@@ -2510,12 +2620,12 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
     {(sub === 'devicepermissions' || sub === 'devicerequests') && <>
       {subHead(sub === 'devicepermissions' ? 'ডিভাইসের অনুমতি' : 'ডিভাইস অনুরোধ')}
       <SecurityPanel me={me} setMe={setMe} go={go} /></>}
-    {sub === 'appswebsites' && pending('অ্যাপ ও ওয়েবসাইট',
+    {sub === 'appswebsites' && pending('অ্যাপ এবং ওয়েবসাইট',
       'অন্য অ্যাপ/ওয়েবসাইট দিয়ে লগইন (Google/Apple) এখনো যুক্ত হয়নি — সার্ভার কনফিগারেশন লাগবে।')}
-    {sub === 'businessintegrations' && pending('ব্যবসায়িক সংযোগ',
+    {sub === 'businessintegrations' && pending('ব্যবসায়িক ইন্টিগ্রেশন',
       'ব্যবসার পেজ ও বিজ্ঞাপন অ্যাকাউন্ট সংযোগের ব্যবস্থা আসছে।',
       'ব্যবসা পর্দায় যান', () => go('business'))}
-    {sub === 'learninfo' && <>{subHead('আপনার তথ্য কীভাবে সামলাবেন')}
+    {sub === 'learninfo' && <>{subHead('আপনার তথ্য পরিচালনা করুন')}
       <div className="card"><p style={{ marginTop: 0 }}>
         নিজের তথ্য ডাউনলোড, অ্যাকাউন্ট নিষ্ক্রিয় বা মুছে ফেলার ব্যবস্থা Jago Simanta অ্যাকাউন্ট পর্দায় আছে।</p>
         <button className="btn" onClick={() => setSub('jsaccount')}>Jago Simanta অ্যাকাউন্টে যান</button></div></>}
@@ -2525,7 +2635,7 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
       'আপনার নাম, ইমেইল ও প্রকাশ করা কনটেন্ট অ্যাকাউন্ট চালানোর জন্য সংরক্ষণ করা হয়। পাসওয়ার্ড হ্যাশ আকারে থাকে, কেউ দেখতে পায় না। আপনার তথ্য বিক্রি করা হয় না। নিজের তথ্য ডাউনলোড ও অ্যাকাউন্ট নিষ্ক্রিয় করার ব্যবস্থা Jago Simanta অ্যাকাউন্ট পর্দায় আছে।')}
     {sub === 'cookies' && legal('কুকিজ নীতি',
       'লগইন মনে রাখা, ভাষা ও থিমের পছন্দ রাখার জন্য এই ডিভাইসে ছোট তথ্য (কুকি/লোকাল স্টোরেজ) রাখা হয়। বিজ্ঞাপনের জন্য আপনার তথ্য বিক্রি করা হয় না। ব্রাউজারের সেটিংস থেকে এগুলো মুছে ফেলা যায়, তখন আবার লগইন করতে হবে।')}
-    {sub === 'standards' && legal('কমিউনিটি মানদণ্ড',
+    {sub === 'standards' && legal('কমিউনিটি স্ট্যান্ডার্ড',
       'ঘৃণামূলক বক্তব্য, সহিংসতায় উসকানি, প্রতারণা, স্প্যাম ও অন্যের ব্যক্তিগত তথ্য প্রকাশ নিষিদ্ধ। অভিযোগ এলে যাচাই করে ব্যবস্থা নেওয়া হয়; সিদ্ধান্তের বিরুদ্ধে আপিল করা যায়।')}
     {sub === 'about' && <>{subHead('সম্পর্কে')}
       <div className="card" style={{ textAlign: 'center' }}>
@@ -2552,65 +2662,56 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
     {sub === 'mobiledata' && <>{subHead('মোবাইল ডেটা ব্যবহার')}
       <AccessibilityPanel /></>}
   </div>;
-  /* Exact section/row order from the owner's Facebook screenshots. */
+  /* Exact live Facebook Settings names/order (clicked A-Z 2026-12-24).
+     Extra Jago rows (subscription/tab/offline/browser/dark/camera/
+     early/pro/stories/reels/device/logout) are NOT in this main list:
+     dark mode is in the menu/account menu, pro mode in profile
+     settings, subscription in the menu, logout in the menu. Their
+     sub-screens stay reachable from there. */
   const sections: [string, string, [string, string, string, string][]][] = [
     ['আপনার অ্যাকাউন্ট', '', [
       ['infinity', 'Jago Simanta অ্যাকাউন্ট',
-        'পাসওয়ার্ড, নিরাপত্তা, ব্যক্তিগত তথ্য, বিজ্ঞাপন পছন্দ, যাচাইকরণ', 'jsaccount'],
+        'পাসওয়ার্ড, নিরাপত্তা, ব্যক্তিগত বিবরণ, বিজ্ঞাপনের পছন্দসমূহ', 'jsaccount'],
     ]],
-    ['সাবস্ক্রিপশন', '', [
-      ['one', 'Jago Simanta One', '', 'one'],
-      ['diamond', 'Jago Simanta Plus', '', 'plus'],
-    ]],
-    ['টুলস ও রিসোর্স', 'আমাদের টুলস আপনার প্রাইভেসি নিয়ন্ত্রণ ও সামলাতে সাহায্য করে।', [
+    ['টুল এবং রিসোর্স', '', [
       ['lock', 'প্রাইভেসি চেকআপ', '', 'privacycheckup'],
-      ['family', 'পরিবার কেন্দ্র', '', 'familycentre'],
-      ['gear', 'ডিফল্ট দর্শক সেটিংস', '', 'defaultaudience'],
+      ['family', 'ফ্যামিলি সেন্টার', '', 'familycentre'],
+      ['gear', 'ডিফল্ট অডিয়েন্স সেটিংস', '', 'defaultaudience'],
     ]],
-    ['পছন্দ', 'Jago Simanta-তে আপনার অভিজ্ঞতা নিজের মতো সাজান।', [
-      ['sliders', 'কনটেন্ট পছন্দ', '', 'contentprefs'],
-      ['reaction', 'রিঅ্যাকশন পছন্দ', '', 'reactionprefs'],
+    ['পছন্দ', '', [
+      ['sliders', 'কনটেন্ট সংক্রান্ত পছন্দ', '', 'contentprefs'],
+      ['reaction', 'প্রতিক্রিয়া সংক্রান্ত পছন্দ', '', 'reactionprefs'],
       ['bell', 'নোটিফিকেশন', '', 'notifications'],
-      ['access', t(lang, 'accessibility'), '', 'access'],
-      ['pin', 'ট্যাব বার', '', 'tabbar'],
-      ['globe', t(lang, 'languageRegion'), '', 'language'],
+      ['access', 'অ্যাক্সেসিবিলিটি', '', 'access'],
+      ['globe', 'ভাষা ও অঞ্চল', '', 'language'],
       ['media', 'মিডিয়া', '', 'media'],
-      ['download', 'অফলাইন দেখা', '', 'offline'],
-      ['clock', 'সময় ব্যবস্থাপনা', '', 'timemanagement'],
-      ['browser', 'ব্রাউজার', '', 'browser'],
-      ['moon', 'ডার্ক মোড', '', 'darkmode'],
-      ['media', 'লেখার আকার', '', 'fontsize'],
-      ['camera', 'ক্যামেরা রোল শেয়ারিং পরামর্শ', '', 'cameraroll'],
-      ['flask', 'নতুন সুবিধা আগে পান', '', 'earlyaccess'],
+      ['clock', 'সময় পরিচালনা', '', 'timemanagement'],
+      ['media', 'ফন্টের মাপ', '', 'fontsize'],
     ]],
-    ['দর্শক ও দৃশ্যমানতা', 'Jago Simanta-তে আপনি যা শেয়ার করেন তা কে দেখতে পারবে, নিয়ন্ত্রণ করুন।', [
+    ['অডিয়েন্স এবং ভিজিবিলিটি', '', [
       ['shield', 'প্রোফাইল লক করা', '', 'profilelocking'],
-      ['user', 'প্রোফাইলের বিবরণ', '', 'profiledetails'],
-      ['promode', 'প্রফেশনাল মোড চালু করুন', '', 'promode'],
-      ['findContact', 'মানুষ কীভাবে খুঁজবে ও যোগাযোগ করবে', '', 'findcontact'],
+      ['user', 'প্রোফাইলের বিশদ বিবরণ', '', 'profiledetails'],
+      ['findContact', 'লোকেরা আপনাকে কীভাবে খুঁজে পান এবং আপনার সাথে যোগাযোগ করেন', '', 'findcontact'],
       ['postcard', 'পোস্ট', '', 'posts'],
-      ['storiesPlus', 'স্টোরি', '', 'stories'],
-      ['reels', 'রিলস', '', 'reels'],
-      ['followers', 'ফলোয়ার ও পাবলিক কনটেন্ট', '', 'followers'],
-      ['tag', 'প্রোফাইল ও ট্যাগিং', '', 'tagging'],
+      ['followers', 'ফলোয়ার এবং পাবলিক কনটেন্ট', '', 'followers'],
+      ['tag', 'প্রোফাইল এবং ট্যাগিং', '', 'tagging'],
       ['block', 'ব্লক করা', '', 'blocking'],
-      ['active', 'সক্রিয় অবস্থা', '', 'activestatus'],
+      ['active', 'অ্যাক্টিভ স্ট্যাটাস', '', 'activestatus'],
     ]],
-    ['পেমেন্ট', 'আপনার পেমেন্ট তথ্য ও কার্যকলাপ সামলান।', [
+    ['পেমেন্ট', '', [
       ['paycard', 'বিজ্ঞাপনের পেমেন্ট', '', 'adspayments'],
     ]],
-    ['আপনার কার্যকলাপ', 'আপনার কার্যকলাপ ও যেখানে ট্যাগ করা হয়েছে সেই কনটেন্ট দেখুন।', [
-      ['activity', 'কার্যকলাপের লগ', '', 'activitylog'],
-      ['phone', 'ডিভাইসের অনুমতি', '', 'devicepermissions'],
-      ['cube', 'অ্যাপ ও ওয়েবসাইট', '', 'appswebsites'],
-      ['briefcase', 'ব্যবসায়িক সংযোগ', '', 'businessintegrations'],
-      ['help', 'আপনার তথ্য কীভাবে সামলাবেন', '', 'learninfo'],
+    ['আপনার অ্যাক্টিভিটি', '', [
+      ['activity', 'অ্যাক্টিভিটি লগ', '', 'activitylog'],
+      ['cube', 'অ্যাপ এবং ওয়েবসাইট', '', 'appswebsites'],
+      ['briefcase', 'ব্যবসায়িক ইন্টিগ্রেশন', '', 'businessintegrations'],
+      ['help', 'আপনার তথ্য পরিচালনা করুন', '', 'learninfo'],
     ]],
-    ['কমিউনিটি মানদণ্ড ও আইনি নীতি', '', [
+    ['কমিউনিটি স্ট্যান্ডার্ড এবং আইনি নীতি', '', [
       ['terms', 'শর্তাবলী', '', 'terms'],
       ['lock', 'গোপনীয়তা নীতি', '', 'privacypolicy'],
       ['cookies', 'কুকিজ নীতি', '', 'cookies'],
-      ['standards', 'কমিউনিটি মানদণ্ড', '', 'standards'],
+      ['standards', 'কমিউনিটি স্ট্যান্ডার্ড', '', 'standards'],
       ['appicon', 'সম্পর্কে', '', 'about'],
     ]],
   ];
@@ -2639,9 +2740,7 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
         {subText && <p className="fb-setgroup-sub">{subText}</p>}
         {rows.map(([icon, label, rs, key]) => row(icon, label, rs, key))}
       </section>))}
-    <div className="fb-setsection">
-      <button className="fb-logout" onClick={logout}>{t(lang, 'logout')}</button>
-    </div></div>;
+</div>;
 }
 
 function Admin({ me }: any) {

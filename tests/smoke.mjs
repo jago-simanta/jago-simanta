@@ -3237,23 +3237,23 @@ try {
 
   // Settings & privacy = owner Facebook screenshots 2026-12-24: exact
   // section/row order, back+centred title+search, outline 28px icons.
-  const setOrder = ['আপনার অ্যাকাউন্ট', 'Jago Simanta অ্যাকাউন্ট', 'সাবস্ক্রিপশন',
-    'Jago Simanta One', 'Jago Simanta Plus', 'টুলস ও রিসোর্স', 'প্রাইভেসি চেকআপ',
-    'পরিবার কেন্দ্র', 'ডিফল্ট দর্শক সেটিংস', 'কনটেন্ট পছন্দ', 'রিঅ্যাকশন পছন্দ',
-    'ট্যাব বার', 'অফলাইন দেখা', 'সময় ব্যবস্থাপনা', 'ব্রাউজার', 'ডার্ক মোড',
-    'ক্যামেরা রোল শেয়ারিং পরামর্শ', 'নতুন সুবিধা আগে পান', 'দর্শক ও দৃশ্যমানতা',
-    'প্রোফাইল লক করা', 'প্রোফাইলের বিবরণ', 'প্রফেশনাল মোড চালু করুন',
-    'মানুষ কীভাবে খুঁজবে ও যোগাযোগ করবে', 'ফলোয়ার ও পাবলিক কনটেন্ট',
-    'প্রোফাইল ও ট্যাগিং', 'ব্লক করা', 'সক্রিয় অবস্থা', 'বিজ্ঞাপনের পেমেন্ট',
-    'কার্যকলাপের লগ', 'ডিভাইসের অনুমতি', 'অ্যাপ ও ওয়েবসাইট', 'ব্যবসায়িক সংযোগ',
-    'আপনার তথ্য কীভাবে সামলাবেন', 'কমিউনিটি মানদণ্ড ও আইনি নীতি', 'শর্তাবলী',
-    'গোপনীয়তা নীতি', 'কুকিজ নীতি', "'standards', 'কমিউনিটি মানদণ্ড'", "'appicon', 'সম্পর্কে'"];
+  const setOrder = ['আপনার অ্যাকাউন্ট', 'Jago Simanta অ্যাকাউন্ট',
+    'টুল এবং রিসোর্স', 'প্রাইভেসি চেকআপ', 'ফ্যামিলি সেন্টার',
+    'ডিফল্ট অডিয়েন্স সেটিংস', 'কনটেন্ট সংক্রান্ত পছন্দ', 'প্রতিক্রিয়া সংক্রান্ত পছন্দ',
+    "'bell', 'নোটিফিকেশন'", 'অ্যাক্সেসিবিলিটি', 'ভাষা ও অঞ্চল', "'media', 'মিডিয়া'",
+    'সময় পরিচালনা', 'ফন্টের মাপ', 'অডিয়েন্স এবং ভিজিবিলিটি', 'প্রোফাইল লক করা',
+    'প্রোফাইলের বিশদ বিবরণ', 'লোকেরা আপনাকে কীভাবে খুঁজে পান',
+    "'postcard', 'পোস্ট'", 'ফলোয়ার এবং পাবলিক কনটেন্ট', 'প্রোফাইল এবং ট্যাগিং',
+    'ব্লক করা', 'অ্যাক্টিভ স্ট্যাটাস', 'বিজ্ঞাপনের পেমেন্ট', 'আপনার অ্যাক্টিভিটি',
+    'অ্যাক্টিভিটি লগ', 'অ্যাপ এবং ওয়েবসাইট', 'ব্যবসায়িক ইন্টিগ্রেশন',
+    'আপনার তথ্য পরিচালনা করুন', 'কমিউনিটি স্ট্যান্ডার্ড এবং আইনি নীতি', 'শর্তাবলী',
+    'গোপনীয়তা নীতি', 'কুকিজ নীতি', "'standards', 'কমিউনিটি স্ট্যান্ডার্ড'", "'appicon', 'সম্পর্কে'"];
   const setIdx = setOrder.map((x) => appSrc.indexOf(x, appSrc.indexOf('const sections', appSrc.indexOf('function Settings'))));
   check('settings sections/rows exact Facebook screenshot order',
     setIdx.every((v, i) => v >= 0 && (i === 0 || v > setIdx[i - 1])));
-  check('settings back+centred title+search icon, section subtitles',
-    appSrc.includes('fb-settings-topbar') && appSrc.includes('fb-setgroup-sub')
-    && appSrc.includes('আমাদের টুলস আপনার প্রাইভেসি নিয়ন্ত্রণ')
+  check('settings back+centred title+search pill, no invented subtitles',
+    appSrc.includes('fb-settings-topbar') && appSrc.includes('fb-settings-search')
+    && appSrc.includes('সেটিংস খুঁজুন')
     && cssSrc.includes('.fb-settings-topbar h2{flex:1;text-align:center'));
   check('settings every row opens real screen or honest pending',
     appSrc.includes("sub === 'jsaccount'") && appSrc.includes("sub === 'promode'")
@@ -3274,9 +3274,10 @@ try {
       .every((x) => iconsSrc.includes(x)));
   check('settings labels translated in dicts',
     enDict['আপনার অ্যাকাউন্ট'] === 'Your account'
-    && enDict['টুলস ও রিসোর্স'] === 'Tools and resources'
-    && enDict['দর্শক ও দৃশ্যমানতা'] === 'Audience and visibility'
-    && enDict['কমিউনিটি মানদণ্ড ও আইনি নীতি'] === 'Community Standards and legal policies'
+    && enDict['টুল এবং রিসোর্স'] === 'Tools and resources'
+    && enDict['অডিয়েন্স এবং ভিজিবিলিটি'] === 'Audience and visibility'
+    && enDict['কমিউনিটি স্ট্যান্ডার্ড এবং আইনি নীতি'] === 'Community Standards and legal policies'
+    && enDict['ফন্টের মাপ'] === 'Font size'
     && enDict['মোবাইল ডেটা ব্যবহার'] === 'Mobile data usage');
   // Profile header = owner Facebook screenshot 2026-12-24: cover overlay
   // icons (hamburger/edit pencil/search/three-dot circle) + thought bubble.
@@ -3404,6 +3405,28 @@ try {
     && appSrc.includes('fb-story-progress') && appSrc.includes('fb-story-reply'));
   check('settings main list no AI extra row, font size row', !appSrc.includes("'aiassistant'],")
     && appSrc.includes("'fontsize']") && appSrc.includes('FontSizeSetting'));
+  {
+    const setBlock = appSrc.slice(appSrc.indexOf('const sections', appSrc.indexOf('function Settings')),
+      appSrc.indexOf('const shown = sections', appSrc.indexOf('function Settings')));
+    check('settings main list exact live Facebook, no extra rows',
+      !['সাবস্ক্রিপশন', 'ট্যাব বার', 'অফলাইন দেখা', 'ব্রাউজার', 'ডার্ক মোড',
+        'ক্যামেরা রোল', 'নতুন সুবিধা আগে পান', 'প্রফেশনাল মোড চালু করুন',
+        "'storiesPlus', 'স্টোরি'", "'reels', 'রিলস'", 'ডিভাইসের অনুমতি', 'fb-logout']
+        .some((x) => setBlock.includes(x))
+      && appSrc.includes('fb-checkup-card') && appSrc.includes('কে কী দেখতে পাবেন')
+      && appSrc.includes('fb-family-sheet') && appSrc.includes('অভিভাবকীয় তত্ত্বাবধান')
+      && appSrc.includes('fb-aud-preview') && appSrc.includes('pref_reaction_counts_others')
+      && appSrc.includes('pref_reaction_counts_mine') && appSrc.includes('fb-lockpage')
+      && appSrc.includes('ব্লক করা হচ্ছে') && appSrc.includes("api('/blocked')"));
+  }
+  check('comment screen Facebook full post page, bubbles, fixed pill',
+    appSrc.includes('fb-postpage-topbar') && appSrc.includes("-এর পোস্ট")
+    && appSrc.includes("'search', 'settings', 'profilesettings', 'reels', 'post'")
+    && phase3Src.includes('fb-comment-bubble') && phase3Src.includes('fb-comment-badge')
+    && phase3Src.includes('সবচেয়ে প্রাসঙ্গিক') && phase3Src.includes('হিসেবে কমেন্ট করুন…')
+    && phase3Src.includes('fb-comment-fixed') && phase3Src.includes('fb-comment-pill')
+    && !phase3Src.includes('fb-sticker-strip') && !phase3Src.includes('মেনশন (@)')
+    && !phase3Src.includes('btn small green') || phase3Src.includes('fb-comment-send'));
   check('notification settings separate per-type Push Email SMS, no security',
     appSrc.includes('NotifSettings') && appSrc.includes('পুশ (Push)')
     && appSrc.includes('ইমেইল (Email)') && appSrc.includes('js_notif_channels'));

@@ -323,7 +323,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         <div className="fb-post-headmain">
           <div className="fb-post-name">
             <b onClick={() => go('profile', p.author_id)}>{p.page_name || p.author?.name || 'জাগো সীমান্ত'}</b>
-            {me && p.author_id !== me.id && <><span className="fb-dot">·</span>
+            {!detail && me && p.author_id !== me.id && <><span className="fb-dot">·</span>
               <button className="fb-follow" onClick={follow}>{following ? 'ফলো করছেন' : 'ফলো করুন'}</button></>}
           </div>
           <div className="fb-post-meta">
@@ -331,12 +331,12 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             <bdi title={parseServerDate(p.created_at).toLocaleString(localeOf(currentLang()))}>{relTime(p.created_at)}</bdi> <span className="fb-dot">·</span>{' '}
             <span title={p.audience === 'public' ? 'সবার জন্য' : p.audience === 'close' ? 'ঘনিষ্ঠ বন্ধুদের জন্য' : p.audience === 'friends' ? 'বন্ধুদের জন্য' : 'শুধু আমি'} className="fb-aud">
               {p.audience === 'public' ? <Icon name="globe" size={14} /> : p.audience === 'close' ? '⭐' : p.audience === 'friends' ? <Icon name="friends" size={14} /> : 'শুধু আমি'}</span>
-            {p.views > 0 && <> <span className="fb-dot">·</span> <bdi>{fmtNum(p.views)} বার দেখা</bdi></>}
+            {!detail && p.views > 0 && <> <span className="fb-dot">·</span> <bdi>{fmtNum(p.views)} বার দেখা</bdi></>}
           </div>
         </div>
         {(p.type === 'video' || p.type === 'reel') && <ChannelSubscribe userId={p.author_id} me={me} />}
         <button className="fb-headbtn" title="আরও অপশন" aria-label="আরও অপশন" onClick={() => setMenuOpen(!menuOpen)}><Icon name="dots" size={24} /></button>
-        {!detail && <button className="fb-headbtn fb-post-x" title="পোস্ট লুকান" aria-label="পোস্ট লুকান" onClick={() => setHidden(true)}><Icon name="close" size={22} /></button>}
+        {<button className="fb-headbtn fb-post-x" title="পোস্ট লুকান" aria-label="পোস্ট লুকান" onClick={() => setHidden(true)}><Icon name="close" size={22} /></button>}
       </div>
       {menuOpen && <><div className="fb-sheet-backdrop" onClick={() => setMenuOpen(false)} />
       <div className="fb-post-menu fb-post-sheet" role="menu" aria-label="পোস্টের অপশন">
@@ -360,7 +360,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
       </div></>}
       <div className="fb-post-body" onClick={detail ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,textarea,select,video,[role="button"]')) return; go('post', p.id); }} style={detail ? undefined : { cursor: 'pointer' }}>
       {p.type === 'news' && <>
-        <span className="fb-news-cat">📰 {p.category || 'খবর'}{p.place ? ' · 📍' + p.place : ''}</span>
+        {!detail && <span className="fb-news-cat">📰 {p.category || 'খবর'}{p.place ? ' · 📍' + p.place : ''}</span>}
         <h2 data-no-i18n>{p.headline}</h2>
       </>}
       {(p.type === 'video' || p.type === 'reel') && p.title && <h3 data-no-i18n>{p.title}</h3>}
@@ -428,7 +428,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
           {p.share_count > 0 && <span>{fmtNum(p.share_count)} শেয়ার</span>}
         </span>
       </div>}
-      {((p as any).fb_source === 'page_import' || p.type === 'video' || p.type === 'reel') &&
+      {!detail && ((p as any).fb_source === 'page_import' || p.type === 'video' || p.type === 'reel') &&
         <a className="btn" style={{ display: 'block', textAlign: 'center', margin: '8px 0' }}
           href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">
           ফেসবুকে ফলো করুন</a>}
@@ -458,7 +458,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
               ?.querySelector<HTMLInputElement>('.fb-comment-bar input')?.focus(), 350);
           } else go('post', p.id);
         }}><Icon name="comment" size={22} filled /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' ' + fmtNum(p.comment_count) : ''}</button>
-        <button onClick={() => setShowShare(true)}><Icon name="share" size={22} filled /> {t(currentLang(), 'share')}{p.share_count > 0 ? ' ' + fmtNum(p.share_count) : ''}</button>
+        <button aria-label={t(currentLang(), 'share')} title={t(currentLang(), 'share')} onClick={() => setShowShare(true)}><Icon name="share" size={22} filled /></button>
       </div>
       {detail && (
         <div ref={commentsRef} className="fb-detail-comments">

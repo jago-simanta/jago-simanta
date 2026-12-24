@@ -983,6 +983,11 @@ async function api(req, res, url) {
     notify(target, me.id, 'follow', `${me.name} আপনাকে ফলো করেছেন`, me.id);
     return send(res, 200, { following: true });
   }
+  if (seg[0] === 'blocked' && method === 'GET') {
+    if (needAuth()) return;
+    return send(res, 200, { blocked: q(
+      'SELECT u.id,u.name,u.username,u.avatar_url FROM blocks b JOIN users u ON u.id=b.blocked_id WHERE b.blocker_id=? ORDER BY u.name', me.id) });
+  }
   if (seg[0] === 'block' && method === 'POST') {
     if (needAuth()) return;
     const target = Number(body.user_id);

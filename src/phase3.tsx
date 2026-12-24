@@ -181,76 +181,108 @@ export function PostExtras({ post, me, go, onChange }: any) {
   );
 }
 
-/* ---------------- Comments (threaded) ---------------- */
+/* ---------------- Comments (Facebook full post page) ----------------
+   Grey name/text bubbles, time · লাইক · রিপ্লাই under each, reaction
+   badge on the bubble corner, nested replies, sort সবচেয়ে প্রাসঙ্গিক,
+   bottom fixed grey pill "<name> হিসেবে কমেন্ট করুন…" with GIF /
+   sticker / emoji icons inside the pill. No sticker row, no @ button,
+   no green send button (navy send arrow only while typing). */
 export function CommentsBlock({ post, me, sheet, onChanged }: any) {
   const [comments, setComments] = useState<any[]>([]);
   const [body, setBody] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [parentId, setParentId] = useState<number | null>(null);
+  const [sort, setSort] = useState<'relevant' | 'newest'>('relevant');
+  const [stickerOpen, setStickerOpen] = useState(false);
   const load = () => api(`/posts/${post.id}`).then((r: any) => setComments(r.comments || r.post?.comments || [])).catch(errMsg);
   useEffect(() => { load(); }, [post.id]);
-  const tops = comments.filter((c) => !c.parent_id);
+  const tops = comments.filter((c) => !c.parent_id).slice().sort((a, b) =>
+    sort === 'relevant'
+      ? ((b.reaction_count || 0) - (a.reaction_count || 0)) || (new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+      : new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   const repliesOf = (id: number) => comments.filter((c) => c.parent_id === id);
+  const rel = (iso: string) => {
+    const sec = Math.max(0, (Date.now() - new Date(String(iso).replace(' ', 'T') + (String(iso).endsWith('Z') ? '' : 'Z')).getTime()) / 1000);
+    if (sec < 60) return 'এখনই';
+    if (sec < 3600) return Math.floor(sec / 60) + ' মি.';
+    if (sec < 86400) return Math.floor(sec / 3600) + ' ঘণ্টা';
+    if (sec < 86400 * 7) return Math.floor(sec / 86400) + ' দিন';
+    return new Date(iso).toLocaleDateString('bn-BD');
+  };
+  const submit = async (text = body, media = mediaUrl) => {
+    if (!text.trim() && !media) return;
+    const r = await act(() => api(`/posts/${post.id}/comments`, 'POST',
+      { body: text, parent_id: parentId, media_url: media || undefined }));
+    if (r) { toast(r.held ? 'মন্তব্য অনুমোদনের অপেক্ষায় আছে' : 'কমেন্ট হয়েছে ✅');
+      setBody(''); setMediaUrl(''); setParentId(null); setStickerOpen(false);
+      if (!r.held) { load(); onChanged?.(); } }
+  };
   const Row = ({ c, indent }: any) => (
-    <div style={{ marginLeft: indent ? 28 : 0, marginTop: 8 }}>
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <Avatar user={c.author} size={30} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <b>{c.author?.name || c.author_name || 'ব্যবহারকারী'}</b>{' '}
+    <div className="fb-comment-row" style={{ marginLeft: indent ? 44 : 0 }}>
+      <Avatar user={c.author} size={indent ? 28 : 34} />
+      <div className="fb-comment-main">
+        <div className="fb-comment-bubble">
+          <b>{c.author?.name || c.author_name || 'ব্যবহারকারী'}</b>
           {STICKERS.includes((c.body || '').trim())
             ? <span className="fb-sticker-comment">{c.body.trim()}</span>
-            : <span data-no-i18n style={{ wordBreak: 'break-word' }}>{c.body}</span>}
-          {c.media_url && <img className="post-media" loading="lazy" src={c.media_url} alt="" style={{ maxHeight: 260, marginTop: 6 }} />}
-          <div className="muted" style={{ fontSize: 12 }}>{dt(c.created_at)} · ❤️ {c.reaction_count || 0}</div>
-          <div className="actions">
-            <button className="btn small grey" onClick={async () => { if (await act(() => api(`/comments/${c.id}/react`, 'POST'))) load(); }}>{c.my_reaction ? '❤️' : '🤍'} রিঅ্যাক্ট</button>
-            <button className="btn small grey" onClick={() => setParentId(c.id)}>↩️ উত্তর</button>
-            {me && c.author_id === me.id && <>
-              <button className="btn small grey" onClick={async () => { const b = prompt('মন্তব্য সম্পাদনা', c.body); if (b && await act(() => api(`/comments/${c.id}`, 'PUT', { body: b }), '✅ সম্পাদিত')) load(); }}>✏️</button>
-              <button className="btn small grey" onClick={async () => { if (confirm('মন্তব্য মুছবেন?') && await act(() => api(`/comments/${c.id}`, 'DELETE'), 'মুছে ফেলা হয়েছে')) load(); }}>🗑</button>
-            </>}
-          </div>
+            : c.body ? <span data-no-i18n className="fb-comment-text">{c.body}</span> : null}
+          {c.media_url && <img className="fb-comment-media" loading="lazy" src={c.media_url} alt="" />}
+          {(c.reaction_count || 0) > 0 &&
+            <span className="fb-comment-badge">❤️ {c.reaction_count}</span>}
         </div>
+        <div className="fb-comment-meta">
+          <span>{rel(c.created_at)}</span>
+          <button className={c.my_reaction ? 'on' : ''}
+            onClick={async () => { if (await act(() => api(`/comments/${c.id}/react`, 'POST'))) load(); }}>লাইক</button>
+          <button onClick={() => setParentId(c.id)}>রিপ্লাই</button>
+          {me && c.author_id === me.id && <>
+            <button aria-label="সম্পাদনা" onClick={async () => { const b = prompt('কমেন্ট সম্পাদনা', c.body); if (b && await act(() => api(`/comments/${c.id}`, 'PUT', { body: b }), '✅ সম্পাদিত')) load(); }}>✏️</button>
+            <button aria-label="মুছুন" onClick={async () => { if (confirm('কমেন্ট মুছবেন?') && await act(() => api(`/comments/${c.id}`, 'DELETE'), 'মুছে ফেলা হয়েছে')) load(); }}>🗑</button>
+          </>}
+        </div>
+        {repliesOf(c.id).map((r: any) => <Row key={r.id} c={r} indent />)}
       </div>
-      {repliesOf(c.id).map((r: any) => <Row key={r.id} c={r} indent />)}
     </div>
   );
   return (
-    <div className={sheet ? 'fb-comments-sheet' : 'card'}>
-      {!sheet && <h4 style={{ margin: '0 0 4px' }}>💬 মন্তব্য ({comments.length})</h4>}
-      {tops.length ? tops.map((c) => <Row key={c.id} c={c} />) : <p className="muted">এখনো মন্তব্য নেই — প্রথম মন্তব্য করুন</p>}
+    <div className={sheet ? 'fb-comments-sheet' : 'fb-comments-page'}>
+      <div className="fb-comment-sort">
+        <button aria-haspopup="menu" onClick={() => setSort(sort === 'relevant' ? 'newest' : 'relevant')}>
+          {sort === 'relevant' ? 'সবচেয়ে প্রাসঙ্গিক' : 'সবচেয়ে নতুন'} <span aria-hidden>⌄</span></button>
+      </div>
+      {tops.length ? tops.map((c) => <Row key={c.id} c={c} />)
+        : <p className="muted fb-comment-empty">এখনো কোনো কমেন্ট নেই। প্রথম কমেন্টটি করুন।</p>}
       {me ? (
-        <div className={sheet ? 'fb-comment-input' : undefined} style={{ marginTop: 10 }}>
-          {parentId && <p className="muted">↩️ উত্তরে লিখছেন <button className="btn small grey" onClick={() => setParentId(null)}>বাতিল</button></p>}
-          {mediaUrl && <img loading="lazy" src={mediaUrl} alt="" style={{ maxWidth: 160, borderRadius: 10, marginBottom: 6 }} />}
-          {<div className="fb-sticker-strip" aria-label="স্টিকার">
+        <div className="fb-comment-fixed">
+          {parentId && <div className="fb-comment-replying">রিপ্লাই লিখছেন
+            <button onClick={() => setParentId(null)}>বাতিল</button></div>}
+          {mediaUrl && <img loading="lazy" src={mediaUrl} alt="" className="fb-comment-preview" />}
+          {stickerOpen && <div className="fb-sticker-pop" aria-label="স্টিকার">
             {STICKERS.map((st) => (
               <button key={st} type="button" title="স্টিকার পাঠান" aria-label={'স্টিকার ' + st}
-                onClick={async () => {
-                  const r = await act(() => api(`/posts/${post.id}/comments`, 'POST',
-                    { body: st, parent_id: parentId }));
-                  if (r) { toast(r.held ? 'মন্তব্য অনুমোদনের অপেক্ষায় আছে' : 'স্টিকার পাঠানো হয়েছে ✅');
-                    setParentId(null); if (!r.held) { load(); onChanged?.(); } }
-                }}>{st}</button>))}
+                onClick={() => submit(st, '')}>{st}</button>))}
           </div>}
-          <div className="row fb-comment-bar">
-            <Avatar user={me} size={36} />
-            <input autoFocus={!!sheet} data-no-i18n placeholder={me?.name ? me.name + ' হিসেবে মন্তব্য লিখুন…' : 'মন্তব্য লিখুন…'} value={body} onChange={(e) => setBody(e.target.value)} style={{ flex: 1 }}
-              onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget.nextElementSibling?.nextElementSibling?.nextElementSibling as HTMLElement)?.click(); }} />
-            <button type="button" className="fb-comment-ic" title="মেনশন (@)" aria-label="মেনশন"
-              onClick={() => setBody(body + '@')}>@</button>
-            <EmojiPicker onPick={(e) => setBody(body + e)} />
-            <label className="fb-comment-ic fb-comment-gif" title="GIF মন্তব্য" aria-label="GIF">GIF<input type="file" accept="image/gif,image/*" style={{ display: 'none' }}
-              onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return;
-                const r = await act(() => uploadFile(file), 'ছবি আপলোড হয়েছে'); if (r) setMediaUrl(r.url); }} /></label>
-            <button className="btn small green" onClick={async () => {
-              if (!body.trim() && !mediaUrl) return;
-              const r = await act(() => api(`/posts/${post.id}/comments`, 'POST', { body, parent_id: parentId, media_url: mediaUrl || undefined }));
-              if (r) { toast(r.held ? 'মন্তব্য অনুমোদনের অপেক্ষায় আছে' : '✅ মন্তব্য হয়েছে'); setBody(''); setMediaUrl(''); setParentId(null); if (!r.held) { load(); onChanged?.(); } }
-            }}>পাঠান</button>
+          <div className="fb-comment-bar">
+            <Avatar user={me} size={34} />
+            <div className="fb-comment-pill">
+              <input autoFocus={!!sheet} data-no-i18n
+                placeholder={me?.name ? me.name + ' হিসেবে কমেন্ট করুন…' : 'কমেন্ট করুন…'}
+                value={body} onChange={(e) => setBody(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} />
+              <label className="fb-comment-ic fb-comment-gif" title="GIF কমেন্ট" aria-label="GIF">GIF
+                <input type="file" accept="image/gif,image/*" style={{ display: 'none' }}
+                  onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return;
+                    const r = await act(() => uploadFile(file), 'ছবি আপলোড হয়েছে'); if (r) setMediaUrl(r.url); }} /></label>
+              <button type="button" className="fb-comment-ic" title="স্টিকার" aria-label="স্টিকার"
+                onClick={() => setStickerOpen(!stickerOpen)}>🌸</button>
+              <span className="fb-comment-emoji"><EmojiPicker onPick={(e) => setBody(body + e)} /></span>
+            </div>
+            {(body.trim() || mediaUrl) &&
+              <button type="button" className="fb-comment-send" aria-label="কমেন্ট পাঠান"
+                onClick={() => submit()}>➤</button>}
           </div>
         </div>
-      ) : <p className="muted">মন্তব্য করতে লগইন করুন</p>}
+      ) : <p className="muted">কমেন্ট করতে লগইন করুন</p>}
     </div>
   );
 }
