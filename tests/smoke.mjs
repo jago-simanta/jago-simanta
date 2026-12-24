@@ -3620,6 +3620,16 @@ try {
   check('profile loading not stuck, retry', appSrc.includes('প্রোফাইল লোড হয়নি।') && appSrc.includes('আবার চেষ্টা করুন') && appSrc.includes('setLoadError(true)'));
   check('composer avatar real photo', appSrc.includes('fb-composer-avatar') && appSrc.includes('src={me.avatar_url}') && cssSrc.includes('.fb-composer-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover'));
   check('search people you may know add friend', appSrc.includes('যাদেরকে আপনি চিনতে পারেন') && appSrc.includes('fb-search-addfriend') && appSrc.includes("api('/friends/request', 'POST', { user_id: u.id })"));
+  check('desktop centre nav home/friends/video/marketplace/groups', appSrc.includes("[['home','home',t(lang,'home')],['friends','friends',t(lang,'friends')],['watch','video',t(lang,'watch')],['market','store',t(lang,'market')],['groups','groups',t(lang,'groups')]]") && !appSrc.includes("['messenger','chat',t(lang,'messages')],['reels','reels'"));
+  check('desktop right cluster menu/messenger/notifications/profile', (() => {
+    const grid = appSrc.indexOf('fb-header-right'); const chat = appSrc.indexOf("needLogin('messenger')", grid);
+    const bell = appSrc.indexOf("needLogin('notifications')", grid); const prof = appSrc.indexOf('fb-acctwrap desktop-only', grid);
+    return grid > -1 && chat > grid && bell > chat && prof > bell
+      && appSrc.includes('<Icon name="grid" size={24}') && appSrc.includes('msgUnread>9') && appSrc.includes('unread>9')
+      && !appSrc.includes('🌐 {languageOption') && appSrc.includes("setCreateMenuOpen(true); }}><Icon name=\"plusSquare\"");
+  })());
+  check('desktop stories before composer, phone order kept', cssSrc.includes('.fb-feed{display:flex;flex-direction:column}') && cssSrc.includes('.fb-feed>.fb-stories{order:-1}') && appSrc.indexOf('className="fb-composer"') < appSrc.indexOf('className="fb-stories"') && appSrc.includes('fb-bottomnav'));
+  check('left rail plain glyphs no circles', !appSrc.includes("background: color + '1f'") && !appSrc.includes('#0d2a541f') && appSrc.includes('<span className="menu-ic" style={{ color }}><Icon name={ic} size={28} filled />') && cssSrc.includes('.leftcol .menu-ic{width:36px;height:36px;border-radius:0;background:transparent}'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

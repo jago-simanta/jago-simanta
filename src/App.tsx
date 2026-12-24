@@ -29,7 +29,7 @@ import { Calendar10View, CardsScan10View, Tools10View, Life10View, Accounts10Vie
 import { Studio11View, Design11View, Docs11View, Deen11View, Qurbani11View,
   FoodHealth11View, SosIssues11View, Fish11View, MusicVoice11View, Work11View,
   Access11View } from './phase11';
-import { t, LANG_DIR, I18nKey, languageOption, initialLanguage, accountLanguage } from './i18n';
+import { t, LANG_DIR, I18nKey, initialLanguage, accountLanguage } from './i18n';
 import { LanguageScreen } from './language';
 import { ReelCreator } from './reelcreate';
 import { Icon, FbSwitch } from './icons';
@@ -272,16 +272,20 @@ export default function App() {
             </div>))}
         </div>}
         </span>
+        {/* Desktop centre tabs (Facebook): Home / Friends / Video /
+            Marketplace / Groups. Messenger + Notifications live in the
+            right cluster below; phone keeps its bottom nav untouched. */}
         <nav className="centernav desktop-only">
-          {([['home','home',t(lang,'home')],['friends','friends',t(lang,'friends')],['messenger','chat',t(lang,'messages')],['reels','reels',t(lang,'reels')],['notifications','bell',t(lang,'notifications')],['groups','groups',t(lang,'groups')]] as const).map(([v,ic,label])=>(
-            <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','reels'].includes(v)?go(v):needLogin(v)}><span className="naviconwrap"><Icon name={ic} size={24} filled={view===v} />{v==='notifications' && me && unread>0 && <span className="badge">{unread>9?'9+':unread}</span>}{v==='messenger' && me && msgUnread>0 && <span className="badge">{msgUnread>9?'9+':msgUnread}</span>}</span></button>))}
+          {([['home','home',t(lang,'home')],['friends','friends',t(lang,'friends')],['watch','video',t(lang,'watch')],['market','store',t(lang,'market')],['groups','groups',t(lang,'groups')]] as const).map(([v,ic,label])=>(
+            <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','watch','market'].includes(v)?go(v):needLogin(v)}><span className="naviconwrap"><Icon name={ic} size={24} filled={view===v} /></span></button>))}
         </nav>
         <div className="spacer" />
-        <button className="btn small grey desktop-only" title={t(lang, 'languageRegion')}
-          aria-label={t(lang, 'languageRegion')} onClick={() => go('language')}>
-          🌐 {languageOption(lang)?.native || lang}</button>
-        <button className="iconbtn desktop-only" title={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} aria-label={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
-        <button className="topicon desktop-only" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateMenuOpen(true) : go('auth')}><Icon name="plusSquare" size={24} /></button>
+        {/* Desktop right cluster (Facebook): Menu grid / Messenger /
+            Notifications / Profile. Language, dark mode and Create stay
+            reachable inside the profile menu below. */}
+        <button className={'topicon desktop-only fb-header-right' + (view==='menu' ? ' active' : '')} title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="grid" size={24} filled={view==='menu'} /></button>
+        <button className={'topicon desktop-only fb-header-right' + (view==='messenger' ? ' active' : '')} title={t(lang, 'messages')} aria-label={t(lang, 'messages')} onClick={() => needLogin('messenger')}><Icon name="chat" size={24} filled={view==='messenger'} />{me && msgUnread>0 && <span className="badge">{msgUnread>9?'9+':msgUnread}</span>}</button>
+        <button className={'topicon desktop-only fb-header-right' + (view==='notifications' ? ' active' : '')} title={t(lang, 'notifications')} aria-label={t(lang, 'notifications')} onClick={() => needLogin('notifications')}><Icon name="bell" size={24} filled={view==='notifications'} />{me && unread>0 && <span className="badge">{unread>9?'9+':unread}</span>}</button>
         <button className="topicon fb-header-circle fb-header-plain mobile-only" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
         <button className="topicon fb-header-circle fb-header-menu fb-header-plain" title={L.menu} aria-label={L.menu} onClick={() => go('menu')}><Icon name="menu" size={24} /></button>
         {me ? <span className="fb-acctwrap desktop-only">
@@ -291,6 +295,7 @@ export default function App() {
           <div className="fb-acctmenu" role="menu">
             <button className="fb-accthead" onClick={() => { setAcctOpen(false); go('profile', me.id); }}>
               <Avatar user={me} size={44} /><span><b>{me.name}</b><span className="muted">আপনার প্রোফাইল দেখুন</span></span></button>
+            <button onClick={() => { setAcctOpen(false); setCreateMenuOpen(true); }}><Icon name="plusSquare" size={22} />{t(lang, 'create')}</button>
             <button onClick={() => { setAcctOpen(false); go('settings'); }}><Icon name="gear" size={22} />{t(lang, 'settingsPrivacy')}</button>
             <button onClick={() => { setAcctOpen(false); go('language'); }}><Icon name="globe" size={22} />{t(lang, 'languageRegion')}</button>
             <button onClick={() => { setAcctOpen(false); go('support'); }}><Icon name="help" size={22} />{t(lang, 'helpSupport')}</button>
@@ -325,7 +330,7 @@ export default function App() {
             {me && <button onClick={() => go('profile', me.id)}><Avatar user={me} size={30} /> {me.name}</button>}
             {(menuMore || menu.findIndex(([v]) => v === view) >= 8 ? menu : menu.slice(0, 8)).map(([v, ic, color, label]) => (
               <button key={v} className={view === v ? 'active' : ''} onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
-                <span className="menu-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={24} filled /></span> {label}
+                <span className="menu-ic" style={{ color }}><Icon name={ic} size={28} filled /></span> {label}
               </button>
             ))}
             {menu.length > 8 && <button className="fb-rail-seemore" aria-expanded={menuMore}
@@ -333,7 +338,7 @@ export default function App() {
               <span className="menu-ic fb-rail-seemore-ic"><Icon name="chevronDown" size={22} /></span>
               {menuMore ? 'কম দেখুন' : 'আরও দেখুন'}
             </button>}
-            <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer"><span className="menu-ic" style={{ color: '#0d2a54', background: '#0d2a541f' }}><Icon name="flag" size={24} filled /></span> ফেসবুকে ফলো করুন</a>
+            <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer"><span className="menu-ic" style={{ color: '#0d2a54' }}><Icon name="flag" size={28} filled /></span> ফেসবুকে ফলো করুন</a>
           </nav>
         </aside>
 
