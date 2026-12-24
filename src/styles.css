@@ -1904,3 +1904,9 @@ input[type=range]{accent-color:var(--navy2)}
 .fb-search-person-wrap .fb-search-person{flex:1;min-width:0}
 .fb-search-suggest-clear{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;font-size:16px}
 .fb-notif-badge{border:2px solid var(--card)}
+
+/* fb6: no big empty grey block; composer opens unclipped at top */
+.empty{padding:18px 10px;background:transparent}
+.fbcomp-body{scroll-padding-top:0}
+.fb-friends-searchbox{padding:8px 12px;background:var(--card)}
+.fb-friends-searchbox .fbsearch-pill{width:100%;box-sizing:border-box}

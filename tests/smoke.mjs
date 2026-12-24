@@ -3209,8 +3209,8 @@ try {
   // Post Save row + settings icons/switches 2026-12-24 (owner: Save missing)
   check('post footer 3 grey pills Like/Comment/Share counts, Save only in ...',
     compSrc.includes('<Icon name="like" size={22} filled />')
-    && compSrc.includes('p.comment_count > 0')
-    && compSrc.includes('p.share_count > 0')
+    && compSrc.includes('fmtNum(p.comment_count || 0)')
+    && compSrc.includes('fmtNum(p.share_count || 0)')
     && compSrc.includes('পোস্ট সেভ করুন')
     && !compSrc.includes("aria-pressed={!!p.saved}"));
   check('settings icons outline SVG set (no emoji, no coloured circle)',
@@ -3512,7 +3512,7 @@ try {
   check('menu Messages/Friends tiles Facebook order, two tools after',
     (() => { const i = appSrc.indexOf('const menuDefs'); const seg = appSrc.slice(i, i + 900);
       const order = ["['messenger',", "['groups',", "['market',", "['friends',", "['reels',", "['pages',",
-        "['saved',", "['memories',", "['events',", "['games',", "['ads',", "['home',"]
+        "['saved',", "['memories',", "['events',", "['games',", "['ads',", "['feed',"]
         .map((x) => seg.indexOf(x));
       const tiles = appSrc.slice(appSrc.indexOf('fb-menu-tiles'), appSrc.indexOf('fb-menu-accordions'));
       return order.every((v, k) => v >= 0 && (k === 0 || v > order[k - 1]))
@@ -3558,6 +3558,12 @@ try {
   check('profile story/details/composer present, actions wrap', appSrc.includes('স্টোরিতে যোগ করুন') && appSrc.includes("['about', 'বিবরণ']") && cssSrc.includes('.fb-profile-actions{flex-wrap:wrap}'));
   check('notifications sections badges', appSrc.includes('fb-notif-sechead') && appSrc.includes('fb-notif-badge') && cssSrc.includes('.fb-notif-badge{border:2px'));
   check('brand navy/gold not green, name Jago Simanta', cssSrc.includes('--accent2:#0d2a54') && !cssSrc.includes('--accent2:#0a7d3b') && !appSrc.includes('#45bd62') && appSrc.includes('>Jago Simanta</div>'));
+  check('fb6 composer opens scrolled top unclipped', fbcSrc.includes('bodyRef.current?.scrollTo(0, 0)') && fbcSrc.includes("focus({ preventScroll: true })") && !fbcSrc.includes('autoFocus'));
+  check('fb6 no empty grey block / emoji secondary headings', cssSrc.includes('.empty{padding:18px 10px;background:transparent}') && !appSrc.includes('<h3>👥 বন্ধু') && !appSrc.includes('<h3>🔥 এখন আলোচনায়') && !appSrc.includes('<b>🎬 রিলস</b>') && appSrc.includes('trend.length > 0'));
+  check('fb6 feed route real chronological', appSrc.includes('function FeedView') && appSrc.includes("usePosts('/feed?tab=latest')") && appSrc.includes("view === 'feed'") && appSrc.includes("['feed', 'news'"));
+  check('fb6 post counts reaction summary always', compSrc.includes('fb-counts') && compSrc.includes('fmtNum(p.reaction_total || 0)') && compSrc.includes('fmtNum(p.comment_count || 0)') && compSrc.includes('fmtNum(p.share_count || 0)'));
+  check('fb6 friends search + suggestions under requests', appSrc.includes('fb-friends-searchbox') && appSrc.includes('placeholder="বন্ধু খুঁজুন"') && appSrc.includes("tab === 'requests' && (data.suggestions"));
+  check('fb6 bottom nav kept phone order', appSrc.includes('fb-bottomnav') && appSrc.includes("[['home','home',L.home,0],['reels','reels',L.reels,0]"));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

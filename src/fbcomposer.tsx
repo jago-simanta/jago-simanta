@@ -66,6 +66,9 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
   const [commentApproval, setCommentApproval] = useState(false);
   const [ageGate, setAgeGate] = useState(false);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Open at the very top: author/audience/caption never clipped above.
+  useEffect(() => { if (step === 'edit') { bodyRef.current?.scrollTo(0, 0); requestAnimationFrame(() => bodyRef.current?.scrollTo(0, 0)); } }, [step]);
 
   // One history entry for the whole flow: back steps panel -> review/text
   // -> edit -> exit, exactly like Facebook.
@@ -235,7 +238,7 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
           <button className={'fbcomp-postpill' + (hasContent ? ' ready' : '')}
             disabled={!hasContent || uploading > 0} onClick={next}>{t(currentLang(), 'postAction')}</button>
         </div>
-        <div className="fbcomp-body">
+        <div className="fbcomp-body" ref={bodyRef}>
           <div className="fbcomp-who">
             <Avatar user={me} size={40} />
             <div style={{ minWidth: 0 }}>
@@ -359,6 +362,10 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
 
 function TextScreen({ caption, setCaption, title, setTitle, hashtags, setHashtags, showTitle, onBack }: any) {
   const done = onBack;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { bodyRef.current?.scrollTo(0, 0);
+    bodyRef.current?.querySelector<HTMLElement>('textarea,input')?.focus({ preventScroll: true });
+    bodyRef.current?.scrollTo(0, 0); }, []);
   return (
     <div className="fbcomp-screen fbcomp-overlay">
       <div className="fbcomp-head">
@@ -366,12 +373,12 @@ function TextScreen({ caption, setCaption, title, setTitle, hashtags, setHashtag
         <b>লেখা যোগ করুন</b>
         <button className="fbcomp-done" onClick={done}>সম্পন্ন</button>
       </div>
-      <div className="fbcomp-body">
+      <div className="fbcomp-body" ref={bodyRef}>
         {showTitle && <input className="fbcomp-titleinput" placeholder="শিরোনাম"
-          value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />}
+          value={title} onChange={(e) => setTitle(e.target.value)} />}
         <textarea className="fbcomp-textarea"
           placeholder={showTitle ? 'Description (বর্ণনা) লিখুন…' : 'আপনার মন মতো লিখুন… হ্যাশট্যাগও দিন (#jagosimanto)'}
-          value={caption} onChange={(e) => setCaption(e.target.value)} autoFocus={!showTitle} />
+          value={caption} onChange={(e) => setCaption(e.target.value)} />
         {showTitle && <input className="fbcomp-titleinput" placeholder="হ্যাশট্যাগ (#jagosimanto #খবর)"
           value={hashtags} onChange={(e) => setHashtags(e.target.value)} aria-label="হ্যাশট্যাগ" />}
         <p className="muted">লেখা শেষ হলে উপরে <b>সম্পন্ন</b> চাপুন — আগের পর্দায় ফিরে যাবেন, তারপর পরের দিয়ে যাচাই করে পোস্ট করুন।</p>
@@ -540,7 +547,7 @@ function LocationPanel({ checkin, setCheckin, close }: any) {
   return <div>
     <div className="row">
       <input className="fbsearch-pill" placeholder="🔎 জায়গা খুঁজুন বা নাম লিখুন…" value={text} onChange={(e) => setText(e.target.value)}
-        style={{ flex: 1 }} autoFocus />
+        style={{ flex: 1 }} />
       <button className="btn" disabled={!text.trim()}
         onClick={() => { setCheckin(text.trim()); close(); }}>দিন</button>
     </div>

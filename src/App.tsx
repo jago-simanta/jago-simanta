@@ -42,7 +42,7 @@ export type Platform = { site_name?: string; tagline?: string; registration_open
 const KNOWN_VIEWS = new Set(('access11 accounts10 admin ads ai audio auth bazaar10 biodata blood '
   + 'bookhouse business business9 calendar calendar10 callhistory cards10 contest creative9 creator '
   + 'deen11 design11 directory docs11 editor education emergency epaper events explore factcheck '
-  + 'familyvillage favorites findfriends fish11 foodhealth11 forum friends fundraisers games groups '
+  + 'familyvillage favorites feed findfriends fish11 foodhealth11 forum friends fundraisers games groups '
   + 'healthvault helplocal home info islamic jagochat jobs language life10 live market memories menu '
   + 'messenger money more10 mosque music musicvoice11 nearby news notes notifications orders org pages '
   + 'photos playread10 podcasts points post prodash profile profilesettings property qa quiz qurbani11 reels reporter '
@@ -121,7 +121,7 @@ export default function App() {
   // home is just the brand; unread count prefixes like Facebook.
   useEffect(() => {
     const titles: Record<string, string> = {
-      home: '', auth: 'লগইন', news: 'খবর', watch: 'ভিডিও', photos: 'ছবি',
+      home: '', feed: 'ফিড', auth: 'লগইন', news: 'খবর', watch: 'ভিডিও', photos: 'ছবি',
       reels: t(lang, 'reels'), stories: 'স্টোরি', profile: 'প্রোফাইল', post: 'পোস্ট',
       friends: 'বন্ধু', findfriends: 'বন্ধু খুঁজুন', messenger: t(lang, 'messages'),
       groups: 'গ্রুপ', pages: 'পেজ', market: 'মার্কেটপ্লেস', events: 'ইভেন্ট',
@@ -192,7 +192,7 @@ export default function App() {
     ['reels', 'reels', '#e1306c', 'reels'], ['pages', 'flag', '#f5533d', 'pages'],
     ['saved', 'bookmark', '#a033ff', 'saved'], ['memories', 'clock', '#f02849', 'memories'],
     ['events', 'calendar', '#f02849', 'events'], ['games', 'game', '#7b3fe4', 'games'],
-    ['ads', 'megaphone', '#b8860b', 'adsManager'], ['home', 'news', '#0d2a54', 'feeds'],
+    ['ads', 'megaphone', '#b8860b', 'adsManager'], ['feed', 'news', '#0d2a54', 'feeds'],
     ['watch', 'video', '#0d2a54', 'watch'], ['findfriends', 'search', '#0d2a54', 'findFriends'],
   ];
   const menu: [string, string, string, string][] = menuDefs.map(([v, ic, color, k]) => [v, ic, color, t(lang, k)]);
@@ -202,7 +202,7 @@ export default function App() {
   // menu/sidebar/home/header. News section + composer news stay as before.
   if (me && (me.role !== 'user' || me.admin_role)) menu.push(['admin', 'shield', '#0a7d3b', t(lang, 'admin')]);
   // Views anyone can open without login (money needs login — personal data).
-  const PUBLIC_VIEWS = ['home', 'news', 'reels', 'watch', 'photos', 'stories', 'search', 'games',
+  const PUBLIC_VIEWS = ['home', 'feed', 'news', 'reels', 'watch', 'photos', 'stories', 'search', 'games',
     'explore', 'live', 'fundraisers', 'market', 'services', 'blood', 'jobs', 'directory',
     'tvradio', 'bookhouse', 'epaper', 'tips', 'qa', 'forum', 'info',
     'jagochat', 'sebaghar', 'islamic', 'education', 'helplocal', 'nearby', 'factcheck',
@@ -294,6 +294,7 @@ export default function App() {
         <main>
           {view === 'auth' && <Auth platform={platform} lang={lang} onLogin={(u) => { setMe(u); go('home'); }} />}
           {view === 'home' && <Home me={me} go={go} lang={lang} />}
+          {view === 'feed' && <FeedView me={me} go={go} />}
           {view === 'post' && viewId && <SinglePost me={me} go={go} postId={viewId} />}
           {view === 'news' && <NewsView me={me} go={go} />}
           {view === 'services' && <ServicesView me={me} go={go} initialTab="info" />}
@@ -301,8 +302,8 @@ export default function App() {
           {view === 'jobs' && <ServicesView me={me} go={go} initialTab="jobs" />}
           {view === 'directory' && <ServicesView me={me} go={go} initialTab="directory" />}
           {view === 'callhistory' && me && <CallHistoryView />}
-          {view === 'watch' && <Section me={me} go={go} type="video" title="📺 ভিডিও" empty="এখনো কোনো ভিডিও আপলোড হয়নি।" composer="video" />}
-          {view === 'photos' && <Section me={me} go={go} type="photo" title="🖼 ছবি" empty="এখনো কোনো ছবি আপলোড হয়নি।" composer="photo" />}
+          {view === 'watch' && <Section me={me} go={go} type="video" title="ভিডিও" empty="এখনো কোনো ভিডিও আপলোড হয়নি।" composer="video" />}
+          {view === 'photos' && <Section me={me} go={go} type="photo" title="ছবি" empty="এখনো কোনো ছবি আপলোড হয়নি।" composer="photo" />}
           {view === 'reels' && <Reels me={me} go={go} lang={lang} />}
           {view === 'stories' && <Stories me={me} go={go} />}
           {view === 'profile' && viewId && <Profile me={me} userId={viewId} go={go} setMe={setMe} />}
@@ -550,7 +551,7 @@ export default function App() {
               : k === 'story' ? 'stories' : 'home'); }} />)}
       {createKind === 'news' && me && <div className="modalback" onClick={closeCreate}>
         <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="খবর আপলোড">
-          <div className="sheethead"><b>📰 খবর আপলোড</b>
+          <div className="sheethead"><b>খবর আপলোড</b>
             <button className="topicon" aria-label="বন্ধ করুন" onClick={closeCreate}><Icon name="close" size={22} /></button></div>
           <Composer kind="news" onDone={() => { closeCreate(); go('news'); }} />
         </div></div>}
@@ -687,7 +688,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     </div>
     {reels.length > 0 && <div className="fb-reels-shelf">
       <div className="row" style={{ justifyContent: 'space-between', padding: '10px 12px 4px' }}>
-        <b>🎬 রিলস</b>
+        <b>রিলস</b>
         <button className="linkbtn" style={{ color: 'var(--brand)' }} onClick={() => go('reels')}>সব রিলস দেখুন</button>
       </div>
       <div className="fb-reels-shelf-row">
@@ -706,7 +707,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
         onDone={() => { setComposerOpen(false); load(); }} />)}
     {composerNews && me && <div className="modalback" onClick={closeComposerNews}>
       <div className="modalbox sheetbox" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="খবর আপলোড">
-        <div className="sheethead"><b>📰 খবর আপলোড</b>
+        <div className="sheethead"><b>খবর আপলোড</b>
           <button className="topicon" aria-label="বন্ধ করুন" onClick={closeComposerNews}><Icon name="close" size={22} /></button></div>
         <Composer kind="news" onDone={() => { closeComposerNews(); go('news'); }} />
       </div></div>}
@@ -717,6 +718,17 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     </React.Fragment>)}
     <FeedAds />
     {me && <RecommendationsSection go={go} />}
+  </div>;
+}
+
+function FeedView({ me, go }: any) {
+  // Facebook Feeds: dedicated chronological (latest first) view, not Home.
+  const { posts, load } = usePosts('/feed?tab=latest');
+  return <div className="fb-feed">
+    <div className="card fb-section-head"><h2>ফিড</h2><span className="muted">সর্বশেষ আগে</span></div>
+    {posts === null && <SkeletonPosts />}
+    {posts?.length === 0 && <Empty text="এখনো কোনো পোস্ট নেই।" />}
+    {posts?.map((post: Post) => <PostCard key={post.id} post={post} me={me} go={go} onChange={load} />)}
   </div>;
 }
 
@@ -1180,6 +1192,7 @@ function Friends({ go, me }: any) {
   const [data, setData] = useState<any>(null);
   const [tab, setTab] = useState<'requests' | 'suggestions' | 'your' | 'online'>('requests');
   const [showAll, setShowAll] = useState(false);
+  const [fq, setFq] = useState('');
   const load = () => api('/friends').then(setData).catch(errMsg);
   useEffect(() => { load(); }, []);
   if (!data) return <Empty text="লোড হচ্ছে…" />;
@@ -1221,6 +1234,17 @@ function Friends({ go, me }: any) {
       <button className={'fb-friends-pill' + (tab === 'suggestions' ? ' active' : '')} onClick={() => setTab('suggestions')}>প্রস্তাবিত</button>
       <button className={'fb-friends-pill' + (tab === 'your' ? ' active' : '')} onClick={() => setTab('your')}>আপনার বন্ধু</button>
     </div>
+    <div className="fb-friends-searchbox"><input className="fbsearch-pill" placeholder="বন্ধু খুঁজুন" aria-label="বন্ধু খুঁজুন" value={fq} onChange={(e) => setFq(e.target.value)} /></div>
+    {fq.trim() && <div className="fb-friends-section"><div className="fb-friends-head"><h3>খুঁজে পাওয়া</h3></div>
+      {[...cleanFriends, ...(data.suggestions || []).filter((u: User) => u.id !== me?.id)]
+        .filter((u: any, i: number, a: any[]) => a.findIndex((x) => x.id === u.id) === i)
+        .filter((u: any) => (u.name || '').toLowerCase().includes(fq.trim().toLowerCase()))
+        .map((u: User) => personRow(u, cleanFriends.some((f: any) => f.id === u.id)
+          ? <button className="fb-friend-delete" onClick={() => go('messenger', u.id)}>বার্তা</button>
+          : <button className="fb-friend-confirm" onClick={() => request(u.id)}>বন্ধু যোগ করুন</button>))}
+      {![...cleanFriends, ...(data.suggestions || [])].some((u: any) => (u.name || '').toLowerCase().includes(fq.trim().toLowerCase()))
+        && <p className="muted">কাউকে পাওয়া যায়নি।</p>}
+    </div>}
     {tab === 'requests' && <div className="fb-friends-section">
       <div className="fb-friends-head"><h3>বন্ধুর অনুরোধ <span className="fb-friends-count">{cleanRequests.length}</span></h3>
         <button className="fb-friends-seeall" onClick={() => setShowAll(!showAll)}>{showAll ? 'কম দেখুন' : 'সব দেখুন'}</button></div>
@@ -1228,6 +1252,11 @@ function Friends({ go, me }: any) {
       {requests.map((u: User) => personRow(u, <>
         <button className="fb-friend-confirm" onClick={() => respond(u.id, 'accept')}>নিশ্চিত করুন</button>
         <button className="fb-friend-delete" onClick={() => respond(u.id, 'reject')}>মুছুন</button></>))}
+    </div>}
+    {tab === 'requests' && (data.suggestions || []).filter((u: User) => u.id !== me?.id).length > 0 && <div className="fb-friends-section">
+      <div className="fb-friends-head"><h3>আপনি যাদের চেনেন</h3></div>
+      {(data.suggestions || []).filter((u: User) => u.id !== me?.id).slice(0, 10).map((u: User) => personRow(u,
+        <button className="fb-friend-confirm" onClick={() => request(u.id)}>বন্ধু যোগ করুন</button>))}
     </div>}
     {tab === 'suggestions' && <div className="fb-friends-section">
       <div className="fb-friends-head"><h3>আপনি যাদের চেনেন</h3></div>
@@ -3005,7 +3034,7 @@ function RightRail({ me, go }: any) {
     if (me) api('/friends').then((r) => { setFriends(r.friends); setSugg((r.suggestions || []).filter((u: User) => u.id !== me.id).slice(0, 5)); }).catch(() => {});
   }, [me]);
   return <div>
-    {me && <div className="card"><h3>👥 বন্ধু ({friends.length})</h3>
+    {me && (friends.length > 0 || sugg.length > 0) && <div className="card"><h3>বন্ধু ({friends.length})</h3>
       {friends.length === 0 && <p className="muted">এখনো বন্ধু নেই।</p>}
       {friends.slice(0, 8).map((u: User) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
         <Avatar user={u} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>
@@ -3014,12 +3043,11 @@ function RightRail({ me, go }: any) {
         {sugg.map((u: User) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
           <Avatar user={u} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b></div>)}</>}
     </div>}
-    <div className="card"><h3>🔥 এখন আলোচনায়</h3>
-      {trend.length === 0 && <p className="muted">এখনো পোস্ট নেই।</p>}
+    {trend.length > 0 && <div className="card"><h3>এখন আলোচনায়</h3>
       {trend.map((p: any) => <div key={p.id} style={{ padding: '4px 0' }}>
         <b>{p.headline || p.title || (p.body || '').slice(0, 60)}</b>
         <div className="muted">❤️ {p.reaction_total} · 💬 {p.comment_count}</div></div>)}
       <p className="muted">স্পনসরড বিজ্ঞাপন শুধু আসল বিজ্ঞাপন চালু হলেই দেখাবে — ভুয়া বিজ্ঞাপন নয়।</p>
-    </div>
+    </div>}
   </div>;
 }
