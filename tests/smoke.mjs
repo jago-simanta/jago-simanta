@@ -1207,7 +1207,7 @@ try {
   await call('PUT', '/admin/platform-config', A, { announcement: 'পরীক্ষা ঘোষণা' });
   const platform2 = await call('GET', '/platform', null);
   await call('PUT', '/admin/platform-config', A, { announcement: '' });
-  check('p5 platform config defaults + announcement roundtrip', platform1.data.site_name === 'জাগো সীমান্ত'
+  check('p5 platform config defaults + announcement roundtrip', platform1.data.site_name === 'Jago Simanta'
     && platform1.data.registration_open === true && platform1.data.maintenance_mode === false
     && platform2.data.announcement === 'পরীক্ষা ঘোষণা');
 
@@ -3353,11 +3353,28 @@ try {
   const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const manifest = fs.readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8');
   check('name style Jago Simanta header title manifest, no caps brand',
-    appSrc.includes('<div className="brand">Jago Simanta</div>')
+    appSrc.includes('<div className="brand" data-no-i18n>Jago Simanta</div>')
     && idxHtml.includes('<title>Jago Simanta</title>')
     && manifest.includes('"name": "Jago Simanta"')
     && manifest.includes('"short_name": "Jago Simanta"')
     && !appSrc.includes('JAGO' + ' SIMANTA') && !idxHtml.includes('JAGO' + ' SIMANTA'));
+  // Owner 2026-12-24: app name English everywhere it opens — login/auth,
+  // splash, header, title, manifest, OG — never Bangla as the app name
+  // (tagline/content may stay Bangla).
+  const swSrc = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const serverSrc = fs.readFileSync(new URL('../server/index.mjs', import.meta.url), 'utf8');
+  check('app name Jago Simanta English on login splash title manifest OG',
+    appSrc.includes('<h2 data-no-i18n>Jago <span')
+    && appSrc.includes('>Simanta</span></h2>')
+    && !appSrc.includes('<h2>জাগো')
+    && appSrc.includes('<b data-no-i18n>Jago Simanta</b>')
+    && idxHtml.includes('apple-mobile-web-app-title" content="Jago Simanta"')
+    && idxHtml.includes('application-name" content="Jago Simanta"')
+    && idxHtml.includes('og:site_name" content="Jago Simanta"')
+    && idxHtml.includes('og:title" content="Jago Simanta"')
+    && serverSrc.includes('og:site_name" content="Jago Simanta"')
+    && !serverSrc.includes('og:site_name" content="জাগো')
+    && swSrc.includes("data.title || 'Jago Simanta'"));
   check('header search+menu grey circles, no avatar phone, logo fallback',
     appSrc.includes('fb-header-circle fb-header-menu')
     && appSrc.includes('fb-acctwrap desktop-only')

@@ -533,7 +533,7 @@ export async function handlePhase6(ctx) {
     return send(res, 200, { name: me.name, area: app.area, role: 'প্রতিনিধি',
       since: app.decided_at || app.created_at, profile_url: pub.profile_url,
       avatar_url: pub.avatar_url, user_id: me.id,
-      brand: 'জাগো সীমান্ত', tagline: 'সত্যের সন্ধানে, মানুষের পাশে।' }), true;
+      brand: 'Jago Simanta', tagline: 'সত্যের সন্ধানে, মানুষের পাশে।' }), true;
   }
 
   // ---------- 7. Q&A ----------

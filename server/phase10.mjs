@@ -155,7 +155,7 @@ export function buildRssXml(q, origin) {
       + `    <pubDate>${Number.isNaN(pub.getTime()) ? new Date().toUTCString() : pub.toUTCString()}</pubDate>\n  </item>`;
   }).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n<channel>\n`
-    + `  <title>জাগো সীমান্ত — Jago Simanta</title>\n  <link>${escXml(origin)}/</link>\n`
+    + `  <title>Jago Simanta</title>\n  <link>${escXml(origin)}/</link>\n`
     + `  <description>সত্যের সন্ধানে, মানুষের পাশে।</description>\n  <language>bn</language>\n`
     + `${items}\n</channel>\n</rss>\n`;
 }

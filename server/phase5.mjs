@@ -16,7 +16,7 @@ const toEnDigits = (s) => String(s ?? '').replace(/[০-৯]/g, (d) => '০১�
 export function getPlatformConfig(one) {
   const get = (k, fb) => one('SELECT value FROM app_settings WHERE key=?', k)?.value ?? fb;
   return {
-    site_name: get('site_name', 'জাগো সীমান্ত'),
+    site_name: get('site_name', 'Jago Simanta'),
     tagline: get('tagline', 'সত্যের সন্ধানে, মানুষের পাশে।'),
     registration_open: get('registration_open', '1') !== '0',
     maintenance_mode: get('maintenance_mode', '0') === '1',

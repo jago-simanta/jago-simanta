@@ -210,7 +210,7 @@ export default function App() {
   if (authLoading) return (
     <div className="app-splash" role="status" aria-label="লোড হচ্ছে">
       <img src="/logo.jpg?v=js2" alt="" />
-      <b>Jago Simanta</b>
+      <b data-no-i18n>Jago Simanta</b>
       <span className="muted">লোড হচ্ছে…</span>
     </div>);
   const needsAuthCard = AUTH_VIEWS.has(view) && !me;
@@ -225,7 +225,7 @@ export default function App() {
       {!hideChrome && <header className="topbar fb-topbar">
         <img className="logo fb-header-logo" src="/logo.jpg?v=js2" alt="Jago Simanta" onClick={() => go('home')} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <div className="brandwrap" onClick={() => go('home')} style={{ cursor: 'pointer' }}>
-          <div className="brand">Jago Simanta</div>
+          <div className="brand" data-no-i18n>Jago Simanta</div>
           <div className="tagline desktop-only">{platform?.tagline || 'সত্যের সন্ধানে, মানুষের পাশে।'}</div>
         </div>
         <nav className="centernav desktop-only">
@@ -590,8 +590,8 @@ function Auth({ onLogin, platform }: { onLogin: (u: User) => void; platform?: Pl
     } catch (e) { errMsg(e); }
   };
   return <div className="authwrap"><div className="card" style={{ textAlign: 'center' }}>
-    <img src="/logo.jpg?v=js2" alt="" style={{ width: 90, height: 90, borderRadius: '50%', objectFit: 'cover' }} />
-    <h2>জাগো <span style={{ color: 'var(--accent)' }}>সীমান্ত</span></h2>
+    <img src="/logo.jpg?v=js2" alt="Jago Simanta" style={{ width: 90, height: 90, borderRadius: '50%', objectFit: 'cover' }} />
+    <h2 data-no-i18n>Jago <span style={{ color: 'var(--accent)' }}>Simanta</span></h2>
     <p className="muted">সত্যের সন্ধানে, মানুষের পাশে।</p>
     {mode === 'recover' && <RecoverForm onDone={() => setMode('login')} />}
     {mode !== 'recover' && <>

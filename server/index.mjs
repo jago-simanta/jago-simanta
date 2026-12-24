@@ -3347,11 +3347,11 @@ function servePostWithOg(req, res, postId) {
   let html = fs.existsSync(indexPath)
     ? fs.readFileSync(indexPath, 'utf8')
     : '<!doctype html><html lang="bn"><head><meta charset="UTF-8" />'
-      + '<title>জাগো সীমান্ত — Jago Simanta</title></head><body>'
+      + '<title>Jago Simanta</title></head><body>'
       + '<div id="root"></div></body></html>';
   if (post) {
     const title = post.headline || post.title
-      || String(post.body || '').slice(0, 120) || 'জাগো সীমান্ত';
+      || String(post.body || '').slice(0, 120) || 'Jago Simanta';
     const description = String(post.description || post.body || '')
       .replace(/\s+/g, ' ').slice(0, 200) || 'সত্যের সন্ধানে, মানুষের পাশে।';
     const image = post.media_url
@@ -3360,7 +3360,7 @@ function servePostWithOg(req, res, postId) {
     const pageUrl = `${origin}/post/${post.id}`;
     const og = [
       `<meta property="og:type" content="article" />`,
-      `<meta property="og:site_name" content="জাগো সীমান্ত" />`,
+      `<meta property="og:site_name" content="Jago Simanta" />`,
       `<meta property="og:title" content="${esc(title)}" />`,
       `<meta property="og:description" content="${esc(description)}" />`,
       `<meta property="og:image" content="${esc(image)}" />`,
@@ -3369,7 +3369,7 @@ function servePostWithOg(req, res, postId) {
       `<link rel="canonical" href="${esc(pageUrl)}" />`,
     ].join('\n');
     html = html.replace(/<title>[^<]*<\/title>/,
-      `<title>${esc(title)} — জাগো সীমান্ত</title>`);
+      `<title>${esc(title)} | Jago Simanta</title>`);
     html = html.replace(/<meta name="description"[^>]*>/,
       `<meta name="description" content="${esc(description)}" />`);
     html = html.includes('</head>')
@@ -3404,7 +3404,7 @@ const server = http.createServer(async (req, res) => {
     const index = path.join(dist, 'index.html');
     if (fs.existsSync(index)) return serveFile(res, index);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end('<h1>জাগো সীমান্ত API চলছে</h1><p>ফ্রন্টএন্ড বানাতে: <code>npm run build</code> তারপর আবার <code>npm start</code></p>');
+    res.end('<h1>Jago Simanta API চলছে</h1><p>ফ্রন্টএন্ড বানাতে: <code>npm run build</code> তারপর আবার <code>npm start</code></p>');
   } catch (e) {
     console.error(e);
     if (!res.headersSent) err(res, 500, 'সার্ভারে সমস্যা হয়েছে');

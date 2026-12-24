@@ -1,4 +1,4 @@
-/* জাগো সীমান্ত service worker: offline shell cache + push notifications. */
+/* Jago Simanta service worker: offline shell cache + push notifications. */
 const CACHE = 'jago-simanta-v1';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/logo.jpg'];
 
@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data && event.data.text() }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'জাগো সীমান্ত', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Jago Simanta', {
     body: data.body || 'নতুন নোটিফিকেশন আছে',
     icon: '/logo.jpg',
     badge: '/logo.jpg',
