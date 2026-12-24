@@ -1941,3 +1941,29 @@ input[type=range]{accent-color:var(--navy2)}
   width:36px;height:36px;min-height:36px;padding:0;text-align:center;
   display:inline-flex;align-items:center;justify-content:center}
 .fb-post-sheet>.fbsheet-grab{margin-top:-28px;margin-bottom:18px}
+
+/* Desktop shell: fixed (sticky) header + independently scrolling sticky
+   rails, Facebook-style; search input pill at the left beside the logo.
+   overflow-x:clip (not hidden) keeps position:sticky working.
+   Phone (max-width:680px) is untouched: bottom nav stays. */
+@media(min-width:681px){
+  html,body{overflow-x:clip}
+  .topbar{position:sticky;top:0;z-index:60}
+  .layout{align-items:start}
+  .leftcol,.rightcol{position:sticky;top:70px;align-self:start;
+    max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin}
+  .leftcol .menu{position:static;top:auto}
+  .fb-header-search{display:flex;align-items:center;gap:7px;flex:0 1 240px;
+    min-width:150px;height:40px;padding:0 14px;border-radius:999px;
+    background:var(--btn);color:var(--muted)}
+  .fb-header-search input{flex:1;min-width:0;width:auto;margin:0;padding:0;
+    border:0;background:transparent;color:var(--text);font-size:15px;
+    line-height:1.45;outline:none}
+  .fb-header-search input::placeholder{line-height:1.45;opacity:.85;
+    text-overflow:ellipsis}
+}
+@media(min-width:681px) and (max-width:1280px){
+  .fb-topbar .tagline{display:none}
+  .fb-header-search{flex-basis:190px}
+}

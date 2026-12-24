@@ -477,19 +477,22 @@ export function ContactsRail({ me, go }: any) {
     api('/birthdays/today').then((r: any) => setBirthdays(r.birthdays || r.users || [])).catch(() => setBirthdays([]));
   }, [me]);
   if (!me) return null;
-  if (!birthdays?.length && !contacts?.length) return null;
+  // Facebook right rail always shows the Birthdays / Contacts headings;
+  // rows appear when there is real data, honest empty line otherwise.
   return <div>
-    {!!birthdays?.length && <div className="card"><h3>আজ জন্মদিন</h3>
+    <div className="card"><h3>জন্মদিন</h3>
+      {!birthdays?.length && <p className="muted">আজ কারো জন্মদিন নেই।</p>}
       {(birthdays || []).map((u: any) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
         <Avatar4 user={u} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>🎂 {u.name}</b>
         <button className="btn small grey" title="শুভেচ্ছা পাঠান" onClick={() => go('messenger', u.id)}>💬</button></div>)}
-    </div>}
-    {!!contacts?.length && <div className="card"><h3>যোগাযোগ (Contacts)</h3>
+    </div>
+    <div className="card"><h3>যোগাযোগ</h3>
+      {!contacts?.length && <p className="muted">এখনো কোনো যোগাযোগ নেই।</p>}
       {(contacts || []).slice(0, 12).map((u: any) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
         <Avatar4 user={u} size={30} />
         <b style={{ flex: 1, cursor: 'pointer', minWidth: 0 }} onClick={() => go('profile', u.id)}>{u.online ? '🟢 ' : ''}{u.name}</b>
         <button className="btn small grey" title="বার্তা পাঠান" onClick={() => go('messenger', u.id)}>💬</button></div>)}
-    </div>}
+    </div>
   </div>;
 }
 

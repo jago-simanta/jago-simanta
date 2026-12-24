@@ -36,6 +36,7 @@ import { Icon, FbSwitch } from './icons';
 import { initNav, navigate, useBackClose } from './nav';
 
 type View = string;
+const bnNum = (n: any) => Number(n || 0).toLocaleString('bn-BD');
 export type Platform = { site_name?: string; tagline?: string; registration_open?: boolean;
   maintenance_mode?: boolean; announcement?: string };
 
@@ -81,6 +82,7 @@ export default function App() {
   const [createKind, setCreateKind] = useState<string | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
+  const [headerQ, setHeaderQ] = useState('');
   const [menuMore, setMenuMore] = useState(false);
   const [menuPages, setMenuPages] = useState<any[]>([]);
   const closeCreate = useBackClose(createKind === 'news', () => setCreateKind(null));
@@ -234,6 +236,14 @@ export default function App() {
           <div className="brand" data-no-i18n>Jago Simanta</div>
           <div className="tagline desktop-only">{platform?.tagline || 'সত্যের সন্ধানে, মানুষের পাশে।'}</div>
         </div>
+        <form className="fb-header-search desktop-only" role="search"
+          onSubmit={(e) => { e.preventDefault();
+            try { localStorage.setItem('js_search_seed', headerQ.trim()); } catch {}
+            go('search'); }}>
+          <Icon name="search" size={18} />
+          <input value={headerQ} onChange={(e) => setHeaderQ(e.target.value)}
+            placeholder="Jago Simanta-এ খুঁজুন" aria-label="Jago Simanta-এ খুঁজুন" />
+        </form>
         <nav className="centernav desktop-only">
           {([['home','home',t(lang,'home')],['friends','friends',t(lang,'friends')],['messenger','chat',t(lang,'messages')],['reels','reels',t(lang,'reels')],['notifications','bell',t(lang,'notifications')],['groups','groups',t(lang,'groups')]] as const).map(([v,ic,label])=>(
             <button key={v} title={label} aria-label={label} className={'iconbtn'+(view===v?' active':'')} onClick={()=>['home','reels'].includes(v)?go(v):needLogin(v)}><span className="naviconwrap"><Icon name={ic} size={24} filled={view===v} />{v==='notifications' && me && unread>0 && <span className="badge">{unread>9?'9+':unread}</span>}{v==='messenger' && me && msgUnread>0 && <span className="badge">{msgUnread>9?'9+':msgUnread}</span>}</span></button>))}
@@ -1867,7 +1877,10 @@ function Business({ go }: any) {
 }
 
 function Search({ me, go }: any) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() => {
+    try { const seed = localStorage.getItem('js_search_seed') || '';
+      localStorage.removeItem('js_search_seed'); return seed; } catch { return ''; }
+  });
   const [type, setType] = useState('posts');
   const [editRecent, setEditRecent] = useState(false);
   const [res, setRes] = useState<any>(null);
@@ -1904,6 +1917,9 @@ function Search({ me, go }: any) {
     try { localStorage.setItem('js_recent_search', JSON.stringify(next)); } catch {}
     try { setRes(await api(`/search?q=${encodeURIComponent(t)}&type=${typeOverride ?? type}`)); } catch (e) { errMsg(e); }
   };
+  useEffect(() => { if (q.trim()) run(q); /* header search seed, once */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Filter tabs: our site first, external clearly labelled last.
   const chips: [string, string][] = [['posts', 'পোস্ট'], ['users', 'মানুষ'], ['reel', 'রিলস'],
     ['groups', 'গ্রুপ'], ['pages', 'পেজ'], ['groupposts', 'গ্রুপ পোস্ট'], ['events', 'ইভেন্ট'],
@@ -3037,7 +3053,7 @@ function RightRail({ me, go }: any) {
     if (me) api('/friends').then((r) => { setFriends(r.friends); setSugg((r.suggestions || []).filter((u: User) => u.id !== me.id).slice(0, 5)); }).catch(() => {});
   }, [me]);
   return <div>
-    {me && (friends.length > 0 || sugg.length > 0) && <div className="card"><h3>বন্ধু ({friends.length})</h3>
+    {me && (friends.length > 0 || sugg.length > 0) && <div className="card"><h3>বন্ধু ({bnNum(friends.length)})</h3>
       {friends.length === 0 && <p className="muted">এখনো বন্ধু নেই।</p>}
       {friends.slice(0, 8).map((u: User) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
         <Avatar user={u} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>{u.name}</b>
@@ -3049,7 +3065,7 @@ function RightRail({ me, go }: any) {
     {trend.length > 0 && <div className="card"><h3>এখন আলোচনায়</h3>
       {trend.map((p: any) => <div key={p.id} style={{ padding: '4px 0' }}>
         <b>{p.headline || p.title || (p.body || '').slice(0, 60)}</b>
-        <div className="muted">❤️ {p.reaction_total} · 💬 {p.comment_count}</div></div>)}
+        <div className="muted">❤️ {bnNum(p.reaction_total)} · 💬 {bnNum(p.comment_count)}</div></div>)}
       <p className="muted">স্পনসরড বিজ্ঞাপন শুধু আসল বিজ্ঞাপন চালু হলেই দেখাবে — ভুয়া বিজ্ঞাপন নয়।</p>
     </div>}
   </div>;
