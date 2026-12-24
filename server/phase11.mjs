@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Phase 11 backend: creator studio scripts, design
+// Jago Simanta — Phase 11 backend: creator studio scripts, design
 // creations (thumbnail/logo/card), letter + agreement templates/drafts,
 // faraid (inheritance) common-case calculator, deen (namaz tracker, khatam
 // plan, azkar, janaza notices), qurbani shares + hajj packages, restaurant

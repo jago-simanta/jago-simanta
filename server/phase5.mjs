@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Phase 5 backend: news sections, services (prayer/weather/
+// Jago Simanta — Phase 5 backend: news sections, services (prayer/weather/
 // currency/emergency), blood donors, jobs, business directory, WebRTC call
 // signalling relay, live extras, creator/business tools, safety (keyword
 // filter, comment approval, age gate helpers), search extras, platform

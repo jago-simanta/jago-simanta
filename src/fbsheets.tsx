@@ -13,7 +13,7 @@ export const AUDIENCE_LABEL: Record<string, string> = {
   private: '🔒 শুধু আমি', custom: '🎯 বেছে নেওয়া বন্ধু', exclude: '👥 বন্ধুরা (কেউ বাদ)',
 };
 
-function Sheet({ title, onClose, children }: any) {
+function Sheet({ title, onClose, children, desc }: any) {
   const closeRef = useRef<(() => void) | null>(null);
   const close = React.useCallback(() => { closeRef.current?.(); }, []);
   useEffect(() => {
@@ -29,8 +29,11 @@ function Sheet({ title, onClose, children }: any) {
     <div className="fbsheet-back" onClick={close}>
       <div className="fbsheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="fbsheet-grab" />
-        <div className="fbsheet-head"><b>{title}</b>
+        <div className="fbsheet-head">
+          <button className="fbsheet-back" aria-label="ফিরে যান" onClick={close}>‹</button>
+          <b>{title}</b>
           <button className="fbsheet-x" aria-label="বন্ধ করুন" onClick={close}>✕</button></div>
+        {desc && <p className="fbsheet-desc">{desc}</p>}
         <div className="fbsheet-body">{children}</div>
       </div>
     </div>, document.body);
@@ -90,7 +93,7 @@ export function AudienceSheet({ value, includeIds, excludeIds, allowPrivate = tr
     onDone(v, v === 'custom' ? inc : [], v === 'exclude' ? exc : []);
   };
   return (
-    <Sheet title="কে দেখতে পারবে?" onClose={onClose}>
+    <Sheet title="কে দেখতে পারবে?" desc="আপনার পোস্ট কারা দেখতে পারবে বেছে নিন। পরে প্রতিটা পোস্টে আলাদা করে বদলানো যাবে।" onClose={onClose}>
       <div role="radiogroup" aria-label="দর্শক">
         <RadioRow icon="🌍" label="সবার জন্য" sub="সবাই দেখতে পাবেন"
           checked={v === 'public'} onPick={() => setV('public')} />

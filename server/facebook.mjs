@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Facebook Page cross-posting, Page import, external news.
+// Jago Simanta — Facebook Page cross-posting, Page import, external news.
 // Honest rules: an item is only marked fb_status='posted' when the Graph
 // API actually returned a post id. Without FB_PAGE_ID +
 // FB_PAGE_ACCESS_TOKEN env vars, cross-post items stay 'pending' and no

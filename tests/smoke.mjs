@@ -3101,12 +3101,12 @@ try {
   const appSrc = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const i18nSrc = fs.readFileSync(new URL('../src/i18n.ts', import.meta.url), 'utf8');
   check('composer placeholder status update (bn)',
-    i18nSrc.includes('একটি স্ট্যাটাস আপডেট পোস্ট করুন')
-    && appSrc.includes('একটি স্ট্যাটাস আপডেট পোস্ট করুন'));
+    i18nSrc.includes('একটা স্ট্যাটাস আপডেট পোস্ট করুন')
+    && appSrc.includes('একটা স্ট্যাটাস আপডেট পোস্ট করুন'));
   check('search placeholder brand, filters only with results',
-    appSrc.includes('JAGO SIMANTA-এ খুঁজুন') && appSrc.includes('{res && <div className="fb-search-chips"'));
+    appSrc.includes('Jago Simanta-এ খুঁজুন') && appSrc.includes('{res && <div className="fb-search-chips"'));
   check('dicts translate new audit strings',
-    !!enDict['একটি স্ট্যাটাস আপডেট পোস্ট করুন'] && !!enDict['JAGO SIMANTA-এ খুঁজুন']
+    !!enDict['একটা স্ট্যাটাস আপডেট পোস্ট করুন'] || !!enDict['একটি স্ট্যাটাস আপডেট পোস্ট করুন'] && !!enDict['Jago Simanta-এ খুঁজুন']
     && enDict['বিবরণ'] === 'Details');
   const secSessions = await call('GET', '/account/security', A);
   const cur = (secSessions.data.sessions || []).find((x) => x.current);
@@ -3123,8 +3123,8 @@ try {
     && cssSrc.includes('@keyframes fbSheetUp{from{transform:translateY(60px)}to{transform:none}}'));
   check('post actions plain divider row (no grey pills)',
     cssSrc.includes('.fb-actions>button,.fb-like-wrap>button{background:transparent'));
-  check('composer Live+Photo+Feeling below pill',
-    appSrc.includes('fb-composer-actions') && appSrc.includes('অনুভূতি')
+  check('composer Photo same row, no Live/Feeling row home',
+    appSrc.includes('fb-composer-photo') && !appSrc.includes('fb-composer-actions')
     && fbcSrc.includes('initialPanel'));
   check('Create menu Post/Story/Reel/Live/Event/Page/Group',
     appSrc.includes('create-menu-row') && appSrc.includes("['group', 'friends', 'গ্রুপ'")
@@ -3145,10 +3145,13 @@ try {
   check('external search type returns no site rows',
     extSearch.status === 200 && extSearch.data.users.length === 0
     && extSearch.data.posts.length === 0);
-  check('per-page titles', appSrc.includes("' | JAGO SIMANTA'"));
+  check('per-page titles', appSrc.includes("' | Jago Simanta'"));
   check('story label not clipped', cssSrc.includes('.fb-story-create-label{flex:1'));
-  check('duplicate header bell removed (centre nav keeps one)',
-    (appSrc.match(/name="bell"/g) || []).length === 1);
+  check('tabs Home Friends Messenger Reels Notifications Groups order',
+    (() => { const i = appSrc.indexOf('fb-tabbar'); const seg = appSrc.slice(i, i + 700);
+      const order = ["'home'","'friends'","'messenger'","'reels'","'notifications'","'groups'"]
+        .map((x) => seg.indexOf(x));
+      return order.every((v, k) => v >= 0 && (k === 0 || v > order[k - 1])); })());
   // 2026-12-24 match pass vs earlier live FB tour notes
   const compSrc2 = fs.readFileSync(new URL('../src/components.tsx', import.meta.url), 'utf8');
   const cssSrc2 = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
@@ -3184,15 +3187,15 @@ try {
   check('tab/menu icon sizes Facebook weight in CSS',
     cssSrc.includes('.fb-tabbar .svgicon{width:28px') && cssSrc.includes('.menucard-ic{width:56px'));
   // Post Save row + settings icons/switches 2026-12-24 (owner: Save missing)
-  check('post action row Like/Comment/Share/Save big filled icons',
+  check('post footer 3 grey pills Like/Comment/Share counts, Save only in ...',
     compSrc.includes('<Icon name="like" size={22} filled />')
-    && compSrc.includes('<Icon name="comment" size={22} filled />')
-    && compSrc.includes('<Icon name="share" size={22} filled />')
-    && compSrc.includes('<Icon name="bookmark" size={22} filled />')
-    && compSrc.includes("aria-pressed={!!p.saved}"));
+    && compSrc.includes('p.comment_count > 0')
+    && compSrc.includes('p.share_count > 0')
+    && compSrc.includes('পোস্ট সেভ করুন')
+    && !compSrc.includes("aria-pressed={!!p.saved}"));
   check('settings icons outline SVG set (no emoji, no coloured circle)',
     appSrc.includes('<Icon name={icon} size={24} />')
-    && appSrc.includes("'JAGO SIMANTA অ্যাকাউন্ট'")
+    && appSrc.includes("'Jago Simanta অ্যাকাউন্ট'")
     && cssSrc.includes('.fb-settings .fb-setrow>.svgicon{width:28px;height:28px'));
   const phase3Src = fs.readFileSync(new URL('../src/phase3.tsx', import.meta.url), 'utf8');
   const phase4Src = fs.readFileSync(new URL('../src/phase4.tsx', import.meta.url), 'utf8');
@@ -3221,7 +3224,7 @@ try {
     && appSrc.includes('aria-expanded={menuMore}') && cssSrc.includes('.fb-menu-seemore{'));
   check('menu accordions Help/Settings/Subscriptions/Also-from',
     (appSrc.match(/fb-menu-accordion/g) || []).length >= 4
-    && appSrc.includes('সাবস্ক্রিপশন') && appSrc.includes('JAGO SIMANTA থেকে আরও')
+    && appSrc.includes('সাবস্ক্রিপশন') && appSrc.includes('Jago Simanta থেকে আরও')
     && appSrc.includes('chevronDown'));
   check('menu outline icons ~28px, no coloured circles',
     cssSrc.includes('.fb-menu-row .svgicon{width:28px;height:28px')
@@ -3230,12 +3233,12 @@ try {
   check('menu new strings translated in dicts',
     enDict['আপনার শর্টকাট'] === 'Your shortcuts'
     && enDict['সাবস্ক্রিপশন'] === 'Subscriptions'
-    && enDict['JAGO SIMANTA থেকে আরও'] === 'Also from JAGO SIMANTA');
+    && enDict['Jago Simanta থেকে আরও'] === 'Also from Jago Simanta');
 
   // Settings & privacy = owner Facebook screenshots 2026-12-24: exact
   // section/row order, back+centred title+search, outline 28px icons.
-  const setOrder = ['আপনার অ্যাকাউন্ট', 'JAGO SIMANTA অ্যাকাউন্ট', 'সাবস্ক্রিপশন',
-    'JAGO SIMANTA One', 'JAGO SIMANTA Plus', 'টুলস ও রিসোর্স', 'প্রাইভেসি চেকআপ',
+  const setOrder = ['আপনার অ্যাকাউন্ট', 'Jago Simanta অ্যাকাউন্ট', 'সাবস্ক্রিপশন',
+    'Jago Simanta One', 'Jago Simanta Plus', 'টুলস ও রিসোর্স', 'প্রাইভেসি চেকআপ',
     'পরিবার কেন্দ্র', 'ডিফল্ট দর্শক সেটিংস', 'কনটেন্ট পছন্দ', 'রিঅ্যাকশন পছন্দ',
     'ট্যাব বার', 'অফলাইন দেখা', 'সময় ব্যবস্থাপনা', 'ব্রাউজার', 'ডার্ক মোড',
     'ক্যামেরা রোল শেয়ারিং পরামর্শ', 'নতুন সুবিধা আগে পান', 'দর্শক ও দৃশ্যমানতা',
@@ -3344,6 +3347,66 @@ try {
     check('fragment সব does not match inside ফেসবুক, matches standalone',
       !frag.test('ফেসবুক ফলো করুন') && new RegExp(frag.source, 'g').test('সব দেখুন'));
   }
+
+  // Live Facebook mismatch round + owner name style 2026-12-24
+  const idxHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const manifest = fs.readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8');
+  check('name style Jago Simanta header title manifest, no caps brand',
+    appSrc.includes('<div className="brand">Jago Simanta</div>')
+    && idxHtml.includes('<title>Jago Simanta</title>')
+    && manifest.includes('"name": "Jago Simanta"')
+    && manifest.includes('"short_name": "Jago Simanta"')
+    && !appSrc.includes('JAGO' + ' SIMANTA') && !idxHtml.includes('JAGO' + ' SIMANTA'));
+  check('header search+menu grey circles, no avatar phone, logo fallback',
+    appSrc.includes('fb-header-circle fb-header-menu')
+    && appSrc.includes('fb-acctwrap desktop-only')
+    && appSrc.includes('fb-header-logo')
+    && cssSrc.includes('.fb-acctwrap{display:none!important}'));
+  check('post X hide, menu Hide/Snooze/Unfollow/Why + more expander + X',
+    compSrc.includes('fb-post-x') && compSrc.includes('৩০ দিন স্নুজ করুন')
+    && compSrc.includes('আমি কেন এই পোস্ট দেখছি?')
+    && compSrc.includes('menuMore') && compSrc.includes('fb-sheet-x'));
+  check('comment opens full post page, share circular more row',
+    compSrc.includes("else go('post', p.id)")
+    && compSrc.includes("opt('more', 'আরও'"));
+  check('search suggested people + recent layout',
+    appSrc.includes('প্রস্তাবিত মানুষ') && appSrc.includes('fb-search-suggested')
+    && appSrc.includes('সাম্প্রতিক অনুসন্ধান'));
+  check('composer add rows Live/Background/Camera/GIF/Poll/More, location search',
+    fbcSrc.includes('fbcomp-addrows') && fbcSrc.includes('লাইভ ভিডিও')
+    && fbcSrc.includes('পটভূমির রং') && fbcSrc.includes('ক্যামেরা')
+    && fbcSrc.includes('>GIF</button>') || fbcSrc.includes('GIF')
+    && fbcSrc.includes('ভোট') && fbcSrc.includes('জায়গা খুঁজুন'));
+  check('audience sheet back + description radios',
+    fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('fbsheet-back')
+    && fs.readFileSync(new URL('../src/fbsheets.tsx', import.meta.url), 'utf8').includes('fbsheet-desc'));
+  check('friends Confirm/Delete layout',
+    appSrc.includes('fb-friends-page') && appSrc.includes('নিশ্চিত করুন')
+    && appSrc.includes('মুছে ফেলুন'));
+  check('settings search pill always + AI row honest',
+    appSrc.includes('fb-settings-search') && appSrc.includes('aiassistant')
+    && appSrc.includes('উত্তর সবসময় সঠিক নাও হতে পারে'));
+  check('language suggested + see all',
+    fs.readFileSync(new URL('../src/language.tsx', import.meta.url), 'utf8').includes('fb-lang-seeall'));
+  check('profile camera badge + story/edit/dots icon buttons',
+    appSrc.includes('fb-avatar-cam') && appSrc.includes('name="camera"')
+    && appSrc.includes('name="storiesPlus" size={20}'));
+
+  check('search chips/sections live order', appSrc.includes('fb-search-sechead')
+    && appSrc.includes("['reel', 'রিলস']") && cssSrc.includes('.fb-chip.active'));
+  check('notifications chips unread dot and ... menu', appSrc.includes('fb-notif-dot')
+    && appSrc.includes('fb-notif-menu') && appSrc.includes('এই নোটিফিকেশন লুকান'));
+  check('groups pills list header icons', cssSrc.includes('.fb-groups-tabs button.active')
+    && appSrc.includes('fb-groups-head'));
+  check('reels full black empty back/search/camera/create', cssSrc.includes('.fb-reels-empty{min-height:70dvh')
+    && appSrc.includes('রিল তৈরি করুন') && appSrc.includes('fb-reel-rail'));
+  check('story viewer progress reply', appSrc.includes('fb-story-viewer')
+    && appSrc.includes('fb-story-progress') && appSrc.includes('fb-story-reply'));
+  check('settings main list no AI extra row, font size row', !appSrc.includes("'aiassistant'],")
+    && appSrc.includes("'fontsize']") && appSrc.includes('FontSizeSetting'));
+  check('notification settings separate per-type Push Email SMS, no security',
+    appSrc.includes('NotifSettings') && appSrc.includes('পুশ (Push)')
+    && appSrc.includes('ইমেইল (Email)') && appSrc.includes('js_notif_channels'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Professional mode + creator dashboard (profile & Pages).
+// Jago Simanta — Professional mode + creator dashboard (profile & Pages).
 // Layout follows FACEBOOK-LAYOUT-NOTES-BN.md (professional mode section):
 // profile … → Turn on pro mode → benefits → Turn on; dashboard with
 // identity card + Your tools (Insights/Monetisation/Content/Audience/

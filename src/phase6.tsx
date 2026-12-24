@@ -872,7 +872,7 @@ export function ReporterView({ me, go }: any) {
             {card.valid_until && <div className="muted">মেয়াদ: {dOnly(card.valid_until)}</div>}
           </div>
           <QrCard size={104} text={card.qr_text || card.verify_url || card.profile_url ||
-            ('JAGO SIMANTA PRESS | ' + (card.name || me.name) + ' | ' + (card.area || application?.area || '') + ' | ID ' + (card.id ?? me.id))}
+            ('Jago Simanta PRESS | ' + (card.name || me.name) + ' | ' + (card.area || application?.area || '') + ' | ID ' + (card.id ?? me.id))}
             caption="যাচাইয়ের QR" />
         </div>
       </div>}

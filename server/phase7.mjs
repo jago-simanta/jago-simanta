@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Phase 7 backend: জাগো চ্যাট (local-first routing + optional
+// Jago Simanta — Phase 7 backend: জাগো চ্যাট (local-first routing + optional
 // Gemini), সেবা ঘর (261 services from the owner's site, services-seed.json),
 // ইসলামিক (114 surah index, short-surah texts, hadith, duas, hajj summary),
 // education (courses + English), local help/classifieds, weather alerts,

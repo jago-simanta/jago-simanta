@@ -65,6 +65,7 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
   const [scheduled, setScheduled] = useState('');
   const [commentApproval, setCommentApproval] = useState(false);
   const [ageGate, setAgeGate] = useState(false);
+  const [moreRows, setMoreRows] = useState(false);
   const galleryRef = useRef<HTMLInputElement>(null);
 
   // One history entry for the whole flow: back steps panel -> review/text
@@ -310,6 +311,23 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
             {uploading > 0 && <div className="fbcomp-uploading">⏳ আপলোড হচ্ছে… ({uploading})</div>}
           </div>
         </div>
+          <div className="fbcomp-addrows" aria-label="পোস্টে যোগ করুন">
+            <button type="button" onClick={() => galleryRef.current?.click()}><span className="fbcomp-addic photo"><Icon name="photo" size={22} /></span>ছবি/ভিডিও</button>
+            <button type="button" onClick={() => setPanel('people')}><span className="fbcomp-addic">👥</span>মানুষ ট্যাগ করুন</button>
+            <button type="button" onClick={() => setPanel('feeling')}><span className="fbcomp-addic">😊</span>অনুভূতি/কাজ</button>
+            <button type="button" onClick={() => setPanel('location')}><span className="fbcomp-addic">📍</span>চেক ইন করুন</button>
+            {moreRows && <>
+              <button type="button" onClick={() => { if (onLive) { consumeEdit(); onLive(); } else toast('লাইভ এখন পাওয়া যাচ্ছে না'); }}><span className="fbcomp-addic">🔴</span>লাইভ ভিডিও</button>
+              <button type="button" onClick={() => { const cols=['#0d2a54','#c62828','#2e7d32','#6a1b9a','#ef6c00','']; setBg(cols[(cols.indexOf(bg)+1)%cols.length]); }}><span className="fbcomp-addic">🎨</span>পটভূমির রং</button>
+              <button type="button" onClick={() => galleryRef.current?.click()}><span className="fbcomp-addic">📷</span>ক্যামেরা</button>
+              <button type="button" onClick={() => galleryRef.current?.click()}><span className="fbcomp-addic gif">GIF</span>GIF</button>
+              <button type="button" onClick={() => { setPollOn(true); if (!hasContent) setCaption(''); setStep('review'); }}><span className="fbcomp-addic">📊</span>ভোট</button>
+              <button type="button" onClick={() => setPanel('music')}><span className="fbcomp-addic">🎵</span>গান</button>
+              <button type="button" onClick={() => setPanel('album')}><span className="fbcomp-addic">🖼</span>অ্যালবাম</button>
+              {onNews && <button type="button" onClick={() => { consumeEdit(); onNews(); }}><span className="fbcomp-addic">📰</span>খবর আপলোড (আলাদা)</button>}
+            </>}
+            <button type="button" aria-expanded={moreRows} onClick={() => setMoreRows(!moreRows)}><span className="fbcomp-addic">•••</span>আরও</button>
+          </div>
         <div className="fbcomp-bottom">
           <button className="fbcomp-gallery" aria-label="গ্যালারি থেকে ছবি/ভিডিও"
             onClick={() => galleryRef.current?.click()}><Icon name="photo" size={24} /></button>

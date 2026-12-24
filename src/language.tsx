@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ALL_LANGUAGES_SORTED, SUGGESTED_LANGUAGES, LanguageOption,
   isTranslatedLang, t,
@@ -16,6 +16,7 @@ export function LanguageScreen({ lang, onPick, onBack }: {
   onPick: (code: string) => void;
   onBack: () => void;
 }) {
+  const [seeAll, setSeeAll] = useState(false);
   const row = (l: LanguageOption) => (
     <button key={l.code} type="button" role="radio" aria-checked={lang === l.code}
       className={'fb-lang-row' + (lang === l.code ? ' active' : '')}
@@ -44,11 +45,16 @@ export function LanguageScreen({ lang, onPick, onBack }: {
       <div role="radiogroup" aria-label={t(lang, 'suggested')}>
         {SUGGESTED_LANGUAGES.map(row)}
       </div>
-      <h3 className="fb-setgroup" style={{ marginTop: 18 }}>
-        {t(lang, 'allLanguages')} ({ALL_LANGUAGES_SORTED.length})</h3>
-      <div role="radiogroup" aria-label={t(lang, 'allLanguages')}>
-        {ALL_LANGUAGES_SORTED.map(row)}
-      </div>
+      {!seeAll
+        ? <button type="button" className="fb-lang-seeall" aria-expanded={false}
+            onClick={() => setSeeAll(true)}>{t(lang, 'allLanguages')} ({ALL_LANGUAGES_SORTED.length}) ▾</button>
+        : <>
+          <h3 className="fb-setgroup" style={{ marginTop: 18 }}>
+            {t(lang, 'allLanguages')} ({ALL_LANGUAGES_SORTED.length})</h3>
+          <div role="radiogroup" aria-label={t(lang, 'allLanguages')}>
+            {ALL_LANGUAGES_SORTED.map(row)}
+          </div>
+        </>}
     </div>
   );
 }

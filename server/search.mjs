@@ -1,4 +1,4 @@
-// JAGO SIMANTA — enhanced search: 261 services + 14 tools + 65 books,
+// Jago Simanta — enhanced search: 261 services + 14 tools + 65 books,
 // external web (Brave HTML, Wikipedia fallback) and YouTube videos.
 // Honest data only: every external result comes from a real fetch; nothing
 // is invented. All external calls are cached 10 minutes and time-boxed so

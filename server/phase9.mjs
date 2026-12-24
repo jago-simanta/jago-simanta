@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Phase 9 backend: POS/shop ledger, delivery, home services,
+// Jago Simanta — Phase 9 backend: POS/shop ledger, delivery, home services,
 // freelance gigs, school management, MCQ exams (server-timed), tournaments,
 // board games (full legal chess + simplified ludo, both vs computer or a
 // friend), watch party, invitations/RSVP, certificates, health (medicine

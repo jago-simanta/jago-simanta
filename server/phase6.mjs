@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Phase 6 backend: audio rooms, podcasts, TV/radio channels,
+// Jago Simanta — Phase 6 backend: audio rooms, podcasts, TV/radio channels,
 // bookhouse (owner's 65 books), e-paper, anonymous tips, reporter system,
 // Q&A + forum, agri prices, bus/ferry schedules, exam links, calendar/notes,
 // quiz, QR matrix. Honest data only: seeds are the owner's books, external

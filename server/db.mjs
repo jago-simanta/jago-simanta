@@ -1,4 +1,4 @@
-// JAGO SIMANTA — database layer (node:sqlite; PostgreSQL mirror in db/schema.postgres.sql)
+// Jago Simanta — database layer (node:sqlite; PostgreSQL mirror in db/schema.postgres.sql)
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';

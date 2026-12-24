@@ -1,4 +1,4 @@
-// JAGO SIMANTA (জাগো সীমান্ত) — সত্যের সন্ধানে, মানুষের পাশে।
+// Jago Simanta (জাগো সীমান্ত) — সত্যের সন্ধানে, মানুষের পাশে।
 // Backend: Node.js built-ins only (node:http, node:sqlite, node:crypto).
 // REST API + serves the built React frontend from ../dist on one port.
 import http from 'node:http';
@@ -491,7 +491,7 @@ async function api(req, res, url) {
       maintenance: true, announcement: platformCfg.announcement });
 
   // --- health / config status (honest integration flags) ---
-  if (seg[0] === 'health') return send(res, 200, { ok: true, app: 'JAGO SIMANTA', time: now() });
+  if (seg[0] === 'health') return send(res, 200, { ok: true, app: 'Jago Simanta', time: now() });
   if (seg[0] === 'config') return send(res, 200, {
     payments: { stripe: !!process.env.STRIPE_SECRET_KEY, bkash: !!process.env.BKASH_APP_KEY, status: (process.env.STRIPE_SECRET_KEY || process.env.BKASH_APP_KEY) ? 'configured' : 'config_required' },
     ai: { gemini: !!process.env.GEMINI_API_KEY, status: process.env.GEMINI_API_KEY ? 'configured' : 'config_required' },
@@ -3342,7 +3342,7 @@ function servePostWithOg(req, res, postId) {
   let html = fs.existsSync(indexPath)
     ? fs.readFileSync(indexPath, 'utf8')
     : '<!doctype html><html lang="bn"><head><meta charset="UTF-8" />'
-      + '<title>জাগো সীমান্ত — JAGO SIMANTA</title></head><body>'
+      + '<title>জাগো সীমান্ত — Jago Simanta</title></head><body>'
       + '<div id="root"></div></body></html>';
   if (post) {
     const title = post.headline || post.title
@@ -3405,5 +3405,5 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) err(res, 500, 'সার্ভারে সমস্যা হয়েছে');
   }
 });
-server.listen(PORT, '0.0.0.0', () => console.log(`JAGO SIMANTA চলছে: http://0.0.0.0:${PORT}  (DB: ${DB_PATH})`));
+server.listen(PORT, '0.0.0.0', () => console.log(`Jago Simanta চলছে: http://0.0.0.0:${PORT}  (DB: ${DB_PATH})`));
 export { esc };

@@ -149,7 +149,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
   const whatsStatus = async () => {
     // WhatsApp has no web URL for Status; the phone share menu offers it.
     const nav: any = navigator;
-    if (nav.share) { try { await nav.share({ title: 'JAGO SIMANTA', text, url: link }); } catch { /* user cancelled */ } }
+    if (nav.share) { try { await nav.share({ title: 'Jago Simanta', text, url: link }); } catch { /* user cancelled */ } }
     else {
       try { await navigator.clipboard.writeText(text); toast('লিংক কপি হয়েছে — WhatsApp Status-এ বসিয়ে দিন'); }
       catch { toast('কপি করা যায়নি'); }
@@ -201,6 +201,7 @@ export function ShareSheet({ post, me, go, onClose, onShared }:
         {opt('story', 'নিজের স্টোরি', toStory)}
         {opt('group', 'গ্রুপ', openGroups)}
         {opt('status', 'WhatsApp Status', whatsStatus)}
+        {opt('more', 'আরও', whatsStatus)}
       </div>
       {groups !== null && <div className="fbshare-groups">
         <b>কোন গ্রুপে শেয়ার করবেন?</b>
@@ -226,6 +227,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
   const longPressed = React.useRef(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMore, setMenuMore] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [hidden, setHidden] = useState(false);
   React.useEffect(() => setP(post), [post]);
@@ -334,21 +336,31 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         </div>
         {(p.type === 'video' || p.type === 'reel') && <ChannelSubscribe userId={p.author_id} me={me} />}
         <button className="fb-headbtn" title="আরও অপশন" aria-label="আরও অপশন" onClick={() => setMenuOpen(!menuOpen)}><Icon name="dots" size={24} /></button>
+        {!detail && <button className="fb-headbtn fb-post-x" title="পোস্ট লুকান" aria-label="পোস্ট লুকান" onClick={() => setHidden(true)}><Icon name="close" size={22} /></button>}
       </div>
       {menuOpen && <><div className="fb-sheet-backdrop" onClick={() => setMenuOpen(false)} />
       <div className="fb-post-menu fb-post-sheet" role="menu" aria-label="পোস্টের অপশন">
         <div className="fbsheet-grab" />
-        <button onClick={() => { setMenuOpen(false); setHidden(true); }}>পোস্ট লুকান</button>
-        <button onClick={copyShareText}>শেয়ারের লেখা কপি করুন</button>
-        <button onClick={() => me ? save() : toast('আগে লগইন করুন')}>{p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}</button>
-        {me && <FavoriteButton type="post" refId={p.id} />}
-        {me && p.author_id !== me.id && <button onClick={report}>রিপোর্ট করুন</button>}
-        {me && (p.author_id === me.id || me.role !== 'user') && <button onClick={() => setConfirmDelete(true)}>🗑 রিসাইকেল বিনে পাঠান</button>}
-        {me && <PostExtras post={p} me={me} go={go} onChange={onChange} />}
+        <button className="fb-sheet-x" aria-label="বন্ধ করুন" onClick={() => setMenuOpen(false)}><Icon name="close" size={22} /></button>
+        {me && p.author_id !== me.id && <>
+          <button onClick={() => { setMenuOpen(false); setHidden(true); }}>পোস্ট লুকান<span className="fb-menu-sub">এই পোস্ট আর দেখবেন না</span></button>
+          <button onClick={() => { setMenuOpen(false); toast('৩০ দিনের জন্য স্নুজ করা হয়েছে'); setHidden(true); }}>{p.author?.name || 'এই ব্যক্তিকে'} ৩০ দিন স্নুজ করুন<span className="fb-menu-sub">সাময়িকভাবে পোস্ট দেখা বন্ধ থাকবে</span></button>
+          <button onClick={async () => { setMenuOpen(false); await follow(); }}>{following ? 'আনফলো করুন' : 'আনফলো করুন'}<span className="fb-menu-sub">বন্ধু থাকবেন, পোস্ট কম দেখবেন</span></button>
+          <button onClick={() => { setMenuOpen(false); toast('আপনি এই লেখককে ফলো করেন বা পোস্টটি জনপ্রিয় বলে দেখানো হয়েছে'); }}>আমি কেন এই পোস্ট দেখছি?</button>
+        </>}
+        <button onClick={() => me ? save() : toast('আগে লগইন করুন')}>{p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}<span className="fb-menu-sub">পরে দেখার জন্য সেভ করা তালিকায় থাকবে</span></button>
+        <button aria-expanded={menuMore} onClick={() => setMenuMore(!menuMore)}>আরও {menuMore ? '▴' : '▾'}</button>
+        {menuMore && <>
+          <button onClick={copyShareText}>শেয়ারের লেখা কপি করুন</button>
+          {me && <FavoriteButton type="post" refId={p.id} />}
+          {me && p.author_id !== me.id && <button onClick={report}>রিপোর্ট করুন</button>}
+          {me && (p.author_id === me.id || me.role !== 'user') && <button onClick={() => setConfirmDelete(true)}>🗑 রিসাইকেল বিনে পাঠান</button>}
+          {me && <PostExtras post={p} me={me} go={go} onChange={onChange} />}
+        </>}
       </div></>}
       <div className="fb-post-body" onClick={detail ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,textarea,select,video,[role="button"]')) return; go('post', p.id); }} style={detail ? undefined : { cursor: 'pointer' }}>
       {p.type === 'news' && <>
-        <span className="pill">📰 {p.category || 'খবর'}{p.place ? ' · 📍' + p.place : ''}</span>
+        <span className="fb-news-cat">📰 {p.category || 'খবর'}{p.place ? ' · 📍' + p.place : ''}</span>
         <h2 data-no-i18n>{p.headline}</h2>
       </>}
       {(p.type === 'video' || p.type === 'reel') && p.title && <h3 data-no-i18n>{p.title}</h3>}
@@ -411,7 +423,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         <span className="fb-counts-right">
           {p.comment_count > 0 && <button className="linkbtn" onClick={() => {
             if (detail) commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            else setShowComments(true);
+            else go('post', p.id);
           }}>{fmtNum(p.comment_count)} মন্তব্য</button>}
           {p.share_count > 0 && <span>{fmtNum(p.share_count)} শেয়ার</span>}
         </span>
@@ -436,7 +448,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             {p.my_reaction
               ? <>{REACTIONS.find(([t]) => t === p.my_reaction)?.[1]}{' '}
                   {REACTIONS.find(([t]) => t === p.my_reaction)?.[2]}</>
-              : <><Icon name="like" size={22} filled /> {t(currentLang(), 'likeAction')}</>}
+              : <><Icon name="like" size={22} filled /> {t(currentLang(), 'likeAction')}{p.reaction_total > 0 ? ' ' + fmtNum(p.reaction_total) : ''}</>}
           </button>
         </span>
         <button onClick={() => {
@@ -444,13 +456,9 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
             commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             setTimeout(() => commentsRef.current
               ?.querySelector<HTMLInputElement>('.fb-comment-bar input')?.focus(), 350);
-          } else setShowComments(true);
-        }}><Icon name="comment" size={22} filled /> {t(currentLang(), 'comment')}</button>
-        <button onClick={() => setShowShare(true)}><Icon name="share" size={22} filled /> {t(currentLang(), 'share')}</button>
-        <button className={p.saved ? 'saved-on' : ''} aria-pressed={!!p.saved} disabled={saving}
-          title={p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}
-          onClick={() => me ? save() : toast('আগে লগইন করুন')}>
-          <Icon name="bookmark" size={22} filled /> {t(currentLang(), p.saved ? 'saved' : 'save')}</button>
+          } else go('post', p.id);
+        }}><Icon name="comment" size={22} filled /> {t(currentLang(), 'comment')}{p.comment_count > 0 ? ' ' + fmtNum(p.comment_count) : ''}</button>
+        <button onClick={() => setShowShare(true)}><Icon name="share" size={22} filled /> {t(currentLang(), 'share')}{p.share_count > 0 ? ' ' + fmtNum(p.share_count) : ''}</button>
       </div>
       {detail && (
         <div ref={commentsRef} className="fb-detail-comments">

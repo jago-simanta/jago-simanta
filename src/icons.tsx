@@ -148,6 +148,7 @@ export function BrandIcon({ name, size = 56 }: { name: string; size?: number }) 
     copy: <><circle cx="24" cy="24" r="24" fill="#e4e6eb" /><path d="M20.5 27.5l7-7M24.8 17.2l2.6-2.6a6.4 6.4 0 0 1 9 9l-2.6 2.6M23.2 30.8l-2.6 2.6a6.4 6.4 0 0 1-9-9l2.6-2.6" fill="none" stroke="#050505" strokeWidth="3.4" strokeLinecap="round" /></>,
     story: <><circle cx="24" cy="24" r="21.5" fill="none" stroke="#c9a227" strokeWidth="4" /><circle cx="24" cy="24" r="15" fill="#0d2a54" /><path d="M24 17v14M17 24h14" stroke="#fff" strokeWidth="4.4" strokeLinecap="round" /></>,
     group: <><circle cx="24" cy="24" r="24" fill="#0d2a54" /><circle cx="19" cy="19" r="5.4" fill="#fff" /><path d="M9.5 36c.9-5.4 4.6-8.2 9.5-8.2s8.6 2.8 9.5 8.2z" fill="#fff" /><circle cx="31.5" cy="20.5" r="4.4" fill="#e6c65c" /><path d="M30 28.4c4.3.5 7.3 3.1 8.1 7.6h-5.4c-.6-3.4-2-5.9-4.4-7.3z" fill="#e6c65c" /></>,
+    more: <><circle cx="24" cy="24" r="24" fill="#e4e6eb" /><circle cx="14" cy="24" r="3.2" fill="#050505" /><circle cx="24" cy="24" r="3.2" fill="#050505" /><circle cx="34" cy="24" r="3.2" fill="#050505" /></>,
     status: <><circle cx="24" cy="24" r="21.5" fill="none" stroke="#25d366" strokeWidth="4.5" strokeDasharray="9 6" /><circle cx="24" cy="24" r="13" fill="#25d366" /><path d="M24 17.5a6.5 6.5 0 0 0-5.6 9.8l-1.1 3.7 3.9-1A6.5 6.5 0 1 0 24 17.5z" fill="#fff" /></>,
   };
   return <svg className="brandicon" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">{inner[name]}</svg>;

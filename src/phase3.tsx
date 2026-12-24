@@ -240,7 +240,7 @@ export function CommentsBlock({ post, me, sheet, onChanged }: any) {
             <button type="button" className="fb-comment-ic" title="মেনশন (@)" aria-label="মেনশন"
               onClick={() => setBody(body + '@')}>@</button>
             <EmojiPicker onPick={(e) => setBody(body + e)} />
-            <label className="btn small grey" title="ছবি/GIF মন্তব্য">🖼<input type="file" accept="image/*" style={{ display: 'none' }}
+            <label className="fb-comment-ic fb-comment-gif" title="GIF মন্তব্য" aria-label="GIF">GIF<input type="file" accept="image/gif,image/*" style={{ display: 'none' }}
               onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return;
                 const r = await act(() => uploadFile(file), 'ছবি আপলোড হয়েছে'); if (r) setMediaUrl(r.url); }} /></label>
             <button className="btn small green" onClick={async () => {

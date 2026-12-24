@@ -1,4 +1,4 @@
-// JAGO SIMANTA — unified multi-platform spread system.
+// Jago Simanta — unified multi-platform spread system.
 // One switch list per upload, one owner-approval queue, one outbox ledger
 // (social_outbox, one row per post+platform). Facebook keeps its existing
 // worker/ledger columns (fb_*) and is mirrored into the unified view;

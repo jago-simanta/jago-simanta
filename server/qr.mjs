@@ -1,4 +1,4 @@
-// JAGO SIMANTA — minimal QR encoder written for this project (no external API,
+// Jago Simanta — minimal QR encoder written for this project (no external API,
 // no dependency). Byte mode, error-correction level M, versions 1–10 auto.
 // Returns a 0/1 module matrix (1 = dark), without quiet zone.
 const EC_M = {

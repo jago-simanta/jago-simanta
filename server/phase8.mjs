@@ -1,4 +1,4 @@
-// JAGO SIMANTA — Phase 8 backend: sports (staff-entered matches, predictions,
+// Jago Simanta — Phase 8 backend: sports (staff-entered matches, predictions,
 // favourite team, official external live-score links only), mosques directory,
 // emergency directory (seeded ONLY with well-known national helplines — local
 // numbers are user-submitted, never invented), property listings, biodata

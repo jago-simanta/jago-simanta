@@ -9,7 +9,7 @@
    names from the server) is NOT translated: elements marked
    data-no-i18n and form values are skipped, and only exact/fragment
    matches of known UI strings are replaced.
-   Brand stays "JAGO SIMANTA" in every language.
+   Brand stays "Jago Simanta" in every language.
    Languages without a dictionary honestly fall back to English UI
    (the language screen says so). Bengali mode uses the original UI,
    with a small English->Bengali map for hardcoded English labels. */
