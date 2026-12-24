@@ -3563,6 +3563,18 @@ try {
   check('fb6 feed route real chronological', appSrc.includes('function FeedView') && appSrc.includes("usePosts('/feed?tab=latest')") && appSrc.includes("view === 'feed'") && appSrc.includes("['feed', 'news'"));
   check('fb6 post counts reaction summary always', compSrc.includes('fb-counts') && compSrc.includes('fmtNum(p.reaction_total || 0)') && compSrc.includes('fmtNum(p.comment_count || 0)') && compSrc.includes('fmtNum(p.share_count || 0)'));
   check('fb6 friends search + suggestions under requests', appSrc.includes('fb-friends-searchbox') && appSrc.includes('placeholder="বন্ধু খুঁজুন"') && appSrc.includes("tab === 'requests' && (data.suggestions"));
+  check('composer geometry: colour/add-rows inside scroll body, body cannot collapse', (() => {
+    const body = fbcSrc.indexOf('className="fbcomp-body" ref={bodyRef}');
+    const who = fbcSrc.indexOf('fbcomp-who', body);
+    const colour = fbcSrc.indexOf('fbcomp-colourrow', body);
+    const add = fbcSrc.indexOf('fbcomp-addrows', body);
+    const bottom = fbcSrc.indexOf('fbcomp-bottom', body);
+    // body close tag sits between add-rows and the fixed bottom bar
+    const close = fbcSrc.lastIndexOf('</div>', bottom);
+    return body > -1 && who > body && colour > who && add > colour && close > add && bottom > close
+      && cssSrc.includes('.fbcomp-body{flex:1 1 auto;min-height:0}')
+      && cssSrc.includes('.fbcomp-colourrow,.fbcomp-addrows{flex:none}');
+  })());
   check('fb6 bottom nav kept phone order', appSrc.includes('fb-bottomnav') && appSrc.includes("[['home','home',L.home,0],['reels','reels',L.reels,0]"));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);

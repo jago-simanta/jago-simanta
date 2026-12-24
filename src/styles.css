@@ -1910,3 +1910,10 @@ input[type=range]{accent-color:var(--navy2)}
 .fbcomp-body{scroll-padding-top:0}
 .fb-friends-searchbox{padding:8px 12px;background:var(--card)}
 .fb-friends-searchbox .fbsearch-pill{width:100%;box-sizing:border-box}
+
+/* Composer geometry: only head + bottom are fixed flex rows; the body
+   (author/audience/caption/colour/add-rows) is the one scroll area and
+   must keep the remaining height, never collapse under fixed siblings. */
+.fbcomp-screen{min-height:0}
+.fbcomp-body{flex:1 1 auto;min-height:0}
+.fbcomp-colourrow,.fbcomp-addrows{flex:none}

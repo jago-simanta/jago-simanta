@@ -283,7 +283,9 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
               </div>))}
             {uploading > 0 && <div className="fbcomp-uploading">⏳ আপলোড হচ্ছে… ({uploading})</div>}
           </div>
-        </div>
+          {/* Colour + add-rows INSIDE the scroll body: as flex siblings
+              after it, their ~730px collapsed .fbcomp-body to ~0 height
+              on desktop, clipping author/audience/caption above them. */}
           <div className="fbcomp-colourrow" aria-label="পটভূমির রং ও মেনশন">
             <span className="fbcomp-colours" role="group" aria-label="পটভূমির রং">
               {['#0d2a54','#c62828','#2e7d32','#6a1b9a','#ef6c00','#00838f',''].map((c) => (
@@ -310,6 +312,7 @@ export function FbComposer({ me, initial, initialPanel, groupId, pageId, onClose
               {onNews && <button type="button" onClick={() => { consumeEdit(); onNews(); }}><span className="fbcomp-addic">📰</span>খবর আপলোড (আলাদা)</button>}
             </>
           </div>
+        </div>
         <div className="fbcomp-bottom">
           <button className="fbcomp-gallery" aria-label="গ্যালারি থেকে ছবি/ভিডিও"
             onClick={() => galleryRef.current?.click()}><Icon name="photo" size={24} /></button>
