@@ -1566,3 +1566,35 @@ input[type=range]{accent-color:var(--navy2)}
 /* Profile settings topbar: own avatar top-right (owner screenshot) */
 .fb-profilesettings-avatar{width:42px;height:42px;flex:none;display:flex;align-items:center;justify-content:center}
 .fb-profilesettings-avatar .avatar{border:2px solid var(--gold,#c9a227)}
+
+/* 2026-12-24 match pass (earlier live FB tour notes; navy/gold only) */
+.fb-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fb-section-head h2{margin:0;font-size:22px;font-weight:800}
+.fb-sheet-backdrop{position:fixed;inset:0;background:rgba(4,10,40,.45);z-index:90}
+.fb-sheet-backdrop.clear{background:transparent;z-index:89}
+.fb-post-sheet{position:fixed;left:0;right:0;bottom:0;z-index:91;margin:0;border:0;border-radius:16px 16px 0 0;padding:6px 8px calc(10px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto;box-shadow:0 -4px 24px rgba(0,0,0,.25)}
+.fb-post-sheet>button{min-height:48px;font-size:16px}
+@media(min-width:681px){.fb-post-sheet{left:50%;right:auto;transform:translateX(-50%);width:440px;border-radius:16px;bottom:24px}}
+.fb-acctwrap{position:relative;flex:0 0 auto;display:inline-flex}
+.fb-acctbtn{background:none;border:0;padding:0;cursor:pointer;border-radius:50%;display:inline-flex}
+.fb-acctmenu{position:absolute;top:calc(100% + 8px);right:0;z-index:92;width:300px;max-width:88vw;background:var(--card);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:8px}
+.fb-acctmenu>button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;color:var(--text);font-size:16px;padding:11px 10px;border-radius:8px;cursor:pointer}
+.fb-acctmenu>button:hover{background:var(--btn)}
+.fb-acctmenu .fb-accthead{box-shadow:0 1px 6px rgba(0,0,0,.14);margin-bottom:8px}
+.fb-accthead span{display:flex;flex-direction:column}
+.fb-skel{padding:14px}
+.fb-skel-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.fb-skel-ava{width:40px;height:40px;border-radius:50%;flex:none}
+.fb-skel-lines{flex:1;display:flex;flex-direction:column;gap:7px}
+.fb-skel-lines i{display:block;height:12px;border-radius:6px;width:42%}
+.fb-skel-lines i.short{width:26%}
+.fb-skel-bar{height:12px;border-radius:6px;margin:8px 0}
+.fb-skel-bar.short{width:64%}
+.fb-skel-media{height:190px;border-radius:10px;margin-top:12px}
+.fb-skel-ava,.fb-skel-lines i,.fb-skel-bar,.fb-skel-media{background:linear-gradient(100deg,var(--btn) 40%,var(--fb-line,#e4e6eb) 50%,var(--btn) 60%);background-size:200% 100%;animation:fbskel 1.3s infinite}
+@keyframes fbskel{to{background-position:-200% 0}}
+.fb-reel-railic{color:#fff;display:inline-flex;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.fb-messenger{display:grid;grid-template-columns:340px 1fr;gap:12px;align-items:start}
+.fb-msg-back{display:none;background:none;border:0;color:var(--text);font-size:16px;font-weight:700;cursor:pointer;align-items:center;gap:4px;padding:4px 0 10px}
+@media(max-width:900px){.fb-messenger{grid-template-columns:1fr}.fb-messenger.chat-open .fb-msg-list{display:none}.fb-msg-back{display:inline-flex}}
+.rightcol .card{background:transparent;box-shadow:none;border:0}

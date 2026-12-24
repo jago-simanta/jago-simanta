@@ -3127,7 +3127,7 @@ try {
     appSrc.includes('fb-composer-actions') && appSrc.includes('অনুভূতি')
     && fbcSrc.includes('initialPanel'));
   check('Create menu Post/Story/Reel/Live/Event/Page/Group',
-    appSrc.includes('create-menu-row') && appSrc.includes("['group', '👨‍👩‍👧', 'গ্রুপ'")
+    appSrc.includes('create-menu-row') && appSrc.includes("['group', 'friends', 'গ্রুপ'")
     && appSrc.includes('setCreateMenuOpen(true)'));
   check('Post/Next disabled until content',
     fbcSrc.includes('disabled={uploading > 0 || !hasContent')
@@ -3148,7 +3148,22 @@ try {
   check('per-page titles', appSrc.includes("' | JAGO SIMANTA'"));
   check('story label not clipped', cssSrc.includes('.fb-story-create-label{flex:1'));
   check('duplicate header bell removed (centre nav keeps one)',
-    !appSrc.includes('topicon desktop-only'));
+    (appSrc.match(/name="bell"/g) || []).length === 1);
+  // 2026-12-24 match pass vs earlier live FB tour notes
+  const compSrc2 = fs.readFileSync(new URL('../src/components.tsx', import.meta.url), 'utf8');
+  const cssSrc2 = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  check('phone header create desktop-only (name/search/photo)',
+    appSrc.includes('topicon desktop-only'));
+  check('avatar account dropdown profile/settings/language/logout',
+    appSrc.includes('fb-acctmenu') && appSrc.includes('আপনার প্রোফাইল দেখুন'));
+  check('post ... bottom sheet with backdrop',
+    compSrc2.includes('fb-post-sheet') && cssSrc2.includes('.fb-post-sheet{position:fixed'));
+  check('loading skeleton posts', compSrc2.includes('SkeletonPosts') && cssSrc2.includes('@keyframes fbskel'));
+  check('reels rail SVG icons, tap play/pause, no speed select',
+    appSrc.includes('fb-reel-railic"><Icon name="like"') && !appSrc.includes('aria-label="গতি"'));
+  check('messenger two-pane + phone back', appSrc.includes('fb-messenger') && cssSrc2.includes('.fb-messenger.chat-open'));
+  check('two tools not in left rail (menu only)',
+    !appSrc.includes("go('bookhouse')}><span>📚</span>"));
   // Icon weight + brand share row 2026-12-24 (owner: icons looked small)
   const iconsSrc = fs.readFileSync(new URL('../src/icons.tsx', import.meta.url), 'utf8');
   check('icons bold 2.5 stroke, render larger (24->28)',

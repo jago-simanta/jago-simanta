@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, setToken, getToken, uploadFile, User, Post } from './api';
-import { PostCard, Composer, Avatar, Empty, toast, errMsg, FbSheet } from './components';
+import { PostCard, Composer, Avatar, Empty, toast, errMsg, FbSheet, SkeletonPosts } from './components';
 import { FbComposer } from './fbcomposer';
 import { PrivacySheet, ConfirmSheet, UploadProgressCard } from './fbsheets';
 import { ProModeBenefits, ProDashboard } from './prodash';
@@ -79,6 +79,7 @@ export default function App() {
   const [msgUnread, setMsgUnread] = useState(0);
   const [createKind, setCreateKind] = useState<string | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [acctOpen, setAcctOpen] = useState(false);
   const [menuMore, setMenuMore] = useState(false);
   const [menuPages, setMenuPages] = useState<any[]>([]);
   const closeCreate = useBackClose(createKind === 'news', () => setCreateKind(null));
@@ -232,11 +233,21 @@ export default function App() {
           aria-label={t(lang, 'languageRegion')} onClick={() => go('language')}>
           🌐 {languageOption(lang)?.native || lang}</button>
         <button className="iconbtn desktop-only" title={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} aria-label={theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={21} /></button>
-        <button className="topicon" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateMenuOpen(true) : go('auth')}><Icon name="plusSquare" size={24} /></button>
+        <button className="topicon desktop-only" title={t(lang, 'create')} aria-label={t(lang, 'create')} onClick={() => me ? setCreateMenuOpen(true) : go('auth')}><Icon name="plusSquare" size={24} /></button>
         <button className="topicon" title={t(lang, 'search')} aria-label={t(lang, 'search')} onClick={() => go('search')}><Icon name="search" size={24} /></button>
-        {me ? <>
-          <span onClick={() => go('profile', me.id)} style={{ cursor: 'pointer', flex: '0 0 auto' }} title={t(lang, 'profile')}><Avatar user={me} size={38} /></span>
-        </> : <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>}
+        {me ? <span className="fb-acctwrap">
+          <button className="fb-acctbtn" aria-haspopup="menu" aria-expanded={acctOpen} title={t(lang, 'profile')}
+            onClick={() => setAcctOpen(!acctOpen)}><Avatar user={me} size={38} /></button>
+          {acctOpen && <><div className="fb-sheet-backdrop clear" onClick={() => setAcctOpen(false)} />
+          <div className="fb-acctmenu" role="menu">
+            <button className="fb-accthead" onClick={() => { setAcctOpen(false); go('profile', me.id); }}>
+              <Avatar user={me} size={44} /><span><b>{me.name}</b><span className="muted">আপনার প্রোফাইল দেখুন</span></span></button>
+            <button onClick={() => { setAcctOpen(false); go('settings'); }}><Icon name="gear" size={22} />{t(lang, 'settingsPrivacy')}</button>
+            <button onClick={() => { setAcctOpen(false); go('language'); }}><Icon name="globe" size={22} />{t(lang, 'languageRegion')}</button>
+            <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={22} />{theme === 'dark' ? t(lang, 'lightMode') : t(lang, 'darkMode')}</button>
+            <button onClick={async () => { setAcctOpen(false); try { await api('/auth/logout', 'POST', {}); } catch {} setToken(''); setMe(null); go('home'); toast('আল্লাহ হাফেজ 👋'); }}><Icon name="back" size={22} />{t(lang, 'logout')}</button>
+          </div></>}
+        </span> : <button className="btn small" onClick={() => go('auth')}>{t(lang, 'login')}</button>}
       </header>}
       {!hideChrome && <nav className="fb-tabbar" aria-label="প্রধান ট্যাব">
         {([['home', 'home', L.home], ['reels', 'reels', L.reels]] as const).map(([v, ic, label]) => (
@@ -257,14 +268,12 @@ export default function App() {
         <aside className="leftcol">
           <nav className="menu">
             {me && <button onClick={() => go('profile', me.id)}><Avatar user={me} size={30} /> {me.name}</button>}
-            <button className={view === 'bookhouse' ? 'active' : ''} onClick={() => go('bookhouse')}><span>📚</span> বইঘর</button>
-            <button className={view === 'sebaghar' ? 'active' : ''} onClick={() => go('sebaghar')}><span>🛎</span> সেবা ঘর</button>
             {menu.map(([v, ic, color, label]) => (
               <button key={v} className={view === v ? 'active' : ''} onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
                 <span className="menu-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={24} filled /></span> {label}
               </button>
             ))}
-            <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">👍 জাগো সীমান্ত ফেসবুক ফলো করুন</a>
+            <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer"><span className="menu-ic" style={{ color: '#0d2a54', background: '#0d2a541f' }}><Icon name="flag" size={24} filled /></span> ফেসবুকে ফলো করুন</a>
           </nav>
         </aside>
 
@@ -295,8 +304,8 @@ export default function App() {
           {view === 'prodash' && me && <ProDashboard me={me} go={go} pageId={viewId} />}
           {view === 'ads' && me && <Ads />}
           {view === 'business' && me && <Business go={go} />}
-          {view === 'saved' && me && <PostList me={me} go={go} path="/saved" title="🔖 সেভ করা পোস্ট" empty="কিছু সেভ করা নেই।" />}
-          {view === 'memories' && me && <PostList me={me} go={go} path="/memories" title="🕰 আপনার স্মৃতি (পুরনো পোস্ট)" empty="এখনো পুরনো পোস্ট নেই।" />}
+          {view === 'saved' && me && <PostList me={me} go={go} path="/saved" title="সেভ করা" empty="কিছু সেভ করা নেই।" />}
+          {view === 'memories' && me && <PostList me={me} go={go} path="/memories" title="স্মৃতি" empty="এখনো পুরনো পোস্ট নেই।" />}
           {view === 'search' && <Search me={me} go={go} />}
           {view === 'notifications' && me && <Notifications go={go} onViewed={() => setUnread(0)} />}
           {view === 'ai' && me && <AiAssistant />}
@@ -507,29 +516,23 @@ export default function App() {
         </main>
 
         <aside className="rightcol">
-          <div className="card"><h3>জাগো সীমান্ত</h3>
-            <p className="muted">সত্যের সন্ধানে, মানুষের পাশে।<br />সীমান্তের মানুষের নিজের প্ল্যাটফর্ম — খবর, ভিডিও, রিলস, গ্রুপ, পেজ, মার্কেটপ্লেস সব একসাথে।</p>
-          </div>
           <ContactsRail me={me} go={go} />
           <RightRail me={me} go={go} />
-          <div className="card"><h3>👍 ফেসবুকে ফলো করুন</h3>
-            <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">facebook.com/JagoSimanto</a>
-          </div>
         </aside>
       </div>
 
       {createMenuOpen && me && (
         <FbSheet title="তৈরি করুন" onClose={() => setCreateMenuOpen(false)}>
           <div className="create-menu">
-            {([['post', '📝', 'পোস্ট', () => setCreateKind('post')],
-              ['story', '⭕', 'স্টোরি', () => setCreateKind('story')],
-              ['reel', '🎬', 'রিল', () => setCreateKind('reel')],
-              ['live', '🔴', 'লাইভ', () => go('live')],
-              ['event', '📅', 'ইভেন্ট', () => go('events')],
-              ['page', '🚩', 'পেজ', () => go('pages')],
-              ['group', '👨‍👩‍👧', 'গ্রুপ', () => go('groups')]] as const).map(([k, ic, label, fn]) => (
+            {([['post', 'pencil', 'পোস্ট', () => setCreateKind('post')],
+              ['story', 'storiesPlus', 'স্টোরি', () => setCreateKind('story')],
+              ['reel', 'reels', 'রিল', () => setCreateKind('reel')],
+              ['live', 'video', 'লাইভ', () => go('live')],
+              ['event', 'calendar', 'ইভেন্ট', () => go('events')],
+              ['page', 'flag', 'পেজ', () => go('pages')],
+              ['group', 'friends', 'গ্রুপ', () => go('groups')]] as const).map(([k, ic, label, fn]) => (
               <button key={k} className="create-menu-row" onClick={() => { setCreateMenuOpen(false); fn(); }}>
-                <span className="create-menu-ic">{ic}</span><b>{label}</b><span className="fb-chev">›</span>
+                <span className="create-menu-ic"><Icon name={ic} size={26} /></span><b>{label}</b><span className="fb-chev">›</span>
               </button>))}
           </div>
         </FbSheet>)}
@@ -703,7 +706,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
           <button className="topicon" aria-label="বন্ধ করুন" onClick={closeComposerNews}><Icon name="close" size={22} /></button></div>
         <Composer kind="news" onDone={() => { closeComposerNews(); go('news'); }} />
       </div></div>}
-    {posts === null && <Empty text="লোড হচ্ছে…" />}
+    {posts === null && <SkeletonPosts />}
     {posts?.length === 0 && <Empty text="এখনো কোনো পোস্ট নেই। প্রথম পোস্টটি আপনিই করুন!" />}
     {posts?.map((post) => <React.Fragment key={post.id}>
       <PostCard post={post} me={me} go={go} onChange={load} />
@@ -718,15 +721,17 @@ function Section({ me, go, type, title, empty, composer }: any) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const shown = (posts || []).filter((p: Post) => !q || JSON.stringify([p.headline, p.title, p.body, p.description, p.hashtags, p.category, p.place, p.author?.name]).toLowerCase().includes(q.toLowerCase()));
-  return <div><div className="card"><h2>{title}</h2>
-    <div className="uploadbar">
-      <input placeholder="এই বিভাগে খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
-      {me ? <button className="btn" onClick={() => setOpen(!open)}>{open ? '✖ বন্ধ করুন' : '➕ আপলোড'}</button>
-        : <button className="btn" onClick={() => go('auth')}>➕ আপলোড</button>}
-    </div></div>
+  const [searchOpen, setSearchOpen] = useState(false);
+  return <div><div className="card fb-section-head"><h2>{title.replace(/^\S+\s/, '')}</h2>
+    <span className="row" style={{ gap: 8 }}>
+      <button className="topicon" title="এই বিভাগে খুঁজুন" aria-label="এই বিভাগে খুঁজুন" onClick={() => setSearchOpen(!searchOpen)}><Icon name="search" size={22} /></button>
+      <button className="topicon" title="আপলোড" aria-label="আপলোড" onClick={() => me ? setOpen(!open) : go('auth')}><Icon name="plusSquare" size={22} /></button>
+    </span></div>
+    {searchOpen && <div className="card" style={{ padding: '8px 12px' }}>
+      <input className="fbsearch-pill" autoFocus placeholder="এই বিভাগে খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
     {open && me && <FbComposer me={me} initial={composer} onClose={() => setOpen(false)}
       onDone={() => { setOpen(false); load(); }} />}
-    {posts === null && <Empty text="লোড হচ্ছে…" />}
+    {posts === null && <SkeletonPosts />}
     {posts?.length === 0 && <Empty text={empty} />}
     {posts && posts.length > 0 && shown.length === 0 && <Empty text="এই বিভাগে খুঁজে কিছু পাওয়া যায়নি।" />}
     {type === 'video' && <WatchTrending me={me} go={go} />}
@@ -746,13 +751,13 @@ function Reels({ me, go, lang = 'bn' }: any) {
     <button className="fb-reel-railbtn" aria-label="লাইক" onClick={async () => {
       if (!me) return go('auth');
       try { await api('/posts/' + p.id + '/react', 'POST', { type: 'like' }); load(); } catch (e) { errMsg(e); }
-    }}><span className="fb-reel-railic">👍</span><span>{p.reaction_total || ''}</span></button>
+    }}><span className="fb-reel-railic"><Icon name="like" size={28} filled /></span><span>{p.reaction_total || ''}</span></button>
     <button className="fb-reel-railbtn" aria-label="মন্তব্য" onClick={() => go('post', p.id)}>
-      <span className="fb-reel-railic">💬</span><span>{p.comment_count || ''}</span></button>
+      <span className="fb-reel-railic"><Icon name="comment" size={28} filled /></span><span>{p.comment_count || ''}</span></button>
     <button className="fb-reel-railbtn" aria-label="শেয়ার" onClick={() => go('post', p.id)}>
-      <span className="fb-reel-railic">↗</span><span>{p.share_count || ''}</span></button>
+      <span className="fb-reel-railic"><Icon name="share" size={28} filled /></span><span>{p.share_count || ''}</span></button>
     <button className="fb-reel-railbtn" aria-label="আরও অপশন" onClick={() => go('post', p.id)}>
-      <span className="fb-reel-railic">…</span><span /></button>
+      <span className="fb-reel-railic"><Icon name="dots" size={28} /></span><span /></button>
   </>;
   return <div className="fb-reels-page">
     <div className="fb-reels-topbar">
@@ -782,7 +787,8 @@ function Reels({ me, go, lang = 'bn' }: any) {
     {posts && posts.length > 0 && shown.length === 0 && <div className="fb-reels-empty">রিলসে খুঁজে কিছু পাওয়া যায়নি।</div>}
     <div className="reel-wrap">{shown.map((p) => (
       <div key={p.id} className="reel">
-        <video src={p.media_url} controls playsInline loop preload={isDataSaver() ? 'none' : 'metadata'}
+        <video src={p.media_url} playsInline loop muted autoPlay preload={isDataSaver() ? 'none' : 'metadata'}
+          onClick={(e: any) => { const v = e.currentTarget; if (v.paused) { v.muted = false; v.play(); } else v.pause(); }}
           onTimeUpdate={(e: any) => { const v = e.target;
             if (v.duration) setProg((prev) => ({ ...prev, [p.id]: v.currentTime / v.duration }));
             if (me && v.duration) api('/watch/progress', 'POST', { post_id: p.id, progress: v.currentTime / v.duration }).catch(() => {}); }} />
@@ -795,9 +801,6 @@ function Reels({ me, go, lang = 'bn' }: any) {
             {me && p.author_id !== me.id && <button className="fb-reel-follow" onClick={async () => {
               try { const r = await api('/follow', 'POST', { user_id: p.author_id }); toast(r.following ? 'ফলো করেছেন ✅' : 'আনফলো'); } catch (err) { errMsg(err); }
             }}>ফলো করুন</button>}
-            <select aria-label="গতি" style={{ width: 84, marginLeft: 'auto' }} defaultValue="1" onChange={(e) => {
-              const v = (e.target.closest('.reel') as any)?.querySelector('video'); if (v) v.playbackRate = Number(e.target.value);
-            }}><option value="0.5">0.5x</option><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
           </div>
           {p.title && <div style={{ marginTop: 6 }}>{p.title}</div>}
           {p.description && <div>{p.description}</div>}
@@ -843,10 +846,16 @@ function Stories({ me }: any) {
 
 function PostList({ me, go, path, title, empty }: any) {
   const { posts, load } = usePosts(path);
-  return <div><div className="card"><h2>{title}</h2></div>
-    {me && <SavedExtra me={me} go={go} />}
+  const [q, setQ] = useState('');
+  const shown = (posts || []).filter((p: Post) => !q || JSON.stringify([p.headline, p.title, p.body, p.author?.name]).toLowerCase().includes(q.toLowerCase()));
+  return <div><div className="card fb-section-head"><h2>{title}</h2></div>
+    <div className="card" style={{ padding: '8px 12px' }}>
+      <input className="fbsearch-pill" placeholder={title + ' খুঁজুন…'} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+    {me && path === '/saved' && <SavedExtra me={me} go={go} />}
+    {posts === null && <SkeletonPosts />}
     {posts?.length === 0 && <Empty text={empty} />}
-    {posts?.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={load} />)}</div>;
+    {posts && posts.length > 0 && shown.length === 0 && <Empty text="খুঁজে কিছু পাওয়া যায়নি।" />}
+    {shown.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={load} />)}</div>;
 }
 
 function Profile({ me, userId, go, setMe }: any) {
@@ -1153,6 +1162,7 @@ function Messenger({ me, initialUser }: { me: User; initialUser?: number }) {
   const [msgs, setMsgs] = useState<any[]>([]);
   const [text, setText] = useState('');
   const [typing, setTyping] = useState('');
+  const [cq, setCq] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
   const loadConvs = () => api('/conversations').then((r) => setConvs(r.conversations)).catch(errMsg);
   const loadMsgs = (cid: number) => api(`/conversations/${cid}/messages`).then((r) => setMsgs(r.messages)).catch(errMsg);
@@ -1188,10 +1198,12 @@ function Messenger({ me, initialUser }: { me: User; initialUser?: number }) {
       setMsgs([...msgs, r.message]); loadConvs();
     } catch (e) { errMsg(e); }
   };
-  return <div><div className="card"><h2>💬 মেসেঞ্জার</h2>
+  const shownConvs = convs.filter((c) => !cq || (c.other_name || c.title || '').toLowerCase().includes(cq.toLowerCase()));
+  return <div className={'fb-messenger' + (active ? ' chat-open' : '')}><div className="card fb-msg-list"><div className="fb-section-head" style={{ padding: 0 }}><h2>চ্যাট</h2></div>
+    <input className="fbsearch-pill" placeholder="মেসেঞ্জারে খুঁজুন…" value={cq} onChange={(e) => setCq(e.target.value)} style={{ margin: '8px 0' }} />
     <MessageRequests reload={loadConvs} />
     {convs.length === 0 && <p className="muted">কোনো কথোপকথন নেই। কারো প্রোফাইল থেকে "বার্তা" চাপুন।</p>}
-    {convs.map((c) => <div key={c.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+    {shownConvs.map((c) => <div key={c.id} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
       onClick={() => setActive(c.id)}>
       {c.is_group ? <span className="avatar">👨‍👩‍👧</span> : <Avatar user={{ name: c.other_name, avatar_url: c.other_avatar }} size={44} />}
       <div style={{ flex: 1, minWidth: 0 }}><b>{c.is_group ? '👨‍👩‍👧 ' + (c.title || 'গ্রুপ চ্যাট') : c.other_name}</b>
@@ -1202,7 +1214,8 @@ function Messenger({ me, initialUser }: { me: User; initialUser?: number }) {
     </div>)}
     <MessengerExtra me={me} active={active} setActive={setActive} reload={loadConvs} />
   </div>
-    {active && <div className="card">
+    {active && <div className="card fb-msg-chat">
+      <button className="fb-msg-back" onClick={() => setActive(null)}><Icon name="back" size={22} /> চ্যাট</button>
       {(() => { const c = convs.find((x) => x.id === active);
         return c && !c.is_group && c.other_id ? <div className="row" style={{ marginBottom: 8 }}>
           <b style={{ flex: 1, minWidth: 0 }}>{c.other_name}</b>

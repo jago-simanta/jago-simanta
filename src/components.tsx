@@ -335,7 +335,9 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         {(p.type === 'video' || p.type === 'reel') && <ChannelSubscribe userId={p.author_id} me={me} />}
         <button className="fb-headbtn" title="আরও অপশন" aria-label="আরও অপশন" onClick={() => setMenuOpen(!menuOpen)}><Icon name="dots" size={24} /></button>
       </div>
-      {menuOpen && <div className="fb-post-menu">
+      {menuOpen && <><div className="fb-sheet-backdrop" onClick={() => setMenuOpen(false)} />
+      <div className="fb-post-menu fb-post-sheet" role="menu" aria-label="পোস্টের অপশন">
+        <div className="fbsheet-grab" />
         <button onClick={() => { setMenuOpen(false); setHidden(true); }}>পোস্ট লুকান</button>
         <button onClick={copyShareText}>শেয়ারের লেখা কপি করুন</button>
         <button onClick={() => me ? save() : toast('আগে লগইন করুন')}>{p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}</button>
@@ -343,7 +345,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         {me && p.author_id !== me.id && <button onClick={report}>রিপোর্ট করুন</button>}
         {me && (p.author_id === me.id || me.role !== 'user') && <button onClick={() => setConfirmDelete(true)}>🗑 রিসাইকেল বিনে পাঠান</button>}
         {me && <PostExtras post={p} me={me} go={go} onChange={onChange} />}
-      </div>}
+      </div></>}
       <div className="fb-post-body" onClick={detail ? undefined : (e) => { if ((e.target as HTMLElement).closest('button,a,input,textarea,select,video,[role="button"]')) return; go('post', p.id); }} style={detail ? undefined : { cursor: 'pointer' }}>
       {p.type === 'news' && <>
         <span className="pill">📰 {p.category || 'খবর'}{p.place ? ' · 📍' + p.place : ''}</span>
@@ -417,7 +419,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
       {((p as any).fb_source === 'page_import' || p.type === 'video' || p.type === 'reel') &&
         <a className="btn" style={{ display: 'block', textAlign: 'center', margin: '8px 0' }}
           href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer">
-          👍 জাগো সীমান্ত ফেসবুক ফলো করুন</a>}
+          ফেসবুকে ফলো করুন</a>}
       <div className="fb-actions">
         <span className="fb-like-wrap" onMouseEnter={hoverIn} onMouseLeave={hoverOut}>
           {showReactions && <span className="fb-reaction-bar" role="menu" aria-label="রিঅ্যাকশন বেছে নিন">
@@ -691,4 +693,10 @@ export function Composer({ kind, groupId, pageId, onDone }: { kind: 'post' | 'vi
         <button className="btn" disabled={busy || !hasContent} onClick={submit}>{busy ? 'অপেক্ষা করুন…' : 'প্রকাশ করুন'}</button></div>
     </div>
   );
+}
+
+/* Facebook-style loading skeleton (grey shimmer post cards, no spinner text). */
+export function SkeletonPosts({ n = 3 }: { n?: number }) {
+  return <div aria-busy="true" aria-label="লোড হচ্ছে">{Array.from({ length: n }).map((_, i) => (
+    <div key={i} className="card fb-skel"><div className="fb-skel-head"><span className="fb-skel-ava" /><span className="fb-skel-lines"><i /><i className="short" /></span></div><div className="fb-skel-bar" /><div className="fb-skel-bar short" /><div className="fb-skel-media" /></div>))}</div>;
 }
