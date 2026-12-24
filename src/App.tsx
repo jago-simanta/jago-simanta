@@ -224,13 +224,17 @@ export default function App() {
   // Facebook full-screen screens carry their own back row — no white
   // top header / tab bar on Search, Language, Settings or Reels.
   const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'post'].includes(view);
-  const hideTopbar = hideChrome || ['menu', 'friends', 'findfriends', 'reels'].includes(view);
+  // Desktop keeps the fixed Facebook header on Friends / Find friends /
+  // Settings too (phone keeps its own back/title row — CSS hides this
+  // header there via .fb-topbar-desktoponly).
+  const desktopHeaderView = ['friends', 'findfriends', 'settings'].includes(view);
+  const hideTopbar = (hideChrome || ['menu', 'friends', 'findfriends', 'reels'].includes(view)) && !desktopHeaderView;
   const unknownCard = !KNOWN_VIEWS.has(view)
     || ((view === 'post' || view === 'profile') && !viewId);
 
   return (
     <div>
-      {!hideTopbar && <header className="topbar fb-topbar">
+      {!hideTopbar && <header className={'topbar fb-topbar' + (desktopHeaderView ? ' fb-topbar-desktoponly' : '')}>
         <img className="logo fb-header-logo" src="/logo.jpg?v=js2" alt="Jago Simanta" onClick={() => go('home')} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <div className="brandwrap" onClick={() => go('home')} style={{ cursor: 'pointer' }}>
           <div className="brand" data-no-i18n>Jago Simanta</div>
@@ -292,11 +296,16 @@ export default function App() {
         <aside className="leftcol">
           <nav className="menu">
             {me && <button onClick={() => go('profile', me.id)}><Avatar user={me} size={30} /> {me.name}</button>}
-            {menu.map(([v, ic, color, label]) => (
+            {(menuMore || menu.findIndex(([v]) => v === view) >= 8 ? menu : menu.slice(0, 8)).map(([v, ic, color, label]) => (
               <button key={v} className={view === v ? 'active' : ''} onClick={() => PUBLIC_VIEWS.includes(v) ? go(v) : needLogin(v)}>
                 <span className="menu-ic" style={{ color, background: color + '1f' }}><Icon name={ic} size={24} filled /></span> {label}
               </button>
             ))}
+            {menu.length > 8 && <button className="fb-rail-seemore" aria-expanded={menuMore}
+              onClick={() => setMenuMore(!menuMore)}>
+              <span className="menu-ic fb-rail-seemore-ic"><Icon name="chevronDown" size={22} /></span>
+              {menuMore ? 'কম দেখুন' : 'আরও দেখুন'}
+            </button>}
             <a href="https://www.facebook.com/JagoSimanto" target="_blank" rel="noreferrer"><span className="menu-ic" style={{ color: '#0d2a54', background: '#0d2a541f' }}><Icon name="flag" size={24} filled /></span> ফেসবুকে ফলো করুন</a>
           </nav>
         </aside>
@@ -675,6 +684,16 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
         <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
         <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
           <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#0d2a54"/><circle cx="8.6" cy="9.4" r="1.9" fill="#e6c65c"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#c9a227" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#040a28" opacity=".85"/></svg></span><span>ফটো</span></button>
+      </div>
+      {/* Desktop composer card (Facebook): divider, then Live video /
+          Photo-video / Feeling-activity. Phone keeps pill + ফটো only. */}
+      <div className="fb-composer-actions desktop-only">
+        <button className="fb-composer-act" onClick={() => me ? go('live') : go('auth')}>
+          <span className="fb-composer-act-ic fb-live-dot" aria-hidden="true">🔴</span><span>লাইভ ভিডিও</span></button>
+        <button className="fb-composer-act" onClick={openComposer}>
+          <Icon name="photo" size={24} /><span>{t(lang, 'addMedia')}</span></button>
+        <button className="fb-composer-act" onClick={() => me ? (setComposerPanel('feeling'), setComposerOpen(true)) : go('auth')}>
+          <span className="fb-composer-act-ic" aria-hidden="true">😊</span><span>অনুভূতি/কাজ</span></button>
       </div>
     </div>
     <div className="fb-stories" aria-label="স্টোরি">

@@ -3142,8 +3142,9 @@ try {
     && cssSrc.includes('@keyframes fbSheetUp{from{transform:translateY(60px)}to{transform:none}}'));
   check('post actions plain divider row (no grey pills)',
     cssSrc.includes('.fb-actions>button,.fb-like-wrap>button{background:transparent'));
-  check('composer Photo same row, no Live/Feeling row home',
-    appSrc.includes('fb-composer-photo') && !appSrc.includes('fb-composer-actions')
+  check('composer Photo same row phone; Live/Feeling row desktop-only',
+    appSrc.includes('fb-composer-photo') && appSrc.includes('fb-composer-actions desktop-only')
+    && cssSrc.includes('.desktop-only{display:none!important}')
     && fbcSrc.includes('initialPanel'));
   check('Create menu Post/Story/Reel/Live/Event/Page/Group',
     appSrc.includes('create-menu-row') && appSrc.includes("['group', 'friends', 'গ্রুপ'")
@@ -3589,6 +3590,10 @@ try {
   check('friends numerals Bengali', appSrc.includes('{bnNum(onlineCount)} অনলাইন') && appSrc.includes('{bnNum(cleanRequests.length)}') && appSrc.includes('({bnNum(yourList.length)})') && appSrc.includes('bnNum(u.mutual_count)') && !appSrc.includes("mins + 'm'") && phase3Src.includes('bnNum(u.mutual)'));
   check('admin numerals Bengali', appSrc.includes('{bnNum(stats.users)}') && appSrc.includes('{bnNum(fb.counts.pending)}') && appSrc.includes('bnNum(pl.counts.posted)') && phase3Src.includes('{bnNum(stats.dau)}') && phase3Src.includes('({bnNum(verifs.length)})') && phase5Src.includes('{bnNum(t.count)}') && phase5Src.includes('bnNum(h)'));
   check('marketplace/saved/video emoji subheadings removed', ['<h3>পছন্দের পণ্য</h3>','<h3>আমার কার্ট</h3>','<h3>বিক্রেতা ড্যাশবোর্ড</h3>','<h3>সংগ্রহ (Collections)</h3>','<h3>সংরক্ষিততে খুঁজুন</h3>','<h3>এই দিনে (স্মৃতি)</h3>','<h3>দেখার ইতিহাস</h3>','<h3>আমার প্লেলিস্ট</h3>'].every((x)=>phase3Src.includes(x)) && phase4Src.includes('<h3>ট্রেন্ডিং ভিডিও</h3>') && !phase3Src.includes('<h3>❤️ পছন্দের পণ্য</h3>') && !phase3Src.includes('<h3>📁 সংগ্রহ') && !phase4Src.includes('<h3>🔥 ট্রেন্ডিং ভিডিও</h3>'));
+  check('desktop header on friends/findfriends/settings, phone hides it', appSrc.includes("const desktopHeaderView = ['friends', 'findfriends', 'settings'].includes(view)") && appSrc.includes('fb-topbar-desktoponly') && cssSrc.includes('@media(max-width:680px){\n  .fb-topbar-desktoponly{display:none!important}') && cssSrc.includes('.fb-friends-burger{display:none}'));
+  check('desktop composer card live/photo/feeling divider row', appSrc.includes('fb-composer-actions desktop-only') && appSrc.includes('লাইভ ভিডিও') && appSrc.includes("setComposerPanel('feeling')") && appSrc.includes("me ? go('live') : go('auth')") && cssSrc.includes('.fb-feed .fb-composer-photo{display:none}'));
+  check('desktop post flat actions, counts not duplicated', cssSrc.includes('.fb-actions{gap:0;border-top:1px solid var(--fb-line,var(--border));\n    border-bottom:1px solid var(--fb-line,var(--border));') && cssSrc.includes('.fb-actions>button,.fb-like-wrap>button{background:transparent;') && cssSrc.includes('.fb-pill-count{display:none}') && cssSrc.includes('.fb-actions>button,.fb-like-wrap>button{width:100%;background:var(--btn);border-radius:999px;height:38px}'));
+  check('left rail see more/less fold', appSrc.includes('menu.slice(0, 8)') && appSrc.includes('fb-rail-seemore') && appSrc.includes("menuMore ? 'কম দেখুন' : 'আরও দেখুন'") && appSrc.includes('aria-expanded={menuMore}') && cssSrc.includes('.fb-rail-seemore[aria-expanded=true] .fb-rail-seemore-ic{transform:rotate(180deg)}'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

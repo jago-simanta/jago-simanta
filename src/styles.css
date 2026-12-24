@@ -1967,3 +1967,34 @@ input[type=range]{accent-color:var(--navy2)}
   .fb-topbar .tagline{display:none}
   .fb-header-search{flex-basis:190px}
 }
+
+/* Desktop round: header on Friends/Find friends/Settings, composer-card
+   Live/Photo/Feeling divider row, flat post actions, left-rail See more.
+   Phone (max-width:680px) keeps its own rows, grey pill actions with
+   counts, pill + ফটো composer and bottom nav — untouched. */
+@media(max-width:680px){
+  .fb-topbar-desktoponly{display:none!important}
+}
+@media(min-width:681px){
+  /* Friends section title stays under the fixed header; its hamburger
+     duplicates the header, so only title + search remain. */
+  .fb-friends-burger{display:none}
+  /* Composer card: actions row replaces the inline ফটো button. */
+  .fb-feed .fb-composer-photo{display:none}
+  .fb-composer-actions{margin-top:10px;padding-top:4px}
+  .fb-composer-act .svgicon{color:var(--navy2,#0d2a54)}
+  .fb-live-dot{font-size:15px}
+  /* Post actions flat between dividers (Facebook desktop); counts live
+     in the counts row above, not duplicated inside the buttons. */
+  .fb-actions{gap:0;border-top:1px solid var(--fb-line,var(--border));
+    border-bottom:1px solid var(--fb-line,var(--border));
+    margin:0 12px 6px;padding:2px 0}
+  .fb-actions>button,.fb-like-wrap>button{background:transparent;
+    border-radius:8px;width:100%}
+  .fb-actions>button:hover,.fb-like-wrap>button:hover{background:var(--btn)}
+  .fb-pill-count{display:none}
+  /* Left rail See more / See less chevron flips when expanded. */
+  .fb-rail-seemore-ic{background:var(--btn);color:var(--text);
+    transition:transform .15s}
+  .fb-rail-seemore[aria-expanded=true] .fb-rail-seemore-ic{transform:rotate(180deg)}
+}
