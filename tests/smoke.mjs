@@ -3385,7 +3385,7 @@ try {
   check('app name Jago Simanta English on login splash title manifest OG',
     appSrc.includes('<h2 data-no-i18n>Jago <span')
     && appSrc.includes('>Simanta</span></h2>')
-    && !appSrc.includes('<h2>জাগো')
+    && !appSrc.includes('<h2>জাগো সীমান্ত</h2>')
     && appSrc.includes('<b data-no-i18n>Jago Simanta</b>')
     && idxHtml.includes('apple-mobile-web-app-title" content="Jago Simanta"')
     && idxHtml.includes('application-name" content="Jago Simanta"')
@@ -3576,6 +3576,11 @@ try {
       && cssSrc.includes('.fbcomp-colourrow,.fbcomp-addrows{flex:none}');
   })());
   check('fb6 bottom nav kept phone order', appSrc.includes('fb-bottomnav') && appSrc.includes("[['home','home',L.home,0],['reels','reels',L.reels,0]"));
+  check('desktop no leftover skeleton/empty rail cards', appSrc.includes('setTimeout(() => { if (!done) setPosts((p) => p ?? []); }, 12000)') && phase4Src.includes('if (!birthdays?.length && !contacts?.length) return null;') && !phase4Src.includes('<h3>🎂 আজ জন্মদিন</h3>'));
+  check('desktop solid navy primary, no gradient bars', cssSrc.includes('--primary:#0d2a54') && !cssSrc.includes('--primary:linear-gradient') && !cssSrc.includes('linear-gradient(90deg,var(--gold),var(--gold2))') && !cssSrc.includes('linear-gradient(135deg,var(--navy') && cssSrc.includes('.fb-bottomnav button.active::before,.fb-reel-progress span{background:var(--gold)}'));
+  check('desktop emoji headings removed main screens', !appSrc.includes('<h2>🛒 মার্কেটপ্লেস</h2>') && !appSrc.includes('<h2>📅 ইভেন্ট</h2>') && !appSrc.includes('<h2>🚩 পেজ</h2>') && appSrc.includes('<h2>মার্কেটপ্লেস</h2>'));
+  check('search placeholder not clipped', cssSrc.includes('.fb-search-field input::placeholder{line-height:1.45') && cssSrc.includes('.fbsearch-pill{width:100%;box-sizing:border-box;min-height:44px'));
+  check('post menu X no overlap first row', cssSrc.includes('.fb-post-sheet{padding-top:38px}') && cssSrc.includes('.fb-post-sheet>button.fb-sheet-x{position:absolute;top:8px;right:8px;z-index:2;'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

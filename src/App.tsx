@@ -564,7 +564,10 @@ export default function App() {
 
 function usePosts(path: string) {
   const [posts, setPosts] = useState<Post[] | null>(null);
-  const load = () => api(path).then((r) => setPosts(r.posts)).catch((e) => { errMsg(e); setPosts([]); });
+  const load = () => { let done = false;
+    const timer = setTimeout(() => { if (!done) setPosts((p) => p ?? []); }, 12000);
+    api(path).then((r) => { done = true; clearTimeout(timer); setPosts(r.posts); })
+      .catch((e) => { done = true; clearTimeout(timer); errMsg(e); setPosts([]); }); };
   useEffect(() => { load(); }, [path]);
   return { posts, load };
 }
@@ -887,7 +890,7 @@ function Stories({ me, go }: any) {
             setReply(''); toast('উত্তর পাঠানো হয়েছে ✅'); } catch (e) { errMsg(e); } }}>পাঠান</button>
       </div>}
     </div>}
-    <div className="card"><h2>⭕ স্টোরি</h2><p className="muted">স্টোরি ২৪ ঘণ্টা পর নিজে থেকে মুছে যায়।</p>
+    <div className="card"><h2>স্টোরি</h2><p className="muted">স্টোরি ২৪ ঘণ্টা পর নিজে থেকে মুছে যায়।</p>
     {me && <button className="btn" onClick={() => setOpen(!open)}>{open ? '✖ বন্ধ করুন' : '➕ স্টোরি দিন'}</button>}
     {open && me && <><input placeholder="স্টোরিতে লিখুন…" value={body} onChange={(e) => setBody(e.target.value)} />
       <select value={aud} onChange={(e) => setAud(e.target.value)}>
@@ -1389,7 +1392,7 @@ function Groups({ me, go, groupId }: any) {
   const join = async (id: number) => { try { const r = await api(`/groups/${id}/join`, 'POST', {}); toast(r.joined ? 'যোগ দিয়েছেন ✅' : 'গ্রুপ ছেড়েছেন'); load(); if (detail) open(id); } catch (e) { errMsg(e); } };
   if (detail) return <div>
     <button className="btn small grey" onClick={() => setDetail(null)}>⬅ সব গ্রুপ</button>
-    <div className="card" style={{ marginTop: 10 }}><h2>👨‍👩‍👧 {detail.group.name}</h2>
+    <div className="card" style={{ marginTop: 10 }}><h2>{detail.group.name}</h2>
       <p>{detail.group.description}</p>
       <div className="muted">মালিক: {detail.group.owner_name} · {detail.members.length} সদস্য · {detail.group.privacy === 'public' ? 'সবার জন্য' : 'ব্যক্তিগত'}</div>
       <button className="btn small" style={{ marginTop: 8 }} onClick={() => join(detail.group.id)}>{detail.group.joined ? 'গ্রুপ ছাড়ুন' : 'যোগ দিন'}</button>
@@ -1487,7 +1490,7 @@ function Pages({ me, go, pageId }: any) {
   const follow = async (id: number) => { try { const r = await api(`/pages/${id}/follow`, 'POST', {}); toast(r.following ? 'ফলো করেছেন ✅' : 'আনফলো'); load(); if (detail) open(id); } catch (e) { errMsg(e); } };
   if (detail) return <div>
     <button className="btn small grey" onClick={() => setDetail(null)}>⬅ সব পেজ</button>
-    <div className="card" style={{ marginTop: 10 }}><h2>🚩 {detail.page.name}</h2>
+    <div className="card" style={{ marginTop: 10 }}><h2>{detail.page.name}</h2>
       <p>{detail.page.description}</p>
       <div className="muted">{detail.page.category} · {detail.page.follower_count} ফলোয়ার · মালিক: {detail.page.owner_name}</div>
       <button className="btn small green" style={{ marginTop: 8 }} onClick={() => follow(detail.page.id)}>{detail.page.following ? 'আনফলো' : 'ফলো করুন'}</button>
@@ -1501,7 +1504,7 @@ function Pages({ me, go, pageId }: any) {
     {detail.posts.length === 0 && <Empty text="পেজে এখনো পোস্ট নেই।" />}
     {detail.posts.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={() => open(detail.page.id)} />)}
   </div>;
-  return <div><div className="card"><h2>🚩 পেজ</h2>
+  return <div><div className="card"><h2>পেজ</h2>
     <div className="fb-steps" aria-hidden>{[0, 1, 2].map((i) =>
       <span key={i} className={step >= i ? 'on' : ''} />)}</div>
     {step === 0 && <div style={{ textAlign: 'center', padding: '10px 4px' }}>
@@ -1555,7 +1558,7 @@ function Market({ me, go }: any) {
     const note = prompt('বিক্রেতাকে বার্তা (ঐচ্ছিক)') || '';
     try { const r = await api(`/products/${id}/order`, 'POST', { note }); toast(r.note); } catch (e) { errMsg(e); }
   };
-  return <div><div className="card"><h2>🛒 মার্কেটপ্লেস</h2>
+  return <div><div className="card"><h2>মার্কেটপ্লেস</h2>
     <div className="row"><input placeholder="পণ্য খুঁজুন…" value={q} onChange={(e) => setQ(e.target.value)} />
       <button className="btn small" onClick={() => load(q)}>খুঁজুন</button></div>
     <p className="muted">এখানে অর্ডার মানে বিক্রেতার কাছে জিজ্ঞাসা/অর্ডার রেকর্ড — কোনো টাকা কাটা হয় না। কথা বলে, দেখে-শুনে কিনুন।</p>
@@ -1623,7 +1626,7 @@ function Events({ me }: any) {
   const rsvp = async (id: number, status: string) => { try { await api(`/events/${id}/rsvp`, 'POST', { status }); load(); } catch (e) { errMsg(e); } };
   const privacyLabel: Record<string, string> = {
     public: '🌍 সবার জন্য', friends: '👥 বন্ধুদের জন্য', private: '🔒 শুধু আমি' };
-  return <div><div className="card"><h2>📅 ইভেন্ট</h2>
+  return <div><div className="card"><h2>ইভেন্ট</h2>
     {me && !creating && <button className="fb-bigblue" onClick={() => setCreating(true)}>➕ ইভেন্ট তৈরি করুন</button>}
     {me && creating && <div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -1736,7 +1739,7 @@ function Games({ me }: any) {
     };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
   }, []);
-  return <div><div className="card"><h2>🎮 গেম — সাপ খেলা (Snake)</h2>
+  return <div><div className="card"><h2>গেম — সাপ খেলা (Snake)</h2>
     <p className="muted">লাল খাবার খান, দেয়ালে বা নিজের গায়ে লাগলে শেষ। মোবাইলে নিচের বোতাম, কম্পিউটারে তীর চিহ্ন (arrow keys)।</p>
     <canvas ref={canvasRef} className="game" width={320} height={320} />
     <div className="row" style={{ marginTop: 8 }}><button className="btn" onClick={start}>▶ খেলা শুরু</button><b>স্কোর: {score}</b></div>
@@ -1762,7 +1765,7 @@ function Creator({ go }: any) {
   if (!data) return <Empty text="লোড হচ্ছে…" />;
   const apply = async () => { try { const r = await api('/creator/apply', 'POST', f); toast(r.note); load(); } catch (e) { errMsg(e); } };
   const payout = async () => { try { const r = await api('/creator/payout', 'POST', { amount: Number(amount) }); toast(r.note); load(); } catch (e) { errMsg(e); } };
-  return <div><div className="card"><h2>⭐ ক্রিয়েটর ড্যাশবোর্ড</h2>
+  return <div><div className="card"><h2>ক্রিয়েটর ড্যাশবোর্ড</h2>
     <button className="fb-bigblue" style={{ borderRadius: 999, marginTop: 0 }}
       onClick={() => go('prodash')}>📊 প্রফেশনাল ড্যাশবোর্ড (ইনসাইট ও আর্নিং)</button>
     <div className="grid2">
@@ -1803,7 +1806,7 @@ function Ads() {
   const create = async () => { try { await api('/ads/campaigns', 'POST', { ...f, budget: Number(f.budget) }); toast('ক্যাম্পেইন তৈরি হয়েছে (খসড়া)'); load(); } catch (e) { errMsg(e); } };
   const setStatus = async (id: number, status: string) => { try { await api(`/ads/campaigns/${id}/status`, 'PATCH', { status }); load(); } catch (e) { errMsg(e); } };
   const addAd = async (id: number) => { try { await api(`/ads/campaigns/${id}/ads`, 'POST', adF[id] || {}); toast('বিজ্ঞাপন যোগ হয়েছে'); load(); } catch (e) { errMsg(e); } };
-  return <div><div className="card"><h2>📣 বিজ্ঞাপন</h2><p className="muted">{data.note}</p>
+  return <div><div className="card"><h2>বিজ্ঞাপন</h2><p className="muted">{data.note}</p>
     <input placeholder="ক্যাম্পেইনের নাম" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
     <input placeholder="উদ্দেশ্য (যেমন: পেজে ফলোয়ার বাড়ানো)" value={f.objective} onChange={(e) => setF({ ...f, objective: e.target.value })} />
     <input placeholder="বাজেট (টাকা)" type="number" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} />
@@ -1838,7 +1841,7 @@ function Business({ go }: any) {
     try { const r = await api('/payments/intent', 'POST', { provider: 'bkash', amount: 100, purpose: 'test' }); toast(r.note); load(); }
     catch (e) { errMsg(e); }
   };
-  return <div><div className="card"><h2>💼 বিজনেস স্যুট</h2>
+  return <div><div className="card"><h2>বিজনেস স্যুট</h2>
     <div className="row"><input placeholder="ব্যবসার নাম" value={name} onChange={(e) => setName(e.target.value)} />
       <button className="btn" onClick={create}>তৈরি করুন</button></div>
     {data.businesses.map((b: any) => <div key={b.id}>🏢 {b.name}</div>)}
@@ -2131,7 +2134,7 @@ function AiAssistant() {
       setChat((c) => [...c, { role: 'ai', text: r.answer + '\n(' + r.note + ')' }]);
     } catch (e) { errMsg(e); }
   };
-  return <div className="card"><h2>🤖 জাগো সীমান্ত AI</h2>
+  return <div className="card"><h2>জাগো সীমান্ত AI</h2>
     <div className="chatbox">{chat.map((m, i) => (
       <div key={i} className={'msg' + (m.role === 'me' ? ' mine' : '')} style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>))}</div>
     <div className="row"><input placeholder="প্রশ্ন লিখুন…" value={q} onChange={(e) => setQ(e.target.value)}
@@ -2149,7 +2152,7 @@ function Support({ me }: any) {
   const create = async () => { try { await api('/support', 'POST', f); toast('টিকিট পাঠানো হয়েছে ✅'); setF({ subject: '', body: '' }); load(); } catch (e) { errMsg(e); } };
   const sendReply = async (id: number) => { try { await api(`/support/${id}/reply`, 'POST', { body: reply[id] }); load(); } catch (e) { errMsg(e); } };
   const close = async (id: number) => { try { await api(`/support/${id}/close`, 'POST', {}); load(); } catch (e) { errMsg(e); } };
-  return <div><div className="card"><h2>🆘 সাপোর্ট ও সাহায্য কেন্দ্র</h2>
+  return <div><div className="card"><h2>সাপোর্ট ও সাহায্য কেন্দ্র</h2>
     <details><summary>খবর কীভাবে আপলোড করব?</summary><p className="muted">নিচের বারে "খবর" → "➕ আপলোড" → শিরোনাম, ক্যাটাগরি, জায়গা, বিস্তারিত, ছবি দিয়ে প্রকাশ করুন।</p></details>
     <details><summary>রিলস কোথায় যাবে?</summary><p className="muted">রিল শুধু রিলস বিভাগেই দেখায়, খবরে খবরই — প্রতিটা বিভাগে শুধু সেই বিভাগের জিনিস।</p></details>
     <details><summary>আয়/টাকা কবে পাব?</summary><p className="muted">আয় শুধু যাচাই করা আসল রেকর্ড থেকে হয়। পেমেন্ট মাধ্যম যুক্ত না হওয়া পর্যন্ত টাকা লেনদেন হয় না।</p></details>
@@ -2869,7 +2872,7 @@ function Admin({ me }: any) {
   const call = async (path: string, method: string, body: any, msg?: string) => {
     try { const r = await api(path, method, body); toast(msg || r.note || 'হয়েছে ✅'); load(); } catch (e) { errMsg(e); }
   };
-  return <div><div className="card"><h2>🛡 অ্যাডমিন কন্ট্রোল সেন্টার</h2>
+  return <div><div className="card"><h2>অ্যাডমিন কন্ট্রোল সেন্টার</h2>
     {stats && <div className="statgrid">
       <div>👥 ব্যবহারকারী: <b>{stats.users}</b></div><div>📝 পোস্ট: <b>{stats.posts}</b></div>
       <div>💬 মন্তব্য: <b>{stats.comments}</b></div><div>💌 বার্তা: <b>{stats.messages}</b></div>

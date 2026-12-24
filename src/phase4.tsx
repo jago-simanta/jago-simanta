@@ -477,22 +477,19 @@ export function ContactsRail({ me, go }: any) {
     api('/birthdays/today').then((r: any) => setBirthdays(r.birthdays || r.users || [])).catch(() => setBirthdays([]));
   }, [me]);
   if (!me) return null;
+  if (!birthdays?.length && !contacts?.length) return null;
   return <div>
-    <div className="card"><h3>🎂 আজ জন্মদিন</h3>
-      {birthdays === null && <p className="muted">লোড হচ্ছে…</p>}
-      {birthdays?.length === 0 && <p className="muted">আজ কারো জন্মদিন নেই। (জন্মতারিখ দেওয়া থাকলেই এখানে আসবে)</p>}
+    {!!birthdays?.length && <div className="card"><h3>আজ জন্মদিন</h3>
       {(birthdays || []).map((u: any) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
         <Avatar4 user={u} size={30} /><b style={{ flex: 1, cursor: 'pointer' }} onClick={() => go('profile', u.id)}>🎂 {u.name}</b>
         <button className="btn small grey" title="শুভেচ্ছা পাঠান" onClick={() => go('messenger', u.id)}>💬</button></div>)}
-    </div>
-    <div className="card"><h3>📇 যোগাযোগ (Contacts)</h3>
-      {contacts === null && <p className="muted">লোড হচ্ছে…</p>}
-      {contacts?.length === 0 && <p className="muted">যোগাযোগ তালিকা খালি — বন্ধু যোগ করলে এখানে আসবে।</p>}
+    </div>}
+    {!!contacts?.length && <div className="card"><h3>যোগাযোগ (Contacts)</h3>
       {(contacts || []).slice(0, 12).map((u: any) => <div key={u.id} className="row" style={{ padding: '4px 0' }}>
         <Avatar4 user={u} size={30} />
         <b style={{ flex: 1, cursor: 'pointer', minWidth: 0 }} onClick={() => go('profile', u.id)}>{u.online ? '🟢 ' : ''}{u.name}</b>
         <button className="btn small grey" title="বার্তা পাঠান" onClick={() => go('messenger', u.id)}>💬</button></div>)}
-    </div>
+    </div>}
   </div>;
 }
 
