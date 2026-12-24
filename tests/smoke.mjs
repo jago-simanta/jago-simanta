@@ -3408,7 +3408,7 @@ try {
     compSrc.includes("else go('post', p.id)")
     && compSrc.includes("opt('more', 'আরও'"));
   check('search suggested people + recent layout',
-    appSrc.includes('প্রস্তাবিত মানুষ') && appSrc.includes('fb-search-suggested')
+    appSrc.includes('যাদেরকে আপনি চিনতে পারেন') && appSrc.includes('fb-search-suggested')
     && appSrc.includes('>সাম্প্রতিক</b>'));
   check('composer add rows Live/Background/Camera/GIF/Poll/More, location search',
     fbcSrc.includes('fbcomp-addrows') && fbcSrc.includes('লাইভ ভিডিও')
@@ -3616,6 +3616,10 @@ try {
     && cssSrc.includes('.fb-settings-leftnav{display:none}')
     && cssSrc.includes('.fb-settings-layout{display:grid;grid-template-columns:270px minmax(0,1fr)')
     && cssSrc.includes('.fb-settings-leftnav{display:block;position:sticky;top:70px'));
+  check('phone notifications no duplicate search', !appSrc.includes("fb-roundbtn\" title=\"খুঁজুন\"") && appSrc.includes('<h2 style={{ margin: 0 }}>নোটিফিকেশন</h2>'));
+  check('profile loading not stuck, retry', appSrc.includes('প্রোফাইল লোড হয়নি।') && appSrc.includes('আবার চেষ্টা করুন') && appSrc.includes('setLoadError(true)'));
+  check('composer avatar real photo', appSrc.includes('fb-composer-avatar') && appSrc.includes('src={me.avatar_url}') && cssSrc.includes('.fb-composer-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover'));
+  check('search people you may know add friend', appSrc.includes('যাদেরকে আপনি চিনতে পারেন') && appSrc.includes('fb-search-addfriend') && appSrc.includes("api('/friends/request', 'POST', { user_id: u.id })"));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

@@ -707,7 +707,7 @@ function Home({ me, go, lang = 'bn' }: { me: User | null; go: any; lang?: string
     <div className="fb-composer">
       <div className="fb-composer-row">
         <span onClick={() => me ? go('profile', me.id) : go('auth')} style={{ cursor: 'pointer', flex: '0 0 auto' }}>
-          {me ? <Avatar user={me} size={40} online /> : <span className="fb-composer-guestavatar"><Icon name="user" size={24} /></span>}</span>
+          {me ? (me.avatar_url ? <span className="avatar-wrap" style={{width:40,height:40}}><img className="fb-composer-avatar" src={me.avatar_url} alt={me.name} /><span className="avatar-dot" aria-label="অনলাইন" /></span> : <Avatar user={me} size={40} online />) : <span className="fb-composer-guestavatar"><Icon name="user" size={24} /></span>}</span>
         <button className="fb-composer-pill" onClick={openComposer}>{t(lang, 'whatsOnMind')}</button>
         <button className="fb-composer-photo" title={t(lang, 'addMedia')} aria-label={t(lang, 'addMedia')} onClick={openComposer}>
           <span className="fb-photo-multi" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="#0d2a54"/><circle cx="8.6" cy="9.4" r="1.9" fill="#e6c65c"/><path d="M3 17.5l5.4-4.8 3.8 3.3 3.1-2.7L21 18.2v1.3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#c9a227" opacity=".92"/><path d="M3 17.5l5.4-4.8 3.8 3.3-2.7 2.4H3z" fill="#040a28" opacity=".85"/></svg></span><span>ফটো</span></button>
@@ -991,9 +991,17 @@ function Profile({ me, userId, go, setMe }: any) {
   const [thoughtEdit, setThoughtEdit] = useState(false);
   const [thoughtText, setThoughtText] = useState('');
   const [f, setF] = useState<any>({});
-  const load = () => api('/users/' + userId).then((r) => { setData(r); setF(r.user); }).catch(errMsg);
-  useEffect(() => { load(); }, [userId]);
-  if (!data) return <Empty text="লোড হচ্ছে…" />;
+  const [loadError, setLoadError] = useState(false);
+  const load = () => { setLoadError(false);
+    return api('/users/' + userId).then((r) => { setData(r); setF(r.user); })
+      .catch((e) => { setLoadError(true); errMsg(e); }); };
+  useEffect(() => { setData(null); load();
+    const t = setTimeout(() => setData((d: any) => { if (!d) setLoadError(true); return d; }), 12000);
+    return () => clearTimeout(t); }, [userId]);
+  if (!data) return loadError
+    ? <div className="card empty"><p>প্রোফাইল লোড হয়নি।</p>
+        <button className="btn" onClick={() => load()}>আবার চেষ্টা করুন</button></div>
+    : <Empty text="লোড হচ্ছে…" />;
   const u: User = data.user; const rel = data.relation || {};
   const own = me && me.id === u.id;
   const act = async (fn: () => Promise<any>, msg?: string) => { try { const r = await fn(); if (msg) toast(msg); load(); return r; } catch (e) { errMsg(e); } };
@@ -2009,14 +2017,17 @@ function Search({ me, go }: any) {
         </div>))}
     </div>}
     {!res && suggested.length > 0 && <div className="fb-search-suggested">
-      <b style={{ display: 'block', padding: '10px 2px 6px' }}>প্রস্তাবিত মানুষ</b>
+      <b style={{ display: 'block', padding: '10px 2px 6px' }}>যাদেরকে আপনি চিনতে পারেন</b>
       {suggested.filter((u:any)=>u.id!==me?.id).map((u: any) => (
         <div key={u.id} className="fb-search-person-wrap">
         <button className="fb-search-person" onClick={() => go('profile', u.id)}>
           <Avatar user={u} size={44} />
           <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}><b>{u.name}</b>
             {u.username && <span className="muted" style={{ display: 'block' }}>@{u.username}</span>}</span>
-          <span className="fb-search-person-go">›</span></button>
+          </button>
+        <button className="fb-friend-confirm fb-search-addfriend" onClick={async () => {
+          try { await api('/friends/request', 'POST', { user_id: u.id }); toast('অনুরোধ পাঠানো হয়েছে');
+            setSuggested((prev:any[])=>prev.filter((x:any)=>x.id!==u.id)); } catch (e) { errMsg(e); } }}>বন্ধু যোগ করুন</button>
         <button className="fb-search-suggest-clear" aria-label="প্রস্তাবিত থেকে সরান"
           onClick={() => setSuggested((prev:any[])=>prev.filter((x:any)=>x.id!==u.id))}>✕</button></div>))}
     </div>}
@@ -2139,8 +2150,7 @@ function Notifications({ go, onViewed }: any) {
   };
   return <div className="fb-notif">
     <div className="card fb-notif-head">
-      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>নোটিফিকেশন</h2>
-        <button className="fb-roundbtn" title="খুঁজুন" aria-label="খুঁজুন" onClick={() => go('search')}><Icon name="search" size={22} /></button></div>
+      <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>নোটিফিকেশন</h2></div>
       <div className="fb-chips" style={{ padding: '10px 0 0', border: 0 }}>
         <button className={'fb-chip' + (chip === 'all' ? ' active' : '')} onClick={() => setChip('all')}>সব</button>
         <button className={'fb-chip' + (chip === 'unread' ? ' active' : '')} onClick={() => setChip('unread')}>না-পড়া</button>
