@@ -1022,7 +1022,7 @@ async function api(req, res, url) {
       (SELECT COUNT(*) FROM group_members m WHERE m.group_id=g.id) member_count FROM groups_tbl g JOIN users u ON u.id=g.owner_id ORDER BY g.id DESC`);
     const visible = rows.filter((g) => g.privacy_level !== 'hidden' || (me && (g.owner_id === me.id ||
       one('SELECT 1 x FROM group_members WHERE group_id=? AND user_id=?', g.id, me.id))));
-    return send(res, 200, { groups: visible.map((g) => ({ ...g, joined: me ? !!one('SELECT 1 x FROM group_members WHERE group_id=? AND user_id=?', g.id, me.id) : false })) });
+    return send(res, 200, { groups: visible.map((g) => ({ ...g, joined: me ? !!one('SELECT 1 x FROM group_members WHERE group_id=? AND user_id=?', g.id, me.id) : false, invited: me ? !!one("SELECT 1 x FROM group_invites WHERE group_id=? AND invitee_id=? AND status='pending'", g.id, me.id) : false })) });
   }
   if (seg[0] === 'groups' && method === 'POST' && !seg[1]) {
     if (needAuth()) return;

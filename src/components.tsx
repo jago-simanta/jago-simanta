@@ -228,6 +228,8 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
   const [following, setFollowing] = useState<boolean | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuMore, setMenuMore] = useState(false);
+  const [interested, setInterested] = useState<boolean | null>(null);
+  const [notifOn, setNotifOn] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [hidden, setHidden] = useState(false);
   React.useEffect(() => setP(post), [post]);
@@ -342,6 +344,8 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         <div className="fbsheet-grab" />
         <button className="fb-sheet-x" aria-label="বন্ধ করুন" onClick={() => setMenuOpen(false)}><Icon name="close" size={22} /></button>
         {me && p.author_id !== me.id && <>
+          <button aria-pressed={interested === true} onClick={() => { setInterested(true); toast('আগ্রহী হিসেবে চিহ্ন দেওয়া হয়েছে — এমন পোস্ট বেশি দেখবেন'); }}>আগ্রহী<span className="fb-menu-sub">এমন পোস্ট বেশি দেখুন</span></button>
+          <button aria-pressed={interested === false} onClick={() => { setInterested(false); setMenuOpen(false); setHidden(true); toast('আগ্রহী নন — এমন পোস্ট কম দেখবেন'); }}>আগ্রহী নন<span className="fb-menu-sub">এমন পোস্ট কম দেখুন</span></button>
           <button onClick={() => { setMenuOpen(false); setHidden(true); }}>পোস্ট লুকান<span className="fb-menu-sub">এই পোস্ট আর দেখবেন না</span></button>
           <button onClick={() => { setMenuOpen(false); toast('৩০ দিনের জন্য স্নুজ করা হয়েছে'); setHidden(true); }}>{p.author?.name || 'এই ব্যক্তিকে'} ৩০ দিন স্নুজ করুন<span className="fb-menu-sub">সাময়িকভাবে পোস্ট দেখা বন্ধ থাকবে</span></button>
           <button onClick={async () => { setMenuOpen(false); await follow(); }}>{following ? 'আনফলো করুন' : 'আনফলো করুন'}<span className="fb-menu-sub">বন্ধু থাকবেন, পোস্ট কম দেখবেন</span></button>
@@ -350,7 +354,16 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         <button onClick={() => me ? save() : toast('আগে লগইন করুন')}>{p.saved ? 'সেভ বাতিল করুন' : 'পোস্ট সেভ করুন'}<span className="fb-menu-sub">পরে দেখার জন্য সেভ করা তালিকায় থাকবে</span></button>
         <button aria-expanded={menuMore} onClick={() => setMenuMore(!menuMore)}>আরও {menuMore ? '▴' : '▾'}</button>
         {menuMore && <>
+          <button aria-pressed={notifOn} onClick={() => { setNotifOn(!notifOn); toast(notifOn ? 'এই পোস্টের নোটিফিকেশন বন্ধ' : 'এই পোস্টের নোটিফিকেশন চালু 🔔'); }}>{notifOn ? 'নোটিফিকেশন বন্ধ করুন' : 'নোটিফিকেশন চালু করুন'}</button>
+          <button onClick={async () => { try { await navigator.clipboard.writeText(postLink(p.id)); toast('লিংক কপি হয়েছে ✅'); } catch { toast('কপি করা যায়নি'); } }}>লিংক কপি করুন</button>
+          <button onClick={async () => { const code = '<iframe src="' + postLink(p.id) + '" width="500" height="600" style="border:0" loading="lazy"></iframe>';
+            try { await navigator.clipboard.writeText(code); toast('Embed কোড কপি হয়েছে ✅'); } catch { toast('কপি করা যায়নি'); } }}>Embed করুন</button>
           <button onClick={copyShareText}>শেয়ারের লেখা কপি করুন</button>
+          {me && p.author_id !== me.id && <button onClick={async () => { setMenuOpen(false);
+            try { const r = await api('/block', 'POST', { user_id: p.author_id });
+              toast(r.blocked ? 'ব্লক করা হয়েছে 🚫' : 'ব্লক খোলা হয়েছে'); if (r.blocked) setHidden(true); }
+            catch (e) { errMsg(e); } }}>{p.author?.name || 'এই ব্যক্তিকে'} ব্লক করুন</button>}
+          <button onClick={() => { setMenuOpen(false); go('profile', p.author_id); }}>অ্যাকাউন্ট সম্পর্কে</button>
           {me && <FavoriteButton type="post" refId={p.id} />}
           {me && p.author_id !== me.id && <button onClick={report}>রিপোর্ট করুন</button>}
           {me && (p.author_id === me.id || me.role !== 'user') && <button onClick={() => setConfirmDelete(true)}>🗑 রিসাইকেল বিনে পাঠান</button>}
@@ -366,7 +379,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
         {p.feeling && '😊 ' + p.feeling + ' '}{p.checkin && '📍 ' + p.checkin + ' '}
         {!!p.tagged_users?.length && '👥 ' + p.tagged_users.map((t) => t.name).join(', ') + '-এর সাথে '}
         {p.album_name && '🖼 অ্যালবাম: ' + p.album_name}</div>}
-      {!!p.ai_label && <span className="pill">🤖 AI লেবেল</span>}
+      {detail && !!p.ai_label && <span className="pill">🤖 AI লেবেল</span>}
       {(p as any).fb_source === 'page_import' && <span className="pill">📘 ফেসবুক পেজ থেকে</span>}
       {p.pinned ? <span className="pill">📌 পিন করা</span> : null}
       {(p as any).age_gate ? <span className="pill">🔞 প্রাপ্তবয়স্কদের জন্য</span> : null}
@@ -457,7 +470,7 @@ export function PostCard({ post, me, go, onChange, detail }: { post: Post; me: U
               ?.querySelector<HTMLInputElement>('.fb-comment-bar input')?.focus(), 350);
           } else go('post', p.id);
         }}><Icon name="comment" size={22} filled /> {t(currentLang(), 'comment')}{p.comment_count > 0 && <span className="fb-pill-count">{fmtNum(p.comment_count)}</span>}</button>
-        <button aria-label={t(currentLang(), 'share')} title={t(currentLang(), 'share')} onClick={() => setShowShare(true)}><Icon name="share" size={22} filled />{p.share_count > 0 && <span className="fb-pill-count">{fmtNum(p.share_count)}</span>}</button>
+        <button aria-label={t(currentLang(), 'share')} title={t(currentLang(), 'share')} onClick={() => setShowShare(true)}><Icon name="share" size={22} filled /> {t(currentLang(), 'share')}{p.share_count > 0 && <span className="fb-pill-count">{fmtNum(p.share_count)}</span>}</button>
       </div>
       {detail && (
         <div ref={commentsRef} className="fb-detail-comments">

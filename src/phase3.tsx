@@ -246,6 +246,9 @@ export function CommentsBlock({ post, me, sheet, onChanged }: any) {
   );
   return (
     <div className={sheet ? 'fb-comments-sheet' : 'fb-comments-page'}>
+      {sheet && <div className="fb-comment-authorhead">
+        <Avatar user={post.author || { name: post.author_name }} size={36} />
+        <b>{post.page_name || post.author?.name || post.author_name || 'Jago Simanta'}-এর পোস্ট</b></div>}
       <div className="fb-comment-sort">
         <button aria-haspopup="menu" onClick={() => setSort(sort === 'relevant' ? 'newest' : 'relevant')}>
           {sort === 'relevant' ? 'সবচেয়ে প্রাসঙ্গিক' : 'সবচেয়ে নতুন'} <span aria-hidden>⌄</span></button>

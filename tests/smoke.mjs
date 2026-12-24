@@ -3439,13 +3439,13 @@ try {
     && appSrc.includes('রিল তৈরি করুন') && appSrc.includes('fb-reel-rail'));
   check('story viewer progress reply', appSrc.includes('fb-story-viewer')
     && appSrc.includes('fb-story-progress') && appSrc.includes('fb-story-reply'));
-  check('settings main list no AI extra row, font size row', !appSrc.includes("'aiassistant'],")
+  check('settings main list AI row (live FB), font size row', appSrc.includes("'aiassistant']")
     && appSrc.includes("'fontsize']") && appSrc.includes('FontSizeSetting'));
   {
     const setBlock = appSrc.slice(appSrc.indexOf('const sections', appSrc.indexOf('function Settings')),
       appSrc.indexOf('const shown = sections', appSrc.indexOf('function Settings')));
     check('settings main list exact live Facebook, no extra rows',
-      !['সাবস্ক্রিপশন', 'ট্যাব বার', 'অফলাইন দেখা', 'ব্রাউজার', 'ডার্ক মোড',
+      !['সাবস্ক্রিপশন', 'ট্যাব বার', 'অফলাইন দেখা', 'ডার্ক মোড',
         'ক্যামেরা রোল', 'নতুন সুবিধা আগে পান', 'প্রফেশনাল মোড চালু করুন',
         "'storiesPlus', 'স্টোরি'", "'reels', 'রিলস'", 'ডিভাইসের অনুমতি', 'fb-logout']
         .some((x) => setBlock.includes(x))
@@ -3490,7 +3490,7 @@ try {
     && appSrc.includes('fb-photo-multi') && appSrc.includes('<span>ফটো</span>'));
   // Verified mismatch round 2026-12-24 (owner live comparison)
   check('duplicate header gone: Friends/Menu own single row, no global topbar',
-    appSrc.includes("['menu', 'friends', 'findfriends'].includes(view)")
+    appSrc.includes("['menu', 'friends', 'findfriends', 'reels'].includes(view)")
     && appSrc.includes('fb-friends-topbar') && appSrc.includes('fb-menu-topbar'));
   check('friends all Bengali when bn: online/suggestions/your/requests/see all',
     appSrc.includes('{onlineCount} অনলাইন') && appSrc.includes('>প্রস্তাবিত</button>')
@@ -3539,6 +3539,16 @@ try {
   check('language search box in header filters list',
     fs.readFileSync(new URL('../src/language.tsx', import.meta.url), 'utf8').includes('fb-lang-search')
     && fs.readFileSync(new URL('../src/language.tsx', import.meta.url), 'utf8').includes('matches'));
+  check('fb4 sheets on-screen: audience/share/post sheet bounded', cssSrc.includes('.fbsheet{width:min(640px,100vw)') && cssSrc.includes('.fb-post-sheet{width:min(440px,100vw)') && cssSrc.includes('.fbshare-row{display:flex'));
+  check('fb4 composer rows all visible + colour/@ row', !fbcSrc.includes('moreRows &&') && fbcSrc.includes('fbcomp-colourrow') && fbcSrc.includes('fbcomp-mention') && fbcSrc.includes('লাইভ ভিডিও') && fbcSrc.includes('খবর আপলোড (আলাদা)'));
+  check('fb4 post counts labels + no AI chip in feed', compSrc.includes("t(currentLang(), 'share')}") && compSrc.includes('detail && !!p.ai_label') && !compSrc.includes('fb-news-cat'));
+  check('fb4 comment author header + GIF/sticker pill', phase3Src.includes('fb-comment-authorhead') && phase3Src.includes('fb-comment-gif') && phase3Src.includes('aria-label="স্টিকার"'));
+  check('fb4 post menu interested/notif/embed/report/block/about/why', ['আগ্রহী নন','নোটিফিকেশন চালু করুন','Embed করুন','রিপোর্ট করুন','ব্লক করুন','অ্যাকাউন্ট সম্পর্কে','আমি কেন এই পোস্ট দেখছি?'].every((x)=>compSrc.includes(x)));
+  check('fb4 groups tabs invites + create button', appSrc.includes("['invites', 'আমন্ত্রণ']") && appSrc.includes('নতুন গ্রুপ তৈরি করুন') && appSrc.includes('g.invited'));
+  check('fb4 notifications New/Earlier relative badge menu', appSrc.includes('fb-notif-sechead') && appSrc.includes('relTime(n.created_at)') && appSrc.includes('fb-notif-badge') && appSrc.includes('fb-notif-menu'));
+  check('fb4 profile tabs All/Photos/Reels/Details', appSrc.includes("['posts', 'সব']") && appSrc.includes("['reels', 'রিলস']") && appSrc.includes("['about', 'বিবরণ']"));
+  check('fb4 menu help rows + settings missing rows', ['অ্যাকাউন্টের অবস্থা','সাপোর্ট ইনবক্স','সমস্যা রিপোর্ট করুন','ব্যক্তিগত বিবরণ','পাবলিক পোস্ট','আপনার তথ্য ডাউনলোড করুন','নিষ্ক্রিয় বা মুছে ফেলুন'].every((x)=>appSrc.includes(x)));
+  check('fb4 reels bottom nav + empty rail', !appSrc.includes("'profilesettings', 'reels', 'post'") && appSrc.includes('fb-reel-rail-empty'));
   const noAuth = await call('POST', '/posts', null, { type: 'text', body: 'x' });
   check('unauthenticated post denied', noAuth.status === 401);
 } catch (e) {

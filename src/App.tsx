@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, setToken, getToken, uploadFile, User, Post } from './api';
-import { PostCard, Composer, Avatar, Empty, toast, errMsg, FbSheet, SkeletonPosts } from './components';
+import { PostCard, Composer, Avatar, Empty, toast, errMsg, FbSheet, SkeletonPosts, relTime } from './components';
 import { FbComposer } from './fbcomposer';
 import { PrivacySheet, ConfirmSheet, UploadProgressCard } from './fbsheets';
 import { ProModeBenefits, ProDashboard } from './prodash';
@@ -221,8 +221,8 @@ export default function App() {
   const needsAuthCard = AUTH_VIEWS.has(view) && !me;
   // Facebook full-screen screens carry their own back row — no white
   // top header / tab bar on Search, Language, Settings or Reels.
-  const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'reels', 'post'].includes(view);
-  const hideTopbar = hideChrome || ['menu', 'friends', 'findfriends'].includes(view);
+  const hideChrome = ['search', 'language', 'settings', 'profilesettings', 'post'].includes(view);
+  const hideTopbar = hideChrome || ['menu', 'friends', 'findfriends', 'reels'].includes(view);
   const unknownCard = !KNOWN_VIEWS.has(view)
     || ((view === 'post' || view === 'profile') && !viewId);
 
@@ -434,6 +434,14 @@ export default function App() {
                   <span className="fb-menu-acc-chev"><Icon name="chevronDown" size={20} /></span></summary>
                 <button className="fb-menu-row sub" onClick={() => needLogin('support')}>
                   <Icon name="help" size={24} /><span>{t(lang, 'helpSupport')}</span></button>
+                <button className="fb-menu-row sub" onClick={() => needLogin('support')}>
+                  <Icon name="shield" size={24} /><span>অ্যাকাউন্টের অবস্থা</span></button>
+                <button className="fb-menu-row sub" onClick={() => needLogin('support')}>
+                  <Icon name="chat" size={24} /><span>সাপোর্ট ইনবক্স</span></button>
+                <button className="fb-menu-row sub" onClick={() => me ? go('settings', undefined, 'about') : go('auth')}>
+                  <Icon name="help" size={24} /><span>সম্পর্কে</span></button>
+                <button className="fb-menu-row sub" onClick={() => needLogin('support')}>
+                  <Icon name="flag" size={24} /><span>সমস্যা রিপোর্ট করুন</span></button>
                 <button className="fb-menu-row sub" onClick={() => setHelpOpen(true)}>
                   <Icon name="keyboard" size={24} /><span>কিবোর্ড শর্টকাট (?)</span></button>
               </details>
@@ -775,6 +783,10 @@ function Reels({ me, go, lang = 'bn' }: any) {
     {open && me && <ReelCreator me={me} onClose={() => setOpen(false)}
       onDone={() => { setOpen(false); load(); }} />}
     {posts?.length === 0 && <div className="fb-reels-empty">
+      <div className="fb-reel-rail fb-reel-rail-empty" aria-hidden>
+        {['like','comment','share','bookmark','dots'].map((ic) => (
+          <span key={ic} className="fb-reel-railbtn"><span className="fb-reel-railic"><Icon name={ic} size={28} filled={ic !== 'dots'} /></span><span /></span>))}
+      </div>
       <div>এখনো কোনো রিল আপলোড হয়নি।</div>
       <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
         <button className="btn" onClick={() => me ? setOpen(true) : go('auth')}>➕ রিল তৈরি করুন</button>
@@ -1073,7 +1085,7 @@ function Profile({ me, userId, go, setMe }: any) {
     </button>}
     <div className="card fb-profile-tabs-card">
       <div className="fb-profile-tabs" role="tablist" aria-label="প্রোফাইল">
-        {([['posts', 'পোস্ট'], ['about', 'সম্পর্কে'], ['friends', 'বন্ধু'], ['photos', 'ছবি']] as const).map(([tb, label]) => (
+        {([['posts', 'সব'], ['photos', 'ছবি'], ['reels', 'রিলস'], ['about', 'বিবরণ'], ['friends', 'বন্ধু']] as const).map(([tb, label]) => (
           <button key={tb} role="tab" aria-selected={tab === tb} className={tab === tb ? 'active' : ''} onClick={() => setTab(tb)}>{label}</button>))}
       </div>
     </div>
@@ -1104,6 +1116,15 @@ function Profile({ me, userId, go, setMe }: any) {
         {photoPosts.map((p: Post) => (
           <button key={p.id} className="fb-photo-tile" onClick={() => go('post', p.id)}>
             <img loading="lazy" src={p.media_url} alt="" /></button>))}
+      </div>
+    </div>}
+    {tab === 'reels' && <div className="card">
+      <h3>রিলস</h3>
+      {data.posts.filter((p: Post) => p.type === 'reel').length === 0 && <p className="muted">এখনো কোনো রিল নেই।</p>}
+      <div className="fb-photos-grid">
+        {data.posts.filter((p: Post) => p.type === 'reel').map((p: Post) => (
+          <button key={p.id} className="fb-photo-tile" onClick={() => go('post', p.id)}>
+            <video src={p.media_url} muted playsInline preload="metadata" /></button>))}
       </div>
     </div>}
     {tab === 'posts' && <>
@@ -1325,7 +1346,7 @@ function GroupPageComposer({ me, groupId, pageId, label, onDone }: any) {
 function Groups({ me, go, groupId }: any) {
   const [groups, setGroups] = useState<any[]>([]);
   const [detail, setDetail] = useState<any>(null);
-  const [gtab, setGtab] = useState<'foryou' | 'yours' | 'discover' | 'create'>('foryou');
+  const [gtab, setGtab] = useState<'yours' | 'discover' | 'invites' | 'create'>('yours');
   const [dismissed, setDismissed] = useState<number[]>([]);
   const [f, setF] = useState<any>({ name: '', description: '', privacy: 'public', privacy_level: 'public', rules: '', approval_required: false });
   const [privacySheet, setPrivacySheet] = useState(false);
@@ -1354,16 +1375,17 @@ function Groups({ me, go, groupId }: any) {
     {detail.posts.map((p: Post) => <PostCard key={p.id} post={p} me={me} go={go} onChange={() => open(detail.group.id)} />)}
   </div>;
   const visibleGroups = groups.filter((g) => !dismissed.includes(g.id)
-    && (gtab === 'foryou' || gtab === 'discover' ? true : gtab === 'yours' ? g.joined : false));
+    && (gtab === 'discover' ? true : gtab === 'yours' ? g.joined : gtab === 'invites' ? g.invited : false));
   return <div className="fb-groups">
     <div className="card fb-groups-head">
       <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>গ্রুপ</h2>
         <span className="row" style={{ gap: 8 }}>
+          <button className="topicon" aria-label="নতুন গ্রুপ তৈরি করুন" title="নতুন গ্রুপ তৈরি করুন" onClick={() => setGtab('create')}><Icon name="plusSquare" size={24} /></button>
           <button className="topicon" aria-label="খুঁজুন" onClick={() => go('search')}><Icon name="search" size={22} /></button>
           <button className="topicon" aria-label="সেটিংস" onClick={() => go('settings')}><Icon name="gear" size={22} /></button>
         </span></div>
       <div className="fb-profile-tabs fb-groups-tabs" role="tablist" aria-label="গ্রুপ" style={{ marginTop: 8 }}>
-        {([['foryou', 'আপনার জন্য'], ['yours', 'আপনার গ্রুপ'], ['discover', 'খুঁজে নিন'], ['create', 'তৈরি করুন']] as const).map(([tb, label]) => (
+        {([['yours', 'আপনার গ্রুপ'], ['discover', 'খুঁজে নিন'], ['invites', 'আমন্ত্রণ']] as const).map(([tb, label]) => (
           <button key={tb} role="tab" aria-selected={gtab === tb} className={gtab === tb ? 'active' : ''} onClick={() => setGtab(tb)}>{label}</button>))}
       </div></div>
     {gtab === 'create' && <div className="card"><h3>নতুন গ্রুপ তৈরি করুন</h3>
@@ -1402,7 +1424,7 @@ function Groups({ me, go, groupId }: any) {
         onChange={(e) => setF({ ...f, approval_required: e.target.checked })} /> পোস্ট অনুমোদন লাগবে (content approval)</label>
       <button className="fb-bigblue" disabled={f.name.trim().length < 2} onClick={create}>গ্রুপ তৈরি করুন (Create)</button></div>}
     {gtab !== 'create' && visibleGroups.length === 0 &&
-      <Empty text={gtab === 'yours' ? 'আপনি এখনো কোনো গ্রুপে যোগ দেননি।' : 'এখনো কোনো গ্রুপ নেই।'} />}
+      <Empty text={gtab === 'yours' ? 'আপনি এখনো কোনো গ্রুপে যোগ দেননি।' : gtab === 'invites' ? 'কোনো গ্রুপ আমন্ত্রণ নেই।' : 'এখনো কোনো গ্রুপ নেই।'} />}
     {gtab !== 'create' && visibleGroups.map((g) => (
       <div key={g.id} className="card fb-group-card">
         {g.cover_url
@@ -2031,7 +2053,13 @@ function Notifications({ go, onViewed }: any) {
     {items === null && <Empty text="লোড হচ্ছে…" />}
     {items !== null && shown.length === 0 && <Empty text={q ? 'খুঁজে কোনো নোটিফিকেশন পাওয়া যায়নি।' : chip === 'unread' ? 'না-পড়া কোনো নোটিফিকেশন নেই।' : 'কোনো নোটিফিকেশন নেই।'} />}
     {shown.length > 0 && <div className="card fb-notif-list">
-      {shown.map((n) => (
+      {(['new', 'earlier'] as const).map((sec) => {
+        const rows = shown.filter((n) => sec === 'new'
+          ? (!n.is_read || Date.now() - new Date(String(n.created_at).replace(' ', 'T') + 'Z').getTime() < 86400000)
+          : (n.is_read && Date.now() - new Date(String(n.created_at).replace(' ', 'T') + 'Z').getTime() >= 86400000));
+        if (!rows.length) return null;
+        return <div key={sec}><h3 className="fb-notif-sechead">{sec === 'new' ? 'নতুন' : 'আগের'}</h3>
+      {rows.map((n) => (
         <div key={n.id} className={'fb-notif-row' + (n.is_read ? '' : ' unread')} onClick={() => open(n)}>
           <span className="fb-notif-avatar">
             {n.actor_avatar ? <img loading="lazy" src={n.actor_avatar} alt="" />
@@ -2041,7 +2069,7 @@ function Notifications({ go, onViewed }: any) {
           <span className="fb-notif-main">
             <span>{n.actor_name ? <><b>{n.actor_name}</b>{' '}</> : null}{n.text}</span>
             <span className="muted" style={{ display: 'block', fontSize: 13 }}>
-              {new Date(n.created_at + 'Z').toLocaleString('bn-BD')}</span>
+              {relTime(n.created_at)}</span>
           </span>
           {!n.is_read && <span className="fb-notif-dot" aria-label="না-পড়া" />}
           <button className="fb-headbtn" aria-label="আরও অপশন" aria-expanded={menuId === n.id}
@@ -2052,7 +2080,8 @@ function Notifications({ go, onViewed }: any) {
             <button onClick={() => { setMenuId(null); setHiddenIds([...hiddenIds, n.id]); toast('নোটিফিকেশন লুকানো হয়েছে'); }}>এই নোটিফিকেশন লুকান</button>
             <button onClick={() => { setMenuId(null); go('settings', undefined, 'notifications'); }}>নোটিফিকেশন সেটিংস</button>
           </div>}
-        </div>))}
+        </div>))}</div>;
+      })}
     </div>}
   </div>;
 }
@@ -2704,6 +2733,9 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
     ['আপনার অ্যাকাউন্ট', '', [
       ['infinity', 'Jago Simanta অ্যাকাউন্ট',
         'পাসওয়ার্ড, নিরাপত্তা, ব্যক্তিগত বিবরণ, বিজ্ঞাপনের পছন্দসমূহ', 'jsaccount'],
+      ['user', 'ব্যক্তিগত বিবরণ', '', 'profiledetails'],
+      ['lock', 'পাসওয়ার্ড ও নিরাপত্তা', '', 'jsaccount'],
+      ['megaphone', 'বিজ্ঞাপনের পছন্দ', '', 'contentprefs'],
     ]],
     ['টুল এবং রিসোর্স', '', [
       ['lock', 'প্রাইভেসি চেকআপ', '', 'privacycheckup'],
@@ -2719,6 +2751,8 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
       ['media', 'মিডিয়া', '', 'media'],
       ['clock', 'সময় পরিচালনা', '', 'timemanagement'],
       ['media', 'ফন্টের মাপ', '', 'fontsize'],
+      ['globe', 'ব্রাউজার', '', 'browser'],
+      ['help', 'Jago Simanta AI', '', 'aiassistant'],
     ]],
     ['অডিয়েন্স এবং ভিজিবিলিটি', '', [
       ['shield', 'প্রোফাইল লক করা', '', 'profilelocking'],
@@ -2729,6 +2763,8 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
       ['tag', 'প্রোফাইল এবং ট্যাগিং', '', 'tagging'],
       ['block', 'ব্লক করা', '', 'blocking'],
       ['active', 'অ্যাক্টিভ স্ট্যাটাস', '', 'activestatus'],
+      ['postcard', 'পাবলিক পোস্ট', '', 'followers'],
+      ['pin', 'অবস্থান', '', 'findcontact'],
     ]],
     ['পেমেন্ট', '', [
       ['paycard', 'বিজ্ঞাপনের পেমেন্ট', '', 'adspayments'],
@@ -2738,6 +2774,10 @@ function Settings({ me, setMe, go, lang, setLang, theme, setTheme, initialSub }:
       ['cube', 'অ্যাপ এবং ওয়েবসাইট', '', 'appswebsites'],
       ['briefcase', 'ব্যবসায়িক ইন্টিগ্রেশন', '', 'businessintegrations'],
       ['help', 'আপনার তথ্য পরিচালনা করুন', '', 'learninfo'],
+      ['download', 'আপনার তথ্য ডাউনলোড করুন', '', 'learninfo'],
+      ['eye', 'আপনার তথ্য দেখুন', '', 'learninfo'],
+      ['gear', 'অ্যাকাউন্ট পরিচালনা', '', 'jsaccount'],
+      ['block', 'নিষ্ক্রিয় বা মুছে ফেলুন', '', 'jsaccount'],
     ]],
     ['কমিউনিটি স্ট্যান্ডার্ড এবং আইনি নীতি', '', [
       ['terms', 'শর্তাবলী', '', 'terms'],
